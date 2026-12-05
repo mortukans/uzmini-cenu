@@ -341,3 +341,18 @@ kill switch per source, attribution link on every reveal.
   preserved). Daily result rows open the same sheet. Migration 25.
 - Scraper: nightly run bounded by a 100-min wall clock (Oct 8); recheck backlog still growing
   (budget favours new rows) — lower `--limit` to ~400 to let ~1000 rechecks run per night.
+
+## Status snapshot — 2026-12-05
+
+- 0.2.0 live since 2026-10-18. Usage is negligible (3 active players in 30 days); never announced.
+- **Pool hygiene (migration 26).** "Active" now means "verifiable": rows nobody could verify for
+  10 days are retired as `expire_reason = 'unverified'` at the end of a full healthy night, revived
+  if they show up on a list page again, pruned 30 days after last seen. Recheck queue is
+  newest-stale-first on `listings_recheck_idx`; 1000 rechecks and 400 new details a night.
+  One-time cleanup: 27,203 retired, 2,800 pruned, cron run log purged (598k rows);
+  database 191 MB → 76 MB. First run on the new code: 50 min, 1000 rechecked (991 alive),
+  health check clean.
+- Rechecks find ~99 % of 3–10-day-old rows still alive, so retirement is a capacity decision,
+  not a judgement that the ad is gone: the UI shows such rows as "availability unknown".
+- Open: launch/announcement, Latvian store localization, duels/rooms two-phone test, crash reporting.
+  GitHub's scheduler starts the nightly run anywhere between 19:00 and 08:00 UTC (not fixed).
