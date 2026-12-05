@@ -210,6 +210,7 @@
     "streak_days_zero": "{{count}} dienas pēc kārtas",
     "streak_days_other": "{{count}} dienas pēc kārtas",
     "unsynced": "Rezultāts gaida sinhronizāciju",
+    "no_result": "Šodienas izaicinājums vēl nav izspēlēts",
     "pending_sync": "Vietējais rezultāts {{total}} / 5 000 gaida sinhronizāciju",
     "rank_global": "Šodien: {{rank}}. vieta",
     "rank_friends": "Draugi: {{rank}}. vieta",

@@ -31,6 +31,13 @@ export const politeness = {
   detailBudget: 1800,
   recheckBudget: 1000,
   /**
+   * Known rows whose list-page price or thumbnail no longer matches what we hold
+   * (the seller edited the ad) are rechecked the same night, ahead of the due
+   * queue and inside `recheckBudget`. The cap keeps a list/detail mismatch we do
+   * not understand yet from eating the whole recheck stage.
+   */
+  changedRecheckCap: 300,
+  /**
    * Photo HEADs go to i.ss.com (a CDN, not the page server) and carry no body,
    * so they keep their own, much shorter spacing instead of the page interval.
    */

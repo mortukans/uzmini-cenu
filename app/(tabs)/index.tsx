@@ -9,7 +9,7 @@ import { DEFAULT_FILTERS, LISTING_PERIODS, LISTING_SORTS, type CategoryFilter, t
 import { useAuth } from '../../src/auth/store';
 import { describeSelection, isDefaultFilters, normalizeFilters } from '../../src/game/filters';
 import { encodeSessionId } from '../../src/game/machine';
-import { getDailyLocalResult, getPrefs, getStreakBests, isOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { getDailyLocalResult, getDailyProgress, getPrefs, getStreakBests, isOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
 import { isConfigured } from '../../src/env';
 import { screenView, track } from '../../src/analytics';
 import { haptic } from '../../src/ui/haptics';
@@ -34,6 +34,8 @@ export default function HomeScreen() {
   const [picker, setPicker] = useState<'make' | 'model' | null>(null);
   const [bests, setBests] = useState<StreakBests>({});
   const [local, setLocal] = useState<{ day: string; total: number; grid: string } | null>(null);
+  /** Unfinished daily on this device (day + rounds done), to resume straight from the card. */
+  const [progress, setProgress] = useState<{ day: string; done: number } | null>(null);
 
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000 });
 
@@ -70,9 +72,10 @@ export default function HomeScreen() {
     screenView('home');
     void getPrefs().then((p) => { setCategory(p.category); setRegion(p.region); setFilters(p.filters); });
     // Re-read for the current uid (the callback re-runs when it changes while focused).
-    setBests({}); setLocal(null);
+    setBests({}); setLocal(null); setProgress(null);
     void getStreakBests().then(setBests);
     void getDailyLocalResult().then(setLocal);
+    void getDailyProgress().then((p) => setProgress(p ? { day: p.day, done: p.outcomes.length } : null));
     void daily.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]));
@@ -118,10 +121,17 @@ export default function HomeScreen() {
   const localIsToday = Boolean(local && daily.data && local.day === daily.data.day);
   const dailyResult = daily.data?.result ?? (localIsToday ? local : null);
 
+  // Round to resume at, when today's set was left unfinished (same rule as the Daily tab).
+  const resumeRound = progress && daily.data && progress.day === daily.data.day ? progress.done + 1 : null;
+
   const onDaily = () => {
     track('home_daily_tap', { state: dailyResult ? 'played' : daily.isError ? 'error' : 'not_played' });
-    if (dailyResult) router.push('/daily/result');
-    else router.push('/daily');
+    if (dailyResult) { router.push('/daily/result'); return; }
+    // Set not known (unconfigured build): the Daily tab explains "preparing" / offline.
+    if (!daily.data) { router.push('/daily'); return; }
+    // One tap: straight into the round screen (start or resume), exactly like the Daily tab's own button.
+    track('daily_start', { daily_no: daily.data.number, resume: resumeRound != null });
+    router.push('/play/daily');
   };
 
   return (
@@ -160,7 +170,7 @@ export default function HomeScreen() {
         ) : (
           <>
             <Text style={styles.dailySub}>{t('daily.rules')}</Text>
-            <Button title={t('home.play_today')} onPress={onDaily} style={{ marginTop: spacing.md }} />
+            <Button title={resumeRound ? t('daily.resume', { n: resumeRound }) : t('home.play_today')} onPress={onDaily} style={{ marginTop: spacing.md }} />
           </>
         )}
         <CountdownText template={t('home.next_in', { time: '{time}' })} style={{ marginTop: spacing.sm }} />
@@ -174,7 +184,6 @@ export default function HomeScreen() {
             <Text style={[styles.chipText, category === c && styles.chipTextOn]}>{t(`category.${c}`)}</Text>
           </Pressable>
         ))}
-        <View style={[styles.chip, styles.chipOff]}><Text style={[styles.chipText, { color: colors.border }]}>{t('category.land')} · {t('common.soon')}</Text></View>
       </View>
       <View style={styles.chips}>
         {REGIONS.map((r) => (
@@ -322,7 +331,6 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, minHeight: 40, justifyContent: 'center' },
   chipSmall: { minHeight: 36, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipOff: { opacity: 0.5 },
   chipText: { ...type.body, color: colors.text, fontSize: 15 },
   chipTextOn: { color: colors.accentText, fontWeight: '700' },
   pickerRows: { gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.sm },

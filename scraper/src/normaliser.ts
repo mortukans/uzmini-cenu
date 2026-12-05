@@ -287,6 +287,9 @@ export function dealFromUrl(url: string): Deal | undefined {
   }
 }
 
+/** How many of a page's photos a row keeps (page order). The rechecker compares against the same slice. */
+export const MAX_PHOTOS = 8;
+
 export interface NormaliseOptions {
   keepRaw?: boolean; // attributes._raw for 30 d re-normalisation (default true)
   now?: Date;
@@ -373,7 +376,7 @@ export function normalise(raw: RawListing, opts: NormaliseOptions = {}): ParsedL
     location,
     attributes: attrs,
     title_hint,
-    photo_urls: (detail?.photoUrls ?? (row.thumbUrl ? [row.thumbUrl.replace(/\.th2\.jpg$/, '.800.jpg')] : [])).slice(0, 8),
+    photo_urls: (detail?.photoUrls ?? (row.thumbUrl ? [row.thumbUrl.replace(/\.th2\.jpg$/, '.800.jpg')] : [])).slice(0, MAX_PHOTOS),
     posted_at: parsePostedAt(detail?.postedAtText),
   };
 }

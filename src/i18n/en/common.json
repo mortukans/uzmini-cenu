@@ -205,6 +205,7 @@
     "streak_days_one": "{{count}} day in a row",
     "streak_days_other": "{{count}} days in a row",
     "unsynced": "Result is waiting to sync",
+    "no_result": "Today's challenge hasn't been played yet",
     "pending_sync": "Local result {{total}} / 5,000 is waiting to sync",
     "rank_global": "Today: rank {{rank}}",
     "rank_friends": "Friends: rank {{rank}}",

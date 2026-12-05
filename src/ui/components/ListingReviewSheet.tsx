@@ -25,7 +25,7 @@ import { colors, gridColor, radius, spacing, type } from '../theme';
 /** One reviewable listing. Built from `Outcome` (session) or `StoredOutcome` (daily). */
 export interface ReviewItem {
   id: number;
-  /** Missing for daily results restored from local storage (`StoredOutcome` has no category). */
+  /** Missing only for daily results stored by builds before 0.2.1 (`StoredOutcome` had no category then). */
   category?: Category;
   title: string;
   subtitle?: string | null;

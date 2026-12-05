@@ -5,8 +5,19 @@
  * snapshot into daily_sets and the prices into context_prices('daily', day).
  * Idempotent per day (existing row is left alone unless ?force=1).
  *
+ * Photo check: a daily round is the one every player sees, so each pick's
+ * first photo is HEADed on i.ss.com before the set is written. SS.com answers
+ * 200 with a 1×1 GIF for a photo that was removed (the ad was edited or its
+ * photos dropped), which the app can only show as "photo unavailable". A pick
+ * whose photo is dead is replaced by another one from the same pool and the
+ * dead listing is retired (status 'expired', attributes.reject_reason =
+ * 'photo_dead') so nothing picks it again. A slow or unreachable CDN is
+ * "unknown", never "dead": the pick is kept and the build never fails on it.
+ *
  * Default day = TOMORROW (Riga); pg_cron calls it at 20:00 UTC. Body/query
- * may pass {"day":"YYYY-MM-DD"} or ?today=1.
+ * may pass {"day":"YYYY-MM-DD"} or ?today=1. ?dry=1 / {"dry":true} runs the
+ * whole selection (photo checks included) and returns it without writing
+ * anything: no daily_sets row, no context_prices, no listing retired.
  *
  * Deploy:   supabase functions deploy build-daily --no-verify-jwt
  * Secrets:  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto)
@@ -27,6 +38,51 @@ interface Listing {
 
 const QUOTAS = ['flats', 'flats', 'houses', 'cars', 'random'] as const;
 const HIDDEN_ATTRS = ['_raw', 'trim_hint', 'dup_of', 'also_at'];
+
+// ── photo liveness (same rule as scraper/src/fetcher.ts isPhotoAlive) ────────
+const PHOTO_ORIGIN = 'https://i.ss.com';
+const PHOTO_UA = 'UzminiCenuBot/1.0 (+mailto:mortukans@gmail.com)';
+const PHOTO_TIMEOUT_MS = 5000;
+/** A real `.800.jpg` is tens of kB; the "photo removed" tombstone is 49 bytes. */
+const MIN_PHOTO_BYTES = 2000;
+/** Picks tried per slot before giving up on finding a live photo. */
+const MAX_PHOTO_ATTEMPTS = 8;
+
+type PhotoState = 'alive' | 'dead' | 'unknown';
+
+/**
+ * One HEAD of a listing's first photo.
+ *   alive   : 200, content-type image/jpeg…, content-length >= MIN_PHOTO_BYTES
+ *   dead    : the CDN answered and it is not a photo — 200 with a tiny body (the
+ *             49-byte tombstone; seen served as image/jpeg as well as image/gif)
+ *             or another type, 404 / 410, or the listing has no photo
+ *   unknown : everything that says nothing about the photo itself — network
+ *             error, timeout, 403 / 429 / 5xx / redirect, a JPEG without a
+ *             content-length, or a photo that is not on i.ss.com
+ * Only `dead` replaces a pick and retires a listing.
+ */
+async function photoState(url: string | undefined): Promise<PhotoState> {
+  if (!url) return 'dead';
+  if (!url.startsWith(`${PHOTO_ORIGIN}/`)) return 'unknown';
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS),
+      headers: { 'User-Agent': PHOTO_UA, Accept: 'image/jpeg,image/*;q=0.8,*/*;q=0.5' },
+    });
+    if (res.status === 404 || res.status === 410) return 'dead';
+    if (res.status !== 200) return 'unknown';
+    const type = (res.headers.get('content-type') ?? '').toLowerCase();
+    const rawLen = res.headers.get('content-length');
+    const len = rawLen != null && rawLen !== '' ? Number(rawLen) : NaN;
+    if (!type.startsWith('image/jpeg')) return 'dead';
+    if (!Number.isFinite(len)) return 'unknown';
+    return len >= MIN_PHOTO_BYTES ? 'alive' : 'dead';
+  } catch {
+    return 'unknown';
+  }
+}
 
 // ── seeded RNG: counter-mode sha256 over (seed || counter), first 4 bytes -> [0,1) ─
 async function makeRng(seedInput: string): Promise<() => Promise<number>> {
@@ -87,6 +143,7 @@ Deno.serve(async (req) => {
   if (req.method === 'POST') { try { body = await req.json(); } catch { /* empty body from pg_net is fine */ } }
 
   const force = url.searchParams.get('force') === '1' || body.force === true;
+  const dry = url.searchParams.get('dry') === '1' || body.dry === true;
   const day = typeof body.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.day)
     ? body.day
     : url.searchParams.get('today') === '1' ? rigaDate() : rigaDate(new Date(), 1);
@@ -95,7 +152,7 @@ Deno.serve(async (req) => {
   const warnings: string[] = [];
 
   const { data: existing } = await db.from('daily_sets').select('day').eq('day', day).maybeSingle();
-  if (existing && !force) return json({ ok: true, day, skipped: 'exists' });
+  if (existing && !force && !dry) return json({ ok: true, day, skipped: 'exists' });
 
   // listings used in the last 60 days are excluded
   const since = rigaDate(new Date(day + 'T12:00:00Z'), -60);
@@ -109,6 +166,11 @@ Deno.serve(async (req) => {
 
   const rng = await makeRng(day + (Deno.env.get('DAILY_SEED_SECRET') ?? 'dev-daily-seed'));
   const chosen: Listing[] = [];
+  /** Picks whose first photo the CDN reported dead: never chosen, retired below. */
+  const dead: Listing[] = [];
+  const checks: Record<PhotoState, number> = { alive: 0, dead: 0, unknown: 0 };
+  /** Off once the check itself looks broken (nothing but "dead" answers): then picks are kept as they come. */
+  let verifyPhotos = true;
 
   for (const cat of QUOTAS) {
     const load = async (firstSeenBefore: string, ignoreChecked = false) => {
@@ -119,7 +181,7 @@ Deno.serve(async (req) => {
       if (!ignoreChecked) q = q.gt('checked_at', checkedAfter);
       const { data, error } = await q.limit(5000);
       if (error) throw error;
-      return (data as Listing[]).filter((l) => !used.has(l.id) && !chosen.some((c) => c.id === l.id));
+      return (data as Listing[]).filter((l) => !used.has(l.id) && !chosen.some((c) => c.id === l.id) && !dead.some((c) => c.id === l.id));
     };
     let pool = await load(stableBefore);
     if (pool.length < 20) {
@@ -155,18 +217,64 @@ Deno.serve(async (req) => {
       warnings.push(`daily_pool_empty:${cat}`);
       continue;
     }
-    // prefer curated: weight 1 + quality*2
-    const weights = pool.map((l) => 1 + Math.max(l.quality ?? 0, 0) * 2);
-    chosen.push(await weightedPick(pool, weights, rng));
+    // Pick (prefer curated: weight 1 + quality*2), then make sure the photo the
+    // players will see is alive; a dead one is dropped from the pool and the
+    // pick repeated. "unknown" keeps the pick: a slow CDN must not cost the daily.
+    let pick: Listing | undefined;
+    const slotDead: Listing[] = [];
+    for (let attempt = 0; attempt < MAX_PHOTO_ATTEMPTS && pool.length > 0; attempt++) {
+      const cand = await weightedPick(pool, pool.map((l) => 1 + Math.max(l.quality ?? 0, 0) * 2), rng);
+      if (!verifyPhotos) { pick = cand; break; }
+      const state = await photoState(cand.photo_urls?.[0]);
+      checks[state]++;
+      if (state !== 'dead') { pick = cand; break; }
+      slotDead.push(cand);
+      pool = pool.filter((l) => l.id !== cand.id);
+    }
+    if (!pick && slotDead.length) {
+      // Every attempt came back dead. With no live photo seen anywhere in this
+      // build the check is what is broken (e.g. the CDN treats this host
+      // differently), not the pool: stop checking and retire nothing.
+      if (checks.alive === 0) {
+        verifyPhotos = false;
+        warnings.push(`daily_photo_check_unreliable:${cat}:${slotDead.length}`);
+      } else warnings.push(`daily_photo_all_dead:${cat}:${slotDead.length}`);
+      pick = slotDead[0]; // a daily with one blank photo beats no daily
+      dead.push(...slotDead.slice(1));
+    } else dead.push(...slotDead);
+    if (!pick) {
+      warnings.push(`daily_pool_empty:${cat}`);
+      continue;
+    }
+    chosen.push(pick);
   }
 
+  // Retire the dead ones so neither tomorrow's build nor free play picks them
+  // again — but only when at least one photo was seen alive, i.e. the check works from here.
+  const retired: number[] = [];
+  if (dead.length && checks.alive === 0) warnings.push(`daily_photo_dead_not_retired:${dead.length}`);
+  else if (!dry) {
+    for (const l of dead) {
+      const { error } = await db.from('listings')
+        .update({ status: 'expired', checked_at: new Date().toISOString(), attributes: { ...l.attributes, reject_reason: 'photo_dead' } })
+        .eq('id', l.id).eq('status', 'active');
+      if (error) warnings.push(`photo_dead_mark_failed:${l.id}:${error.message}`);
+      else retired.push(l.id);
+    }
+  }
+  const photo = { checks, dead: dead.map((l) => l.id), retired };
+
   if (chosen.length < 5) {
-    return json({ ok: false, day, error: 'not_enough_listings', chosen: chosen.length, warnings }, 422);
+    return json({ ok: false, day, error: 'not_enough_listings', chosen: chosen.length, photo, warnings }, 422);
   }
 
   const ordered = await shuffle(chosen, rng);   // category order varies per day
   const listing_ids = ordered.map((l) => l.id);
   const snapshot = ordered.map(strip);          // price-free
+
+  if (dry) {
+    return json({ ok: true, day, dry: true, listing_ids, categories: ordered.map((l) => l.category), photo, warnings });
+  }
 
   const { error: e1 } = await db.from('daily_sets').upsert({ day, listing_ids, snapshot }, { onConflict: 'day' });
   if (e1) return json({ ok: false, day, error: e1.message }, 500);
@@ -190,5 +298,5 @@ Deno.serve(async (req) => {
     } catch (e) { warnings.push(`notify_failed:${String(e)}`); }
   }
 
-  return json({ ok: true, day, listing_ids, categories: ordered.map((l) => l.category), warnings });
+  return json({ ok: true, day, listing_ids, categories: ordered.map((l) => l.category), photo, warnings });
 });

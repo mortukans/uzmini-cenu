@@ -67,3 +67,5 @@ tools/screenshots/node_modules/
 # ad-hoc video frame dumps
 tools/video/f*/
 tools/video/*.jpg
+# frame dumps from any session (any sub-folder of tools/video except the tracked files)
+tools/video/*/
