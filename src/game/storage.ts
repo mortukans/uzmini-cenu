@@ -12,7 +12,7 @@
  *    app/(tabs)/index.tsx, app/(tabs)/daily.tsx and src/game/session.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_FILTERS, type CategoryFilter, type ListingFilters, type Region } from '../api/types';
+import { DEFAULT_FILTERS, type Category, type CategoryFilter, type ListingAttributes, type ListingFilters, type Region } from '../api/types';
 import { useAuth } from '../auth/store';
 import { normalizeFilters } from './filters';
 import type { HintType } from './hints';
@@ -132,6 +132,14 @@ export interface StoredOutcome {
   title_hint: string | null;
   thumb: string | null;
   source_url: string;
+  /**
+   * Written since 0.2.1 so the daily result can show the same header, photos
+   * and attribute chips as the free-play review. Optional: results stored by
+   * older builds lack them and must still render.
+   */
+  category?: Category;
+  attributes?: ListingAttributes;
+  photo_urls?: string[];
 }
 export interface DailyProgress { day: string; number: number; outcomes: StoredOutcome[] }
 export const getDailyProgress = () => getUser<DailyProgress | null>(USER_KEYS.dailyProgress, null);

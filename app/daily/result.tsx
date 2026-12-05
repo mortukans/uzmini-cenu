@@ -5,36 +5,18 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Clipboard from 'expo-clipboard';
 import { useQuery } from '@tanstack/react-query';
-import { myRank } from '../../src/api/rpc';
+import { getDaily, myRank } from '../../src/api/rpc';
 import { useAuth } from '../../src/auth/store';
 import { env, isConfigured } from '../../src/env';
-import { useSession } from '../../src/game/session';
-import { getDailyLocalResult, getDailyStreak, type StoredOutcome } from '../../src/game/storage';
+import { dailyReviewItems, pickDailyResult } from '../../src/game/dailyResult';
+import { sessionActions, useSession } from '../../src/game/session';
+import { getDailyLocalResult, getDailyStreak, type DailyLocalResult } from '../../src/game/storage';
+import { rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
 import { screenView, track } from '../../src/analytics';
 import { haptic } from '../../src/ui/haptics';
-import { Button, CountdownText, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../../src/ui/components';
-import { colors, spacing, type } from '../../src/ui/theme';
-
-/**
- * `StoredOutcome` → review item. The local daily record has no category or
- * attributes (docs/05 strips them before storing), so the title falls back
- * from the title hint to the location to the round number.
- */
-export function reviewItemForStored(o: StoredOutcome, t: (k: string, opts?: Record<string, unknown>) => string): ReviewItem {
-  return {
-    id: o.listing_id,
-    title: o.title_hint ?? o.location ?? t('round.round_n', { n: o.round_no }),
-    subtitle: o.title_hint ? o.location : null,
-    photoUrls: o.thumb ? [o.thumb] : [],
-    guess: o.guess,
-    price: o.price,
-    score: o.score,
-    cell: o.cell,
-    sourceUrl: o.source_url,
-    roundNo: o.round_no,
-  };
-}
+import { Button, CountdownText, ListingReviewSheet, Screen, SessionReviewList, Skeleton, useListingAvailability, type ReviewItem } from '../../src/ui/components';
+import { colors, radius, spacing, type } from '../../src/ui/theme';
 
 /** Exact three-line share text (docs/02 §3.3). */
 export function buildShareText(number: number, total: number, grid: string, lang: 'lv' | 'ru' | 'en', streakDays: number, host = env.UNIVERSAL_LINK_HOST): string {
@@ -49,25 +31,40 @@ export default function DailyResult() {
   const hasUsername = useAuth((a) => a.hasUsername);
   const uid = useAuth((a) => a.session?.user.id ?? null);
   const session = useSession();
-  const [local, setLocal] = useState<{ number: number; total: number; grid: string; outcomes: StoredOutcome[]; synced: boolean } | null>(null);
+  // undefined = not read yet (not the same as null: read, nothing stored).
+  const [local, setLocal] = useState<DailyLocalResult | null | undefined>(undefined);
   const [streakDays, setStreakDays] = useState(0);
   const [copied, setCopied] = useState(false);
+  // Today's set for THIS user (same cache entry as Home / the Daily tab): tells which daily the screen is about.
+  const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000 });
 
   useEffect(() => {
     screenView('daily_result');
-    // Local result / streak are per user (src/game/storage): re-read when the auth user changes.
-    setLocal(null); setStreakDays(0);
-    void getDailyLocalResult().then(setLocal);
-    void getDailyStreak().then((s) => setStreakDays(s?.days ?? 0));
+    // Local result / streak are per user (src/game/storage): re-read when the auth user
+    // changes, and once submit_daily has finished (the stored record is then final).
+    let alive = true;
+    setLocal(undefined); setStreakDays(0);
+    void getDailyLocalResult().then((r) => { if (alive) setLocal(r); });
+    void getDailyStreak().then((s) => { if (alive) setStreakDays(s?.days ?? 0); });
+    return () => { alive = false; };
   }, [session.dailySubmitted, uid]);
 
-  const number = session.daily?.number ?? local?.number ?? 0;
-  const total = session.dailySubmitted?.total ?? local?.total ?? 0;
-  const grid = session.dailySubmitted?.grid ?? local?.grid ?? '';
-  const outcomes: StoredOutcome[] = local?.outcomes ?? [];
-  const synced = session.dailySubmitted?.synced ?? local?.synced ?? false;
+  // The session store is not per user: only trust it when its rounds were issued to the current one.
+  const sessionMode = session.config?.mode ?? null;
+  const ownSession = sessionMode === 'daily' && sessionActions.poolOwner() === uid;
+  const today = daily.data;
+  // One daily on screen, never a mix of two (src/game/dailyResult). null = nothing for it (yet).
+  const view = useMemo(() => pickDailyResult({
+    session: ownSession ? { mode: sessionMode, phase: session.phase, daily: session.daily, outcomes: session.outcomes, submitted: session.dailySubmitted } : null,
+    local: local ?? null,
+    today: today ? { day: today.day, number: today.number, result: today.result } : null,
+    clockDay: rigaDay(),
+  }), [ownSession, sessionMode, session.phase, session.daily, session.outcomes, session.dailySubmitted, local, today]);
+  // Still reading storage / get_daily: a neutral skeleton, not "no result".
+  const settling = local === undefined || (isConfigured && daily.isLoading);
+  const synced = view?.synced ?? false;
 
-  const items = useMemo(() => outcomes.map((o) => reviewItemForStored(o, t)), [outcomes, t]);
+  const items = useMemo(() => dailyReviewItems(view, t), [view, t]);
   const ids = useMemo(() => items.map((i) => i.id), [items]);
   const availability = useListingAvailability(ids);
   const [selected, setSelected] = useState<ReviewItem | null>(null);
@@ -79,7 +76,7 @@ export default function DailyResult() {
   const globalRank = useQuery({ queryKey: ['myRank', 'global', 'day'], queryFn: () => myRank('global', 'day'), enabled: isConfigured && hasUsername && synced });
   const friendsRank = useQuery({ queryKey: ['myRank', 'friends', 'day'], queryFn: () => myRank('friends', 'day'), enabled: isConfigured && hasUsername && synced });
 
-  const text = session.dailySubmitted?.shareText ?? buildShareText(number, total, grid, lang, streakDays);
+  const text = view ? view.shareText ?? buildShareText(view.number, view.total, view.grid, lang, streakDays) : '';
 
   const share = async () => {
     track('daily_share_tap', { method: 'sheet' });
@@ -98,14 +95,41 @@ export default function DailyResult() {
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const close = (
+    <Pressable onPress={() => router.dismissTo('/(tabs)')} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+      <Text style={styles.closeText}>✕</Text>
+    </Pressable>
+  );
+
+  if (!view) {
+    return (
+      <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
+        {close}
+        {settling ? (
+          <View style={styles.loading}>
+            <Skeleton height={24} width="55%" />
+            <Skeleton height={48} width="70%" />
+            <Skeleton height={36} width="45%" />
+            <View style={styles.loadingRows}>
+              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={72} round={radius.md} />)}
+            </View>
+          </View>
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.muted}>{daily.isError ? t('home.daily_error') : t('daily.no_result')}</Text>
+            {daily.isError && <Button title={t('common.retry')} variant="secondary" small onPress={() => { void daily.refetch(); }} />}
+          </View>
+        )}
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
-      <Pressable onPress={() => router.dismissTo('/(tabs)')} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel={t('common.close')}>
-        <Text style={styles.closeText}>✕</Text>
-      </Pressable>
-      <Text style={styles.title}>{t('daily.title', { no: number })}</Text>
-      <Text style={styles.total}>{total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')} / 5 000</Text>
-      <Text style={styles.grid}>{grid}</Text>
+      {close}
+      <Text style={styles.title}>{t('daily.title', { no: view.number })}</Text>
+      <Text style={styles.total}>{view.total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')} / 5 000</Text>
+      <Text style={styles.grid}>{view.grid}</Text>
       {streakDays >= 2 && <Text style={styles.flame}>🔥 {t('daily.streak_days', { count: streakDays })}</Text>}
 
       {items.length > 0 && <SessionReviewList items={items} availability={availability} onPress={review} />}
@@ -115,6 +139,9 @@ export default function DailyResult() {
           <Pressable onPress={() => router.push('/sign-in')} accessibilityRole="button">
             <Text style={styles.link}>{t('daily.username_rank')}</Text>
           </Pressable>
+        ) : view.pending ? (
+          // submit_daily in flight: neither "unsynced" nor a rank is true yet.
+          <Skeleton height={18} width="45%" />
         ) : !synced ? (
           <Text style={styles.muted}>{t('daily.unsynced')}</Text>
         ) : (
@@ -144,4 +171,7 @@ const styles = StyleSheet.create({
   ranks: { marginTop: spacing.lg, gap: 4, alignItems: 'center' },
   muted: { ...type.body, color: colors.textMuted },
   link: { ...type.body, color: colors.accent, fontWeight: '600' },
+  loading: { alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+  loadingRows: { alignSelf: 'stretch', gap: 6, marginTop: spacing.lg },
+  empty: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xxl },
 });

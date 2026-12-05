@@ -4,7 +4,7 @@
  * `duel:<id>` / `room:<code>` when the social side has already started the
  * session store.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -91,9 +91,14 @@ export default function PlayScreen() {
     return () => clearInterval(id);
   }, [cfg?.timerSec]);
 
-  // Daily → result screen on completion.
+  // Daily → result screen on completion. A finished daily still sitting in the
+  // store when this screen mounts (yesterday's set, the app stayed in memory) is
+  // not this screen's: the effect above restarts the session, so wait until the
+  // phase has left SUMMARY once before treating SUMMARY as "completed".
+  const staleSummary = useRef(useSession.getState().phase === 'SUMMARY');
   useEffect(() => {
-    if (s.phase === 'SUMMARY' && mode === 'daily') router.replace('/daily/result');
+    if (s.phase !== 'SUMMARY') { staleSummary.current = false; return; }
+    if (mode === 'daily' && !staleSummary.current) router.replace('/daily/result');
   }, [s.phase, mode]);
 
   const onSubmit = useCallback(() => {

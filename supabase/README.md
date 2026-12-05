@@ -124,6 +124,16 @@ First daily set on a fresh project (today, not tomorrow):
 curl -X POST 'https://<ref>.supabase.co/functions/v1/build-daily?today=1' -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 ```
 
+`build-daily` HEADs the first photo of every pick on `i.ss.com` and replaces a
+pick whose photo is dead (the listing is retired as `photo_dead`); a slow CDN
+never fails the build. To see what it would pick without writing anything (no
+`daily_sets` row, no prices, no listing retired), add `?dry=1` or `{"dry":true}`:
+
+```bash
+curl -X POST 'https://<ref>.supabase.co/functions/v1/build-daily?dry=1' -H "Authorization: Bearer $SERVICE_ROLE_KEY"
+# {"ok":true,"dry":true,"listing_ids":[…],"photo":{"checks":{"alive":5,"dead":0,"unknown":0},"dead":[],"retired":[]},…}
+```
+
 ### Seed on hosted dev project
 
 `seed.sql` is for local only; on a hosted *dev* project you can still run it

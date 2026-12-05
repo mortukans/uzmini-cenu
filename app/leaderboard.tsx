@@ -8,6 +8,7 @@ import { leaderboard, myRank } from '../src/api/rpc';
 import type { LeaderboardRow } from '../src/api/types';
 import { useAuth } from '../src/auth/store';
 import { isConfigured } from '../src/env';
+import { showPinnedRank } from '../src/game/leaderboardView';
 import { screenView, track } from '../src/analytics';
 import { Button, Screen, Skeleton } from '../src/ui/components';
 import { colors, radius, spacing, type } from '../src/ui/theme';
@@ -26,7 +27,12 @@ export default function LeaderboardScreen() {
   const board = useQuery({ queryKey: ['leaderboard', scope, period], queryFn: () => leaderboard(scope, period), enabled: isConfigured });
   const rank = useQuery({ queryKey: ['myRank', scope, period], queryFn: () => myRank(scope, period), enabled: isConfigured && hasUsername });
 
+  // Each tab has its own cache entry (no placeholderData / keepPreviousData): a tab that has not
+  // loaded yet shows skeletons, never the previous tab's rows under the new label.
+  const boardLoading = isConfigured && board.isPending;
   const meInList = board.data?.some((r) => r.is_me) ?? false;
+  // Pinned "me" row: only under a loaded, non-empty list the user is not part of.
+  const pinned = showPinnedRank({ hasUsername, boardLoaded: board.isSuccess && (board.data?.length ?? 0) > 0, meInList, rank: rank.isSuccess ? rank.data : null });
 
   const Seg = <T extends string>({ value, options, onChange }: { value: T; options: T[]; onChange: (v: T) => void; labelKey: string }) => (
     <View style={styles.seg}>
@@ -64,7 +70,7 @@ export default function LeaderboardScreen() {
         </Pressable>
       )}
 
-      {board.isLoading && isConfigured ? (
+      {boardLoading ? (
         <View style={{ gap: 8, marginTop: spacing.md }}>
           {Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} height={52} round={radius.md} />)}
         </View>
@@ -82,7 +88,7 @@ export default function LeaderboardScreen() {
         <FlatList data={board.data} keyExtractor={(r) => r.user_id} renderItem={renderRow} contentContainerStyle={{ gap: 6, paddingTop: spacing.md, paddingBottom: spacing.xl }} showsVerticalScrollIndicator={false} />
       )}
 
-      {hasUsername && !meInList && rank.data != null && (
+      {pinned && (
         <View style={[styles.row, styles.rowMe, styles.pinned]}>
           <Text style={styles.rank}>{rank.data}</Text>
           <Text style={[styles.name, styles.nameMe]}>{t('leaderboard.you')}</Text>

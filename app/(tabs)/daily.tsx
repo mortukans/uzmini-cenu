@@ -7,8 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getDaily } from '../../src/api/rpc';
 import { useAuth } from '../../src/auth/store';
 import { isConfigured } from '../../src/env';
-import { getDailyLocalResult, getDailyProgress, getDailyStreak } from '../../src/game/storage';
-import { formatDay } from '../../src/game/time';
+import { getDailyLocalResult, getDailyProgress, getDailyStreak, type DailyLocalResult } from '../../src/game/storage';
+import { formatDay, rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
 import { screenView, track } from '../../src/analytics';
 import { Button, CountdownText, Screen, Skeleton } from '../../src/ui/components';
@@ -22,7 +22,7 @@ export default function DailyTab() {
   // previous account's result, and it is re-fetched on every focus.
   const uid = useAuth((a) => a.session?.user.id ?? null);
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000, retry: 2 });
-  const [local, setLocal] = useState<{ day: string; total: number; grid: string } | null>(null);
+  const [local, setLocal] = useState<DailyLocalResult | null>(null);
   const [resume, setResume] = useState<number | null>(null);
   const [streakDays, setStreakDays] = useState(0);
 
@@ -38,9 +38,13 @@ export default function DailyTab() {
   }, [uid, daily.data?.day]));
 
   const set = daily.data;
-  // Server truth first; the local (per-user) result only stands in for an anonymous/offline play of today's set.
-  const played = set?.already_played || (set && local?.day === set.day);
-  const result = set?.result ?? (played && local ? local : null);
+  // Server truth first; the local (per-user) result only stands in for an anonymous/offline play of
+  // today's set. It is only ever used when it is for the day shown: the record keeps the last played
+  // day's result until the next one is finished, and must not appear under another day's number.
+  const localToday = set && local?.day === set.day ? local : null;
+  const result = set?.result ?? localToday;
+  // Offline: get_daily is unknown, so "today" is the Riga day by the device clock.
+  const localUnsynced = local && local.day === rigaDay() && !local.synced ? local : null;
   const preparing = daily.isError && String((daily.error as Error)?.message ?? '').includes('daily_not_ready');
 
   const start = () => {
@@ -65,7 +69,7 @@ export default function DailyTab() {
       ) : daily.isError ? (
         <View style={styles.card}>
           <Text style={styles.body}>{t('common.offline')}</Text>
-          {local && <Text style={styles.muted}>{t('daily.pending_sync', { total: local.total })}</Text>}
+          {localUnsynced && <Text style={styles.muted}>{t('daily.pending_sync', { total: localUnsynced.total })}</Text>}
           <Button title={t('common.retry')} variant="secondary" small onPress={() => { void daily.refetch(); }} style={{ marginTop: spacing.md }} />
         </View>
       ) : set ? (

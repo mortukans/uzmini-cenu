@@ -19,13 +19,14 @@ const rpc = vi.hoisted(() => ({
   submitDaily: vi.fn(),
 }));
 const image = vi.hoisted(() => ({ prefetch: vi.fn() }));
+const authState = vi.hoisted(() => ({ hasUsername: false }));
 
 vi.mock('expo-image', () => ({ Image: image }));
 vi.mock('../api/rpc', () => ({
   ...rpc,
   RpcError: class RpcError extends Error { constructor(public code: string, public hint?: string) { super(code); } },
 }));
-vi.mock('../auth/store', () => ({ useAuth: { getState: () => ({ hasUsername: false }) } }));
+vi.mock('../auth/store', () => ({ useAuth: { getState: () => authState } }));
 vi.mock('../env', () => ({ isConfigured: true, env: {} }));
 vi.mock('../analytics', () => ({ track: vi.fn() }));
 vi.mock('./storage', () => ({
@@ -36,7 +37,8 @@ vi.mock('./storage', () => ({
 
 import { RpcError } from '../api/rpc';
 import { STAGED_TIMEOUT_MS, encodeSessionId } from './machine';
-import { sessionActions, useSession } from './session';
+import { sessionActions, toStored, useSession } from './session';
+import { bumpDailyStreak, setDailyLocalResult, setDailyProgress } from './storage';
 
 const round = (id: number): Round => ({
   id, category: 'flats', region: 'riga', location: 'Purvciems', attributes: { m2: 65, rooms: 3 },
@@ -342,5 +344,106 @@ describe('photosUnavailable (dead photos: CDN serves a 1×1 GIF)', () => {
     sessionActions.photosUnavailable();
     expect(useSession.getState().phase).toBe('SUBMITTING');
     expect(useSession.getState().rounds[0]?.id).toBe(1);
+  });
+});
+
+describe('daily: local result (what /daily/result reads)', () => {
+  const DAY = '2026-12-05';
+  const GRID = '🟩🟩🟩🟩🟩';
+  const writes = () => vi.mocked(setDailyLocalResult).mock.calls.map((c) => c[0]);
+
+  /** Play the whole 5-round set; the last `next()` moves the session to SUMMARY. */
+  const playDaily = async () => {
+    rpc.getDaily.mockResolvedValue({ day: DAY, number: 339, rounds: pool(5), already_played: false, result: null });
+    await sessionActions.startSession({ mode: 'daily', sessionId: 'daily' });
+    await flush(); await flush();
+    for (let i = 0; i < 5; i++) {
+      expect(useSession.getState().phase).toBe('GUESSING');
+      rpc.submitGuess.mockResolvedValueOnce({ price_eur: 50000, score: 800, guess_eur: 50000, source_url: 'https://ss.com/x' });
+      sessionActions.submit(50000);
+      await flush();
+      sessionActions.revealDone();
+      await flush();
+      sessionActions.next();
+      await flush(); await flush();
+    }
+    expect(useSession.getState().phase).toBe('SUMMARY');
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    rpc.getDaily.mockReset();
+    rpc.submitGuess.mockReset();
+    rpc.submitDaily.mockReset();
+    image.prefetch.mockReset().mockResolvedValue(true);
+    vi.mocked(setDailyLocalResult).mockClear();
+    vi.mocked(setDailyProgress).mockClear();
+    vi.mocked(bumpDailyStreak).mockClear();
+    authState.hasUsername = false;
+    sessionActions.reset();
+  });
+  afterEach(() => { authState.hasUsername = false; sessionActions.reset(); vi.useRealTimers(); });
+
+  it('toStored keeps what the review needs: category, attributes and every photo (plus the thumb)', () => {
+    const r = { ...round(7), category: 'cars' as const, location: 'Rīga', attributes: { make: 'BMW', model: '320' }, photo_urls: ['https://i.ss.com/a.800.jpg', 'https://i.ss.com/b.800.jpg'] };
+    const stored = toStored({ round: r, roundNo: 2, guess: 9000, price: 10000, score: 850, rawScore: 850, err: 0.1, cell: '🟩', hints: [], timeMs: 0, sourceUrl: 'https://ss.com/7' });
+    expect(stored).toMatchObject({
+      round_no: 2, listing_id: 7, guess: 9000, price: 10000, score: 850, cell: '🟩', location: 'Rīga', source_url: 'https://ss.com/7',
+      category: 'cars', attributes: { make: 'BMW', model: '320' }, photo_urls: r.photo_urls, thumb: 'https://i.ss.com/a.t.jpg',
+    });
+  });
+
+  it("stores today's result before submit_daily resolves, then the synced one", async () => {
+    authState.hasUsername = true;
+    let resolveSubmit!: (r: { total: number; grid: string; share_text: string }) => void;
+    rpc.submitDaily.mockReturnValue(new Promise((r) => { resolveSubmit = r; }));
+    await playDaily();
+    await flush();
+
+    // submit_daily is still in flight: the local record already belongs to today.
+    expect(rpc.submitDaily).toHaveBeenCalledTimes(1);
+    expect(useSession.getState().dailySubmitted).toBeNull();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ day: DAY, number: 339, total: 4000, grid: GRID, synced: false });
+    expect(writes()[0]?.outcomes).toHaveLength(5);
+    expect(writes()[0]?.outcomes[0]).toMatchObject({ listing_id: 1, category: 'flats', attributes: { m2: 65, rooms: 3 }, photo_urls: ['https://i.ss.com/1.800.jpg'] });
+
+    resolveSubmit({ total: 4000, grid: GRID, share_text: 'Uzmini Cenu #339' });
+    await flush();
+    expect(writes()).toHaveLength(2);
+    expect(writes()[1]).toMatchObject({ day: DAY, number: 339, total: 4000, synced: true });
+    expect(useSession.getState().dailySubmitted).toEqual({ total: 4000, grid: GRID, shareText: 'Uzmini Cenu #339', synced: true });
+    expect(setDailyProgress).toHaveBeenLastCalledWith(null);
+  });
+
+  it('without a username nothing is submitted: one unsynced local record', async () => {
+    await playDaily();
+    await flush();
+    expect(rpc.submitDaily).not.toHaveBeenCalled();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ day: DAY, total: 4000, synced: false });
+    expect(useSession.getState().dailySubmitted).toEqual({ total: 4000, grid: GRID, shareText: null, synced: false });
+  });
+
+  it('a failed submit keeps the unsynced local record', async () => {
+    authState.hasUsername = true;
+    rpc.submitDaily.mockRejectedValue(new TypeError('Network request failed'));
+    await playDaily();
+    await flush();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ day: DAY, synced: false });
+    expect(useSession.getState().dailySubmitted).toMatchObject({ total: 4000, synced: false });
+  });
+
+  it('already played: shows the server result and never overwrites the stored one with an empty outcome list', async () => {
+    authState.hasUsername = true;
+    rpc.getDaily.mockResolvedValue({ day: DAY, number: 339, rounds: pool(5), already_played: true, result: { day: DAY, user_id: 'u', total: 2357, grid: GRID } });
+    await sessionActions.startSession({ mode: 'daily', sessionId: 'daily' });
+    await flush(); await flush();
+    const s = useSession.getState();
+    expect(s.phase).toBe('SUMMARY');
+    expect(s.dailySubmitted).toEqual({ total: 2357, grid: GRID, shareText: null, synced: true });
+    expect(setDailyLocalResult).not.toHaveBeenCalled();
+    expect(rpc.submitDaily).not.toHaveBeenCalled();
   });
 });

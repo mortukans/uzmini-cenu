@@ -36,13 +36,14 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="play/[sessionId]" />
+          {/* Round screens: no iOS swipe-back (a horizontal swipe on the photos popped the screen mid-round). Leaving is only via ✕. */}
+          <Stack.Screen name="play/[sessionId]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="daily/info" options={{ presentation: 'modal' }} />
           <Stack.Screen name="daily/result" options={{ presentation: 'modal' }} />
           <Stack.Screen name="leaderboard" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="duel/[duelId]" />
-          <Stack.Screen name="room/[code]" />
+          <Stack.Screen name="duel/[duelId]" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="room/[code]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="r/[code]" />
           <Stack.Screen name="d/[number]" />
         </Stack>

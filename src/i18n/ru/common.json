@@ -215,6 +215,7 @@
     "streak_days_many": "{{count}} дней подряд",
     "streak_days_other": "{{count}} дня подряд",
     "unsynced": "Результат ждёт синхронизации",
+    "no_result": "Сегодняшнее задание ещё не сыграно",
     "pending_sync": "Локальный результат {{total}} / 5 000 ждёт синхронизации",
     "rank_global": "Сегодня: {{rank}} место",
     "rank_friends": "Друзья: {{rank}} место",

@@ -55,14 +55,8 @@ export function attributeChips(listing: Pick<StrippedListing, 'category' | 'attr
   return out.filter((s) => s && s.trim().length > 0);
 }
 
-/** Header line: `DZĪVOKLIS · Purvciems` or `Volkswagen Golf` for cars. */
-export function headerFor(listing: Pick<StrippedListing, 'category' | 'attributes' | 'location'>, t: (k: string) => string): { title: string; subtitle: string | null } {
-  const a = listing.attributes ?? {};
-  if (listing.category === 'cars' && (a.make || a.model)) {
-    return { title: [a.make, a.model].filter(Boolean).join(' '), subtitle: listing.location };
-  }
-  return { title: t(`category.${listing.category}`), subtitle: listing.location };
-}
+/** Header line: `DZĪVOKLIS · Purvciems` or `Volkswagen Golf` for cars (pure, lives in src/game/listingHeader). */
+export { headerFor } from '../../game/listingHeader';
 
 interface Props { listing: Pick<StrippedListing, 'category' | 'attributes' | 'location'>; reveal?: boolean; compact?: boolean }
 

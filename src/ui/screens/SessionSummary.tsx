@@ -13,34 +13,18 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { maxScore, totalScore, type Outcome } from '../../game/machine';
+import { maxScore, totalScore } from '../../game/machine';
+import { reviewItemForOutcome } from '../../game/review';
 import { sessionActions, useSession } from '../../game/session';
 import { setOnboarded } from '../../game/storage';
 import { rigaDay } from '../../game/time';
 import { currentLang } from '../../i18n';
 import { screenView, track } from '../../analytics';
-import { Button, ListingReviewSheet, Screen, SessionReviewList, headerFor, useListingAvailability, type ReviewItem } from '../components';
+import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
 import { colors, spacing, type } from '../theme';
 
-/** `Outcome` → the generic review row/sheet item. Exported for tests. */
-export function reviewItemFor(o: Outcome, t: (k: string) => string): ReviewItem {
-  const h = headerFor(o.round, t);
-  return {
-    id: o.round.id,
-    category: o.round.category,
-    title: h.title,
-    subtitle: h.subtitle,
-    photoUrls: o.round.photo_urls ?? [],
-    attributes: o.round.attributes,
-    guess: o.guess,
-    price: o.price,
-    score: o.score,
-    cell: o.cell,
-    sourceUrl: o.sourceUrl,
-    source: o.round.source,
-    roundNo: o.roundNo,
-  };
-}
+/** `Outcome` → the generic review row/sheet item (pure builder in src/game/review, shared with the daily result). */
+export const reviewItemFor = reviewItemForOutcome;
 
 export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: boolean; sessionId: string }) {
   const { t } = useTranslation();

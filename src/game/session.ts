@@ -425,10 +425,13 @@ async function afterOutcome(cfg: SessionConfig, s: SessionState, o: Outcome) {
 }
 
 export function toStored(o: Outcome): StoredOutcome {
+  const photos = o.round.photo_urls ?? [];
   return {
     round_no: o.roundNo, listing_id: o.round.id, guess: o.guess, price: o.price, score: o.score, err: o.err,
     cell: o.cell, hints: o.hints, location: o.round.location, title_hint: o.round.title_hint,
-    thumb: o.round.photo_urls[0] ? thumbUrl(o.round.photo_urls[0]) : null, source_url: o.sourceUrl,
+    thumb: photos[0] ? thumbUrl(photos[0]) : null, source_url: o.sourceUrl,
+    // For the daily result review (same header / photos / chips as free play).
+    category: o.round.category, attributes: o.round.attributes ?? {}, photo_urls: photos,
   };
 }
 
@@ -442,6 +445,21 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
     const grid = s.outcomes.map((o) => o.cell).join('');
     const today = d?.day ?? rigaDay();
     const yesterday = new Date(`${today}T12:00:00Z`); yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+    if (useSession.getState().dailySubmitted) {
+      // Already played (loadDaily / replacePool ended the session with the
+      // server's result): nothing was finished here, so there is nothing to
+      // submit, and the stored result for today (with its outcomes) must not
+      // be overwritten by this session's empty / partial outcome list.
+      await bumpDailyStreak(today, yesterday.toISOString().slice(0, 10));
+      return;
+    }
+    const local = { day: today, number: d?.number ?? 0, outcomes: s.outcomes.map(toStored) };
+    // Stored FIRST, before the streak bump and the network submit: the play
+    // screen opens /daily/result as soon as the phase is SUMMARY, and the local
+    // record must not keep holding a previous day's result while submit_daily
+    // is in flight (0.2.0: yesterday's total flashed on the result screen). It
+    // also survives the app being killed mid-submit, marked unsynced.
+    await setDailyLocalResult({ ...local, total, grid, synced: false });
     const streakDays = await bumpDailyStreak(today, yesterday.toISOString().slice(0, 10));
     let submitted = { total, grid, shareText: null as string | null, synced: false };
     try {
@@ -451,7 +469,7 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
         submitted = { total: r.total, grid: r.grid, shareText: r.share_text, synced: true };
       }
     } catch { /* keep local result, marked unsynced */ }
-    await setDailyLocalResult({ day: today, number: d?.number ?? 0, total: submitted.total, grid: submitted.grid, outcomes: s.outcomes.map(toStored), synced: submitted.synced });
+    if (submitted.synced) await setDailyLocalResult({ ...local, total: submitted.total, grid: submitted.grid, synced: true });
     await setDailyProgress(null);
     useSession.setState({ dailySubmitted: submitted });
     track('daily_complete', { daily_no: d?.number, total: submitted.total, grid: submitted.grid, streak_days: streakDays });
@@ -528,7 +546,11 @@ async function loadDaily(gen: number, config: SessionConfig) {
       ? progress.outcomes.map((so) => ({
         roundNo: so.round_no, guess: so.guess, price: so.price, score: so.score, rawScore: so.score, err: so.err,
         cell: so.cell as Outcome['cell'], hints: so.hints, timeMs: 0, sourceUrl: so.source_url,
-        round: set.rounds.find((r) => r.id === so.listing_id) ?? { ...set.rounds[0], id: so.listing_id, location: so.location, title_hint: so.title_hint },
+        round: set.rounds.find((r) => r.id === so.listing_id) ?? {
+          ...set.rounds[0], id: so.listing_id, location: so.location, title_hint: so.title_hint,
+          ...(so.category ? { category: so.category, attributes: so.attributes ?? {} } : {}),
+          ...(so.photo_urls ? { photo_urls: so.photo_urls } : {}),
+        },
       }))
       : [];
     const doneIds = new Set(prior.map((p) => p.round.id));

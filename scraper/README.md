@@ -65,10 +65,18 @@ Exit code 2 = the run hit a block signal and stopped.
    sub-categories × 3 ≈ 170 requests). Rent/buy/exchange/no-price rows are
    dropped at this stage by URL and price text and never cost a detail fetch.
 4. Detail pages for rows not already in `listings` (≤ 1,800; `--limit` caps it).
-   Known rows only get `checked_at` bumped.
+   Known rows only get `checked_at` bumped — unless the list row shows the
+   seller edited the ad (`listChange` in `scheduler.ts`: the list price differs
+   from the stored one, or the thumbnail is not the stored first photo). Those
+   are left untouched here and rechecked in step 6.
 5. normalise → quality → dedupe → upsert by `source_url`. Rejects are written
    with `status = 'rejected'` and the reason in `attributes.reject`.
-6. Remaining rechecks with whatever budget is left (≤ 600).
+6. Remaining rechecks with whatever budget is left (≤ 1,000): first the rows
+   that changed on the list tonight (≤ 300, `politeness.changedRecheckCap`),
+   then the due queue. An alive page is the truth: a changed price or photo
+   list is written back (`writer.refresh`), after one HEAD of the page's first
+   photo. Gone / no sell price / price out of range → `expired`; no photos or
+   a dead first photo → `expired` with `attributes.reject_reason = 'photo_dead'`.
 7. One `scrape_runs` row per run: `requests, new_rows, updated_rows,
    expired_rows, rejected {code: n}, errors, blocked_until, notes`.
 

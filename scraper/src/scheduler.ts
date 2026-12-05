@@ -3,7 +3,8 @@
  *   1. rechecks of tomorrow's daily-set candidates
  *   2. list pages (all categories, interleaved so one broken tree does not eat the budget)
  *   3. detail pages for new rows that passed the list-stage filter
- *   4. remaining rechecks (cut first if the request budget runs out)
+ *   4. remaining rechecks (cut first if the request budget runs out): first the
+ *      known rows whose list row no longer matches what we hold, then the due queue
  * A block signal stops everything and records `blocked_until`.
  *
  * Wall clock: the fetcher carries the run deadline (politeness.runBudgetMs).
@@ -11,6 +12,13 @@
  * left so stage 4 always runs; stage 4 sizes its batch to the time left; and a
  * DeadlineError anywhere ends the run cleanly (accepted rows are still written,
  * the run row is still finished) instead of the CI job being killed mid-way.
+ *
+ * Edits: a known URL on a list page used to be "touched" and nothing else, so
+ * an ad whose seller changed the price or the photos stayed fresh forever with
+ * the old price and dead photo URLs. The list row already carries the price
+ * and the thumbnail, so stage 3 compares them with the stored row for free
+ * (`listChange`); a changed row is not touched there but rechecked in stage 4,
+ * which refreshes or expires it from its detail page.
  */
 import { buildListJobs, pageUrl, politeness, type ListJob } from './config.ts';
 import { findDuplicate } from './deduper.ts';
@@ -20,7 +28,7 @@ import { parseDetail, parseList } from './parser/ss.ts';
 import { checkQuality, listStageReject } from './quality.ts';
 import { REQUESTS_PER_RECHECK, recheck } from './rechecker.ts';
 import type { ParsedListing, RawListing, RejectCode, ScrapeRunRow, SsCategory, SsRawListRow } from './types.ts';
-import type { Writer } from './writer.ts';
+import type { KnownRow, RecheckTarget, Writer } from './writer.ts';
 
 export interface RunOptions {
   categories?: SsCategory[];
@@ -40,12 +48,38 @@ export interface RunReport extends ScrapeRunRow {
   revived: number;
   /** Active rows retired because nobody could verify them for politeness.unverifiedAfterDays. */
   unverifiedExpired: number;
+  /** Known active rows whose list-page price or thumbnail differed from what we hold (seller edited the ad). */
+  changed: number;
   blocked?: { url: string; reason: string };
+}
+
+/**
+ * Identity of an i.ss.com gallery photo, whatever its size variant. The list
+ * thumbnail is `…/378190/75637961.th2.jpg`; the stored photo of the same
+ * picture is `…/378190/flats-riga-purvciems-75637961.800.jpg` (detail pages
+ * add a name prefix), so the id is the trailing number. null = not a gallery photo.
+ */
+export function photoId(url: string | null | undefined): string | null {
+  return url?.match(/^https?:\/\/i\.ss\.com\/gallery\/(?:[^/?#]+\/)*(?:[^/?#]*-)?(\d+)\.[a-z0-9]+\.jpe?g$/i)?.[1] ?? null;
+}
+
+/**
+ * Did the seller edit a known ad? Compares tonight's list row with the stored
+ * row: a sell price that differs, or a thumbnail that is not the stored first
+ * photo (only when both sides have one). Pure; null = no sign of an edit.
+ */
+export function listChange(row: Pick<SsRawListRow, 'cells' | 'thumbUrl'>, known: Pick<KnownRow, 'price_eur' | 'photo_urls'>): 'price' | 'photo' | null {
+  const price = parsePrice(row.cells.at(-1));
+  if (price.kind === 'sell' && price.eur !== null && price.eur !== Number(known.price_eur)) return 'price';
+  const thumb = photoId(row.thumbUrl);
+  const stored = photoId(known.photo_urls?.[0]);
+  if (thumb && stored && thumb !== stored) return 'photo';
+  return null;
 }
 
 export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOptions = {}): Promise<RunReport> {
   const log = opts.log ?? (() => {});
-  const report: RunReport = { source: 'ss', requests: 0, new_rows: 0, updated_rows: 0, expired_rows: 0, rejected: {}, errors: 0, listPages: 0, detailPages: 0, zeroRowPages: [], revived: 0, unverifiedExpired: 0 };
+  const report: RunReport = { source: 'ss', requests: 0, new_rows: 0, updated_rows: 0, expired_rows: 0, rejected: {}, errors: 0, listPages: 0, detailPages: 0, zeroRowPages: [], revived: 0, unverifiedExpired: 0, changed: 0 };
   /** The night ran to its end (or to its request / time budget): safe to retire unverified rows. */
   let healthy = false;
   const bumpReject = (c: string) => (report.rejected[c] = (report.rejected[c] ?? 0) + 1);
@@ -117,13 +151,27 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
     log(`list stage: ${report.listPages} pages, ${candidates.length} candidate rows`);
 
     // 3. detail pages for rows we do not have yet
-    const known = opts.dryRun ? new Set<string>() : await writer.knownUrls(candidates.map((c) => c.row.sourceUrl));
+    const known = opts.dryRun ? new Map<string, KnownRow>() : await writer.knownRows(candidates.map((c) => c.row.sourceUrl));
+    /** Known active rows the seller edited since we stored them: rechecked in stage 4, not touched here. */
+    const changed: RecheckTarget[] = [];
     if (!opts.dryRun) {
-      const seenKnown = candidates.filter((c) => known.has(c.row.sourceUrl)).map((c) => c.row.sourceUrl);
+      const seenKnown: string[] = [];
+      const why = { price: 0, photo: 0 };
+      for (const c of candidates) {
+        const k = known.get(c.row.sourceUrl);
+        if (!k) continue;
+        const change = k.status === 'active' ? listChange(c.row, k) : null;
+        if (change) {
+          why[change]++;
+          changed.push({ source_url: k.source_url, category: k.category, photo_urls: k.photo_urls, price_eur: k.price_eur });
+        } else seenKnown.push(c.row.sourceUrl);
+      }
       await writer.touch(seenKnown);
       // on a list page tonight = alive: undo an earlier "unverified" retirement
       report.revived = await writer.revive(seenKnown);
       if (report.revived) log(`revived ${report.revived} listings that were retired as unverified`);
+      report.changed = changed.length;
+      if (changed.length) log(`changed on list pages: ${changed.length} known rows (price ${why.price}, photo ${why.photo})`);
     }
     // round-robin across categories so a small --limit still yields a mix
     const freshAll = candidates.filter((c) => !known.has(c.row.sourceUrl));
@@ -218,10 +266,15 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
       const byRequests = Math.floor((fetcher.remainingBudget - 5) / REQUESTS_PER_RECHECK);
       const msPerRecheck = politeness.intervalMs + politeness.headIntervalMs + 1500; // + typical latency
       const byTime = Number.isFinite(fetcher.timeLeftMs) ? Math.floor((fetcher.timeLeftMs - 60_000) / msPerRecheck) : Infinity;
-      const due = await writer.dueForRecheck(Math.max(0, Math.min(politeness.recheckBudget, byRequests, byTime)), politeness.recheckAfterDays);
-      if (due.length) {
-        log(`recheck stage: ${due.length} due (budget ${byRequests}, time ${byTime})`);
-        const s = await recheck(fetcher, writer, due, { log });
+      const slots = Math.max(0, Math.min(politeness.recheckBudget, byRequests, byTime));
+      // rows the list stage saw change go first, inside the same budget
+      const front = changed.slice(0, Math.min(politeness.changedRecheckCap, slots));
+      const frontUrls = new Set(front.map((t) => t.source_url));
+      const due = (await writer.dueForRecheck(slots - front.length, politeness.recheckAfterDays)).filter((t) => !frontUrls.has(t.source_url));
+      if (changed.length) log(`changed rows: ${front.length}/${changed.length} queued for recheck tonight (cap ${politeness.changedRecheckCap}, slots ${slots})`);
+      if (front.length + due.length) {
+        log(`recheck stage: ${front.length} changed + ${due.length} due (budget ${byRequests}, time ${byTime})`);
+        const s = await recheck(fetcher, writer, [...front, ...due], { log });
         report.expired_rows += s.expired;
         report.errors += s.errors;
         log(`rechecked: ${JSON.stringify(s)}`);
@@ -262,8 +315,9 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
     if (report.revived || report.unverifiedExpired) {
       report.notes = `${report.notes ? `${report.notes}; ` : ''}revived=${report.revived} unverified_expired=${report.unverifiedExpired}`;
     }
+    if (report.changed) report.notes = `${report.notes ? `${report.notes}; ` : ''}changed=${report.changed}`;
     if (!opts.dryRun) {
-      const { listPages: _l, detailPages: _d, zeroRowPages: _z, blocked: _b, revived: _r, unverifiedExpired: _u, ...row } = report;
+      const { listPages: _l, detailPages: _d, zeroRowPages: _z, blocked: _b, revived: _r, unverifiedExpired: _u, changed: _c, ...row } = report;
       await writer.finishRun(runId, row);
     }
   }

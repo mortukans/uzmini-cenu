@@ -25,19 +25,46 @@ export interface ListingRow {
   first_seen_at?: string;
 }
 
-/** A row the rechecker re-verifies; `photo_urls` lets it HEAD the photo the app actually shows. */
+/**
+ * A row the rechecker re-verifies. `photo_urls` and `price_eur` are what we hold;
+ * the rechecker compares them with the live page and refreshes the row when the
+ * seller edited the ad. Left out (undefined) = "not known": nothing is compared.
+ */
 export interface RecheckTarget {
   source_url: string;
   category: SsCategory;
   photo_urls?: string[] | null;
+  price_eur?: number | null;
+}
+
+/** What we hold for a URL seen on a list page; enough to spot an edit and to queue a recheck. */
+export interface KnownRow {
+  source_url: string;
+  category: SsCategory;
+  status: ListingRow['status'];
+  price_eur: number;
+  photo_urls: string[];
+}
+
+/** Fields a recheck may correct on a live ad. Only the keys present are written. */
+export interface RefreshPatch {
+  price_eur?: number;
+  photo_urls?: string[];
 }
 
 export interface Writer {
   upsertActive(listings: ParsedListing[]): Promise<{ inserted: number; updated: number }>;
   writeRejected(listing: ParsedListing, code: RejectCode, dupOf?: number): Promise<void>;
   knownUrls(urls: string[]): Promise<Set<string>>;
+  /** Like `knownUrls`, with the stored status / price / photos, keyed by source_url (any status). */
+  knownRows(urls: string[]): Promise<Map<string, KnownRow>>;
   activeCandidates(category: SsCategory): Promise<ExistingRow[]>;
   touch(urls: string[]): Promise<void>;
+  /**
+   * The ad is alive but was edited: write the page's price and / or photo list
+   * (photo_hash follows the photos) and bump checked_at. Status is not changed.
+   */
+  refresh(url: string, patch: RefreshPatch): Promise<void>;
   /**
    * Known URLs seen on tonight's list pages: rows that were retired as
    * `expire_reason = 'unverified'` are alive after all and go back to `active`.
@@ -91,6 +118,23 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
     if (e) throw new Error(`${op}: ${e.message}`);
   };
 
+  /** `select cols … where source_url in (urls)`, chunked, transient failures retried. */
+  async function selectByUrls<T>(op: string, cols: string, urls: string[]): Promise<T[]> {
+    const out: T[] = [];
+    // ~70-char URLs: keep each GET well under the ~8 KB query-string limit, retry transient failures
+    for (let i = 0; i < urls.length; i += 60) {
+      let res: { data: unknown[] | null; error: { message: string } | null } | undefined;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try { res = await sb.from('listings').select(cols).in('source_url', urls.slice(i, i + 60)); break; }
+        catch (e) { if (attempt === 2) throw e; await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); }
+      }
+      const { data, error } = res!;
+      fail(op, error);
+      out.push(...((data ?? []) as T[]));
+    }
+    return out;
+  }
+
   return {
     async upsertActive(listings) {
       if (!listings.length) return { inserted: 0, updated: 0 };
@@ -112,19 +156,12 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
     },
 
     async knownUrls(urls) {
-      const out = new Set<string>();
-      // ~70-char URLs: keep each GET well under the ~8 KB query-string limit, retry transient failures
-      for (let i = 0; i < urls.length; i += 60) {
-        let res: { data: { source_url: string }[] | null; error: { message: string } | null } | undefined;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try { res = await sb.from('listings').select('source_url').in('source_url', urls.slice(i, i + 60)); break; }
-          catch (e) { if (attempt === 2) throw e; await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); }
-        }
-        const { data, error } = res!;
-        fail('knownUrls', error);
-        for (const r of data ?? []) out.add(r.source_url as string);
-      }
-      return out;
+      return new Set((await selectByUrls<{ source_url: string }>('knownUrls', 'source_url', urls)).map((r) => r.source_url));
+    },
+
+    async knownRows(urls) {
+      const rows = await selectByUrls<KnownRow>('knownRows', 'source_url, category, status, price_eur, photo_urls', urls);
+      return new Map(rows.map((r) => [r.source_url, { ...r, price_eur: Number(r.price_eur), photo_urls: r.photo_urls ?? [] }]));
     },
 
     async activeCandidates(category) {
@@ -143,6 +180,13 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
       for (let i = 0; i < urls.length; i += 60) {
         fail('touch', (await sb.from('listings').update({ checked_at: new Date().toISOString() }).in('source_url', urls.slice(i, i + 60))).error);
       }
+    },
+
+    async refresh(url, patch) {
+      const upd: Record<string, unknown> = { checked_at: new Date().toISOString() };
+      if (patch.price_eur !== undefined) upd.price_eur = patch.price_eur;
+      if (patch.photo_urls) Object.assign(upd, { photo_urls: patch.photo_urls, photo_hash: photoFingerprint(patch.photo_urls) });
+      fail('refresh', (await sb.from('listings').update(upd).eq('source_url', url)).error);
     },
 
     async revive(urls) {
@@ -194,7 +238,7 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
     // spending every request on rows that are about to be retired as unverified anyway.
     async dueForRecheck(limit, olderThanDays) {
       const cutoff = new Date(Date.now() - olderThanDays * 86_400_000).toISOString();
-      const { data, error } = await sb.from('listings').select('source_url, category, photo_urls').eq('status', 'active').lt('checked_at', cutoff).order('checked_at', { ascending: false }).limit(limit);
+      const { data, error } = await sb.from('listings').select('source_url, category, photo_urls, price_eur').eq('status', 'active').lt('checked_at', cutoff).order('checked_at', { ascending: false }).limit(limit);
       fail('dueForRecheck', error);
       return (data ?? []) as RecheckTarget[];
     },
@@ -205,7 +249,7 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
       const { data, error } = await sb.from('daily_sets').select('listing_ids').eq('day', tomorrow).maybeSingle();
       if (error || !data?.listing_ids?.length) return [];
       const ids = (data.listing_ids as number[]).slice(0, limit);
-      const { data: rows } = await sb.from('listings').select('source_url, category, photo_urls').in('id', ids);
+      const { data: rows } = await sb.from('listings').select('source_url, category, photo_urls, price_eur').in('id', ids);
       return (rows ?? []) as RecheckTarget[];
     },
 
@@ -270,6 +314,14 @@ export function createMemoryWriter(): Writer & { rows: Map<string, ListingRow & 
     async knownUrls(urls) {
       return new Set(urls.filter((u) => rows.has(u)));
     },
+    async knownRows(urls) {
+      const out = new Map<string, KnownRow>();
+      for (const u of urls) {
+        const r = rows.get(u);
+        if (r) out.set(u, { source_url: u, category: r.category, status: r.status, price_eur: r.price_eur, photo_urls: [...r.photo_urls] });
+      }
+      return out;
+    },
     async activeCandidates(category) {
       return [...rows.values()]
         .filter((r) => r.category === category && r.status === 'active')
@@ -277,6 +329,16 @@ export function createMemoryWriter(): Writer & { rows: Map<string, ListingRow & 
     },
     async touch(urls) {
       for (const u of urls) if (rows.has(u)) rows.get(u)!.checked_at = new Date().toISOString();
+    },
+    async refresh(url, patch) {
+      const r = rows.get(url);
+      if (!r) return;
+      r.checked_at = new Date().toISOString();
+      if (patch.price_eur !== undefined) r.price_eur = patch.price_eur;
+      if (patch.photo_urls) {
+        r.photo_urls = [...patch.photo_urls];
+        r.photo_hash = photoFingerprint(patch.photo_urls);
+      }
     },
     async revive(urls) {
       let n = 0;
@@ -334,7 +396,7 @@ export function createMemoryWriter(): Writer & { rows: Map<string, ListingRow & 
         .filter((r) => r.status === 'active' && Date.parse(r.checked_at) < cutoff)
         .sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at))
         .slice(0, limit)
-        .map((r) => ({ source_url: r.source_url, category: r.category, photo_urls: r.photo_urls }));
+        .map((r) => ({ source_url: r.source_url, category: r.category, photo_urls: r.photo_urls, price_eur: r.price_eur }));
     },
     async dailyCandidates() {
       return [];

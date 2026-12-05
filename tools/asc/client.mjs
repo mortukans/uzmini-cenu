@@ -13,7 +13,7 @@ function jwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
   const h = b64({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' });
-  const p = b64({ iss: ISSUER, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1' });
+  const p = b64({ iss: ISSUER, iat: now, exp: now + 900, aud: 'appstoreconnect-v1' });
   const sig = createSign('sha256').update(`${h}.${p}`).sign({ key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
   return `${h}.${p}.${sig}`;
 }
