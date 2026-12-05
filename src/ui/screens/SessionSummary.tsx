@@ -57,7 +57,7 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
 
   const playAgain = () => {
     track('summary_play_again', { mode: cfg?.mode });
-    void sessionActions.startSession({ mode: cfg?.mode ?? 'solo', category: cfg?.category, region: cfg?.region, sessionId });
+    void sessionActions.startSession({ mode: cfg?.mode ?? 'solo', category: cfg?.category, sessionId });
   };
 
   const home = () => { sessionActions.reset(); router.replace('/(tabs)'); };

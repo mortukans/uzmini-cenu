@@ -52,10 +52,9 @@ describe('playViewFor', () => {
     expect(errorKeyFor({ ...initialState, phase: 'REVEALED' })).toBe('common.error');
   });
 
-  it('errorKeyFor blames the listing filters for an empty pool only when filters are active', () => {
+  it('empty_pool always maps to round.empty_pool (filters removed in 0.3.0)', () => {
     const err = { ...initialState, phase: 'ERROR' as const, prevPhase: 'LOADING' as const };
-    expect(errorKeyFor({ ...err, error: 'empty_pool' }, true)).toBe('round.empty_pool_filters');
-    expect(errorKeyFor({ ...err, error: 'empty_pool' }, false)).toBe('round.empty_pool');
-    expect(errorKeyFor({ ...err, error: 'network' }, true)).toBe('common.offline');
+    expect(errorKeyFor({ ...err, error: 'empty_pool' })).toBe('round.empty_pool');
+    expect(errorKeyFor({ ...err, error: 'network' })).toBe('common.offline');
   });
 });
