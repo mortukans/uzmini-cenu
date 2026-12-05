@@ -29,7 +29,7 @@ export const politeness = {
   timeoutMs: 15_000,
   nightlyBudget: 3000, // hard stop
   detailBudget: 1800,
-  recheckBudget: 600,
+  recheckBudget: 1000,
   /**
    * Photo HEADs go to i.ss.com (a CDN, not the page server) and carry no body,
    * so they keep their own, much shorter spacing instead of the page interval.
@@ -50,6 +50,13 @@ export const politeness = {
   blockHours: 24,
   cacheTtlDays: 7,
   recheckAfterDays: 3,
+  /**
+   * Active rows nobody could verify for this long are retired as
+   * `expire_reason = 'unverified'` at the end of a full, healthy night. With
+   * ~1000 rechecks a night the pool is what the scraper can keep verified,
+   * not everything it ever saw (45k `active`, 6.6k verified in Dec 2026).
+   */
+  unverifiedAfterDays: 10,
 };
 
 export const BLOCK_WORDS = ['captcha', 'g-recaptcha', 'cf-challenge', 'access denied', 'jūs esat bloķēts', 'too many requests'];
