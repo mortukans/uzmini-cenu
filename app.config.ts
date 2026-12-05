@@ -10,7 +10,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Uzmini Cenu',
   slug: 'uzmini-cenu',
   scheme: 'uzminicenu',
-  version: '0.2.1',
+  version: '0.3.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',

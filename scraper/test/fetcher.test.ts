@@ -143,15 +143,18 @@ describe('photo HEAD (i.ss.com liveness)', () => {
 });
 
 describe('config crawl plan', () => {
-  it('builds ~170 list jobs, all /sell/, no forbidden paths, houses with /all/', () => {
+  it('builds the list jobs, all /sell/, no forbidden paths, houses with /all/', () => {
     const jobs = buildListJobs();
     expect(jobs.filter((j) => j.category === 'flats')).toHaveLength(26);
     expect(jobs.filter((j) => j.category === 'cars')).toHaveLength(25);
-    expect(jobs.filter((j) => j.category === 'random')).toHaveLength(6);
+    // random category retired 2026-12: not crawled by default
+    expect(jobs.filter((j) => j.category === 'random')).toHaveLength(0);
+    // ...but still available on explicit request (back-compat)
+    expect(buildListJobs(['random']).every((j) => j.category === 'random')).toBe(true);
     expect(jobs.every((j) => j.url.endsWith('/sell/') && isAllowedUrl(j.url))).toBe(true);
     expect(jobs.filter((j) => j.category === 'houses').every((j) => j.url.includes('/all/sell/'))).toBe(true);
     const pages = jobs.reduce((s, j) => s + j.pages, 0);
-    expect(pages).toBeGreaterThan(150);
+    expect(pages).toBeGreaterThan(100);
     expect(pages).toBeLessThan(200);
     expect(pageUrl(jobs[0]!.url, 1)).toBe(jobs[0]!.url);
     expect(pageUrl(jobs[0]!.url, 3)).toBe(`${jobs[0]!.url}page3.html`);

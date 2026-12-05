@@ -3,10 +3,9 @@
  * No I/O here: src/game/session.ts wraps it with fetching, prefetch, RPC calls
  * and timers. Every mode (solo, streak, daily, duel, room) drives this reducer.
  */
-import { DEFAULT_FILTERS, type CategoryFilter, type ListingFilters, type Mode, type Region, type Round } from '../api/types';
+import { type CategoryFilter, type Mode, type Round } from '../api/types';
 import { gridCell, relativeError, streakSurvives, type GridCell } from './scoring';
 import { applyHintPenalty, type HintType } from './hints';
-import { decodeFiltersSegment, encodeFiltersSegment } from './filters';
 
 export type Phase =
   | 'LOADING' | 'STAGED' | 'GUESSING' | 'SUBMITTING' | 'WAITING_OTHERS'
@@ -25,9 +24,6 @@ export interface SessionConfig {
   sessionId: string;
   mode: Mode;
   category: CategoryFilter;
-  region: Region | null;
-  /** Listing filters (solo/streak); DEFAULT_FILTERS for every other mode. */
-  filters: ListingFilters;
   /** Number of scored rounds in the session; null = until the streak breaks. */
   totalRounds: number | null;
   /** Seconds per round (duel/room); undefined = no timer. */
@@ -320,41 +316,27 @@ export function reduce(s: SessionState, a: Action): SessionState {
 }
 
 /**
- * Build the sessionId string used by `play/[sessionId]`:
- *   `solo:flats:riga`, `streak:all`, `daily`, and — only when the filters differ
- *   from DEFAULT_FILTERS — a 4th segment with base64url(JSON of the non-default
- *   fields): `solo:cars:riga:eyJwZXJpb2QiOiI3ZCIsIm1ha2UiOiJCTVcifQ`. The region
- *   slot is then kept (empty when null) so the 4th segment is unambiguous:
- *   `streak:all::eyJzb3J0IjoibmV3ZXN0In0`.
+ * Build the sessionId string used by `play/[sessionId]`: `solo:flats`,
+ * `streak:all`, `daily`. (Region and listing filters were removed in 0.3.0.)
  */
-export function encodeSessionId(mode: Mode, category: CategoryFilter = 'all', region: Region | null = null, filters?: ListingFilters): string {
+export function encodeSessionId(mode: Mode, category: CategoryFilter = 'all'): string {
   if (mode === 'daily') return 'daily';
-  const seg = (mode === 'solo' || mode === 'streak') ? encodeFiltersSegment(filters) : '';
-  if (seg) return [mode, category, region ?? '', seg].join(':');
-  return [mode, category, region ?? ''].filter(Boolean).join(':');
+  return [mode, category].join(':');
 }
 
 export interface ParsedSessionId {
   mode: Mode;
   category: CategoryFilter;
-  region: Region | null;
   contextId: string | null;
-  /** DEFAULT_FILTERS when the id has no (or an invalid) filters segment. */
-  filters: ListingFilters;
 }
 
 export function parseSessionId(id: string): ParsedSessionId {
-  const [head, p1, p2, p3] = id.split(':');
+  const [head, p1] = id.split(':');
   const categories: CategoryFilter[] = ['flats', 'houses', 'cars', 'random', 'land', 'all'];
-  const regions: Region[] = ['riga', 'riga_region', 'latvia'];
-  const none = { ...DEFAULT_FILTERS };
-  if (head === 'daily') return { mode: 'daily', category: 'all', region: null, contextId: null, filters: none };
-  if (head === 'duel' || head === 'room') return { mode: head, category: 'all', region: null, contextId: p1 ?? null, filters: none };
+  if (head === 'daily') return { mode: 'daily', category: 'all', contextId: null };
+  if (head === 'duel' || head === 'room') return { mode: head, category: 'all', contextId: p1 ?? null };
   const mode: Mode = head === 'streak' ? 'streak' : 'solo';
+  // Tolerate old ids with extra `:` segments (region / filters): they are ignored.
   const category = (categories as string[]).includes(p1) ? (p1 as CategoryFilter) : 'all';
-  const region = (regions as string[]).includes(p2) ? (p2 as Region) : null;
-  // 4-segment form is canonical; tolerate `mode:category:<filters>` (3 segments, non-region) too.
-  const seg = p3 ?? (p2 && !region ? p2 : undefined);
-  const filters = decodeFiltersSegment(seg, category);
-  return { mode, category, region, contextId: null, filters };
+  return { mode, category, contextId: null };
 }

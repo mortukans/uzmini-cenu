@@ -12,9 +12,8 @@
  *    app/(tabs)/index.tsx, app/(tabs)/daily.tsx and src/game/session.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_FILTERS, type Category, type CategoryFilter, type ListingAttributes, type ListingFilters, type Region } from '../api/types';
+import { type Category, type CategoryFilter, type ListingAttributes } from '../api/types';
 import { useAuth } from '../auth/store';
-import { normalizeFilters } from './filters';
 import type { HintType } from './hints';
 
 /** Device-global keys. */
@@ -65,32 +64,19 @@ export const setOnboarded = (v = true) => setJson(DEVICE_KEYS.onboarded, v);
 // ─── prefs (device-global) ───────────────────────────────────────────────────
 export interface Prefs {
   category: CategoryFilter;
-  region: Region;
   haptics: boolean;
   lang?: 'lv' | 'ru' | 'en';
-  /** Listing filters for free play / streak (device-global, like category/region). */
-  filters: ListingFilters;
 }
-export const DEFAULT_PREFS: Prefs = { category: 'flats', region: 'riga', haptics: true, filters: DEFAULT_FILTERS };
+export const DEFAULT_PREFS: Prefs = { category: 'flats', haptics: true };
 export async function getPrefs(): Promise<Prefs> {
+  // Old stored prefs may carry region / filters fields: they are ignored.
   const stored = await getJson<Partial<Prefs>>(DEVICE_KEYS.prefs, {});
-  const merged = { ...DEFAULT_PREFS, ...stored };
-  return { ...merged, filters: normalizeFilters(stored.filters, merged.category) };
+  return { ...DEFAULT_PREFS, category: stored.category ?? DEFAULT_PREFS.category, haptics: stored.haptics ?? DEFAULT_PREFS.haptics, ...(stored.lang ? { lang: stored.lang } : {}) };
 }
-/**
- * Merge a patch into the stored prefs. Make/model only make sense for cars, so
- * switching the category away from 'cars' clears them; changing the make
- * clears the model (models belong to a make).
- */
+/** Merge a patch into the stored prefs (category / haptics / lang only). */
 export async function setPrefs(patch: Partial<Prefs>): Promise<void> {
   const cur = await getPrefs();
-  const category = patch.category ?? cur.category;
-  let filters: ListingFilters = { ...cur.filters, ...(patch.filters ?? {}) };
-  if (patch.filters && 'make' in patch.filters && (patch.filters.make ?? null) !== (cur.filters.make ?? null) && !('model' in patch.filters)) {
-    delete filters.model;
-  }
-  filters = normalizeFilters(filters, category);
-  await setJson(DEVICE_KEYS.prefs, { ...cur, ...patch, category, filters });
+  await setJson(DEVICE_KEYS.prefs, { ...cur, ...patch });
 }
 
 // ─── streak (per user) ───────────────────────────────────────────────────────
@@ -102,7 +88,7 @@ export async function recordStreakBest(category: CategoryFilter, length: number)
   await setUser(USER_KEYS.streakBest, { ...bests, [category]: best });
   return best;
 }
-export interface StreakCurrent { category: CategoryFilter; region: Region | null; length: number; sessionId: string }
+export interface StreakCurrent { category: CategoryFilter; length: number; sessionId: string }
 export const getStreakCurrent = () => getUser<StreakCurrent | null>(USER_KEYS.streakCurrent, null);
 export const setStreakCurrent = (s: StreakCurrent | null) => setUser(USER_KEYS.streakCurrent, s);
 

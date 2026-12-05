@@ -196,7 +196,7 @@ export default function ProfileScreen() {
       <View style={styles.card}>
         <Row label={t('profile.daily_streak')} value={String(dailyStreak)} />
         <Row label={t('profile.hint_tokens')} value={String(tokens)} />
-        {(['flats', 'houses', 'cars', 'random', 'all'] as const).map((c) => (
+        {(['flats', 'houses', 'cars', 'all'] as const).map((c) => (
           <Row key={c} label={t('profile.best_streak_in', { category: t(`category.${c}`) })} value={String(bests[c] ?? 0)} />
         ))}
       </View>

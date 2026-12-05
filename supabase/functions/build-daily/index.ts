@@ -36,7 +36,7 @@ interface Listing {
   source: string; source_url: string; price_eur: number; quality: number;
 }
 
-const QUOTAS = ['flats', 'flats', 'houses', 'cars', 'random'] as const;
+const QUOTAS = ['flats', 'flats', 'houses', 'cars', 'cars'] as const; // random category retired 2026-12
 const HIDDEN_ATTRS = ['_raw', 'trim_hint', 'dup_of', 'also_at'];
 
 // ── photo liveness (same rule as scraper/src/fetcher.ts isPhotoAlive) ────────

@@ -70,7 +70,7 @@ describe('switching the auth user', () => {
     await setDailyProgress({ day: '2026-09-27', number: 40, outcomes: [] });
     await bumpDailyStreak('2026-09-27', '2026-09-26');
     await recordStreakBest('flats', 7);
-    await setStreakCurrent({ category: 'flats', region: 'riga', length: 3, sessionId: 'streak:flats:riga' });
+    await setStreakCurrent({ category: 'flats', length: 3, sessionId: 'streak:flats' });
     await setHintTokens(2);
     await setInterstitialLastShown(1234);
 
@@ -109,37 +109,20 @@ describe('switching the auth user', () => {
   });
 });
 
-describe('prefs.filters (listing filters, device-global)', () => {
-  it('defaults to DEFAULT_FILTERS and merges partial / legacy stored prefs', async () => {
-    expect((await getPrefs()).filters).toEqual({ period: 'all', sort: 'random' });
-    mem.set('uc.prefs', JSON.stringify({ category: 'cars', region: 'latvia' })); // pre-filters build
-    expect(await getPrefs()).toMatchObject({ category: 'cars', region: 'latvia', filters: { period: 'all', sort: 'random' } });
-    mem.set('uc.prefs', JSON.stringify({ category: 'cars', filters: { period: '7d', make: 'BMW', sort: 'bogus' } }));
-    expect((await getPrefs()).filters).toEqual({ period: '7d', sort: 'random', make: 'BMW' });
+describe('prefs (category / haptics / lang, device-global)', () => {
+  it('defaults category to flats and ignores legacy region / filters fields', async () => {
+    expect(await getPrefs()).toEqual({ category: 'flats', haptics: true });
+    mem.set('uc.prefs', JSON.stringify({ category: 'cars', region: 'latvia', filters: { period: '7d', sort: 'newest' } })); // pre-0.3.0 build
+    expect(await getPrefs()).toEqual({ category: 'cars', haptics: true });
+    expect(await getPrefs()).not.toHaveProperty('region');
+    expect(await getPrefs()).not.toHaveProperty('filters');
   });
 
-  it('setPrefs merges filters; a new make clears the model; leaving cars clears make/model', async () => {
+  it('setPrefs merges category / haptics / lang', async () => {
     await setPrefs({ category: 'cars' });
-    await setPrefs({ filters: { period: '30d', sort: 'newest', make: 'BMW', model: 'X5' } });
-    expect((await getPrefs()).filters).toEqual({ period: '30d', sort: 'newest', make: 'BMW', model: 'X5' });
-    await setPrefs({ filters: { period: '7d' } as never }); // partial patch keeps the rest
-    expect((await getPrefs()).filters).toEqual({ period: '7d', sort: 'newest', make: 'BMW', model: 'X5' });
-    await setPrefs({ filters: { make: 'Audi' } as never });
-    expect((await getPrefs()).filters).toEqual({ period: '7d', sort: 'newest', make: 'Audi' });
-    await setPrefs({ filters: { make: 'Audi', model: 'A6' } as never }); // same make → model kept/set
-    expect((await getPrefs()).filters).toEqual({ period: '7d', sort: 'newest', make: 'Audi', model: 'A6' });
-    await setPrefs({ filters: { make: null } as never });
-    expect((await getPrefs()).filters).toEqual({ period: '7d', sort: 'newest' });
-
-    await setPrefs({ filters: { make: 'BMW', model: 'X5' } as never });
-    await setPrefs({ category: 'flats' });
-    expect(await getPrefs()).toMatchObject({ category: 'flats', filters: { period: '7d', sort: 'newest' } });
-    expect((await getPrefs()).filters.make).toBeUndefined();
-  });
-
-  it('make/model stored for a non-cars category are ignored on read', async () => {
-    mem.set('uc.prefs', JSON.stringify({ category: 'flats', filters: { period: 'all', sort: 'random', make: 'BMW', model: 'X5' } }));
-    expect((await getPrefs()).filters).toEqual({ period: 'all', sort: 'random' });
+    expect((await getPrefs()).category).toBe('cars');
+    await setPrefs({ haptics: false, lang: 'ru' });
+    expect(await getPrefs()).toMatchObject({ category: 'cars', haptics: false, lang: 'ru' });
   });
 });
 

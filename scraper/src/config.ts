@@ -221,7 +221,7 @@ export const RANDOM_BAD_WORDS = ['sekss', 'erotik', 'intīm', 'секс', 'эр�
 
 export const CRAWL_PAGES: Record<SsCategory, number> = { flats: 3, houses: 5, cars: 2, random: 3, land: 3 };
 
-export function buildListJobs(categories: SsCategory[] = ['flats', 'houses', 'cars', 'random']): ListJob[] {
+export function buildListJobs(categories: SsCategory[] = ['flats', 'houses', 'cars']): ListJob[] {
   const jobs: ListJob[] = [];
   if (categories.includes('flats')) {
     for (const d of RIGA_TOP_DISTRICTS) jobs.push({ category: 'flats', url: `${BASE}/lv/real-estate/flats/riga/${d}/sell/`, pages: CRAWL_PAGES.flats });

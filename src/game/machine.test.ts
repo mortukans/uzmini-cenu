@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FILTERS, type Round } from '../api/types';
+import { type Round } from '../api/types';
 import {
   encodeSessionId, initialState, isLastRound, parseSessionId, reduce, totalScore, type SessionConfig, type SessionState,
 } from './machine';
@@ -11,7 +11,7 @@ const round = (id: number): Round => ({
 });
 
 const solo: SessionConfig = {
-  sessionId: 'solo:flats:riga', mode: 'solo', category: 'flats', region: 'riga', filters: DEFAULT_FILTERS, totalRounds: 2,
+  sessionId: 'solo:flats', mode: 'solo', category: 'flats', totalRounds: 2,
   allowSkip: true, allowHints: true,
 };
 
@@ -308,78 +308,36 @@ describe('session reducer', () => {
 });
 
 describe('sessionId codec', () => {
-  const none = DEFAULT_FILTERS;
-  const b64url = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
-
-  it('round-trips solo/streak/daily and passes through duel/room ids (legacy 3-segment ids)', () => {
-    expect(encodeSessionId('solo', 'flats', 'riga')).toBe('solo:flats:riga');
+  it('round-trips solo/streak/daily and passes through duel/room ids', () => {
+    expect(encodeSessionId('solo', 'flats')).toBe('solo:flats');
     expect(encodeSessionId('streak', 'all')).toBe('streak:all');
     expect(encodeSessionId('daily')).toBe('daily');
-    expect(parseSessionId('solo:flats:riga')).toEqual({ mode: 'solo', category: 'flats', region: 'riga', contextId: null, filters: none });
-    expect(parseSessionId('streak:all')).toEqual({ mode: 'streak', category: 'all', region: null, contextId: null, filters: none });
+    expect(parseSessionId('solo:flats')).toEqual({ mode: 'solo', category: 'flats', contextId: null });
+    expect(parseSessionId('streak:all')).toEqual({ mode: 'streak', category: 'all', contextId: null });
     expect(parseSessionId('daily').mode).toBe('daily');
-    expect(parseSessionId('daily').filters).toEqual(none);
-    expect(parseSessionId('duel:abc-123')).toEqual({ mode: 'duel', category: 'all', region: null, contextId: 'abc-123', filters: none });
+    expect(parseSessionId('duel:abc-123')).toEqual({ mode: 'duel', category: 'all', contextId: 'abc-123' });
     expect(parseSessionId('room:KTRP').contextId).toBe('KTRP');
-    expect(parseSessionId('onboarding').filters).toEqual(none);
   });
 
-  it('default filters add no 4th segment; explicit DEFAULT_FILTERS is the same as none', () => {
-    expect(encodeSessionId('solo', 'flats', 'riga', none)).toBe('solo:flats:riga');
-    expect(encodeSessionId('solo', 'flats', 'riga', { period: 'all', sort: 'random', make: null, model: null })).toBe('solo:flats:riga');
-    expect(encodeSessionId('daily', 'all', null, { period: '7d', sort: 'newest' })).toBe('daily');
+  it('tolerates OLD ids with extra region / filters segments (ignored), keeping mode + category', () => {
+    expect(parseSessionId('solo:cars:riga')).toEqual({ mode: 'solo', category: 'cars', contextId: null });
+    expect(parseSessionId('streak:all::eyJzb3J0IjoibmV3ZXN0In0')).toEqual({ mode: 'streak', category: 'all', contextId: null });
+    expect(parseSessionId('solo:cars:riga:eyJwZXJpb2QiOiI3ZCIsIm1ha2UiOiJCTVcifQ')).toEqual({ mode: 'solo', category: 'cars', contextId: null });
+    // deep link with a base64 segment still parses to its mode + category
+    expect(parseSessionId('solo:cars:riga:zzz')).toMatchObject({ mode: 'solo', category: 'cars' });
   });
 
-  it('non-default filters travel as a base64url 4th segment and round-trip', () => {
-    const f = { period: '7d', sort: 'price_desc', make: 'BMW', model: 'X5' } as const;
-    const id = encodeSessionId('solo', 'cars', 'riga', f);
-    const [mode, cat, reg, seg, extra] = id.split(':');
-    expect([mode, cat, reg]).toEqual(['solo', 'cars', 'riga']);
-    expect(seg).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(seg).toBe(b64url(JSON.stringify(f))); // interoperable with the standard alphabet, no padding
-    expect(extra).toBeUndefined();
-    expect(parseSessionId(id)).toEqual({ mode: 'solo', category: 'cars', region: 'riga', contextId: null, filters: f });
-  });
-
-  it('keeps an empty region slot so the filters segment is unambiguous', () => {
-    const id = encodeSessionId('streak', 'all', null, { period: 'all', sort: 'newest' });
-    expect(id.startsWith('streak:all::')).toBe(true);
-    expect(parseSessionId(id)).toEqual({ mode: 'streak', category: 'all', region: null, contextId: null, filters: { period: 'all', sort: 'newest' } });
-  });
-
-  it('round-trips makes with spaces, hyphens and non-ASCII', () => {
-    for (const make of ['Mercedes-Benz', 'Škoda', 'Land Rover', 'Citroën', 'ВАЗ', 'Alfa Romeo']) {
-      const id = encodeSessionId('solo', 'cars', 'latvia', { period: '30d', sort: 'random', make, model: 'Octavia Combi 1.9 TDI' });
-      expect(id).not.toMatch(/[^A-Za-z0-9_:-]/); // URL-safe path segment
-      const p = parseSessionId(id);
-      expect(p.filters.make).toBe(make);
-      expect(p.filters.model).toBe('Octavia Combi 1.9 TDI');
-      expect(p.filters.period).toBe('30d');
-    }
-  });
-
-  it('a model without a make, or make/model on a non-cars category, is dropped on parse', () => {
-    const noMake = encodeSessionId('solo', 'cars', 'riga', { period: '24h', sort: 'random', model: 'X5' });
-    expect(parseSessionId(noMake).filters).toEqual({ period: '24h', sort: 'random' });
-    const flats = encodeSessionId('solo', 'flats', 'riga', { period: 'all', sort: 'newest', make: 'BMW' });
-    expect(parseSessionId(flats).filters).toEqual({ period: 'all', sort: 'newest' });
-  });
-
-  it('garbage or unknown values in the 4th segment fall back to DEFAULT_FILTERS / defaults', () => {
-    expect(parseSessionId('solo:cars:riga:%%%not-base64').filters).toEqual(none);
-    expect(parseSessionId('solo:cars:riga:' + b64url('[1,2]')).filters).toEqual(none);
-    expect(parseSessionId('solo:cars:riga:' + b64url('{"period":"1y","sort":"cheapest","make":"BMW"}')).filters)
-      .toEqual({ period: 'all', sort: 'random', make: 'BMW' });
-    // legacy ids keep category/region even if a bogus 4th segment is appended
-    expect(parseSessionId('solo:cars:riga:zzz')).toMatchObject({ mode: 'solo', category: 'cars', region: 'riga' });
+  it('an unknown category falls back to all', () => {
+    expect(parseSessionId('solo:bogus').category).toBe('all');
+    expect(parseSessionId('streak').category).toBe('all');
   });
 });
 
-describe('maxScore when a filtered pool runs dry', () => {
+describe('maxScore when a pool runs dry', () => {
   it('uses the rounds actually played once the session ended early on SUMMARY', async () => {
     const { initialState, maxScore } = await import('./machine');
     const base = initialState;
-    const cfg = { sessionId: 'solo:cars', mode: 'solo', category: 'cars', region: null, filters: { period: 'all', sort: 'random' }, totalRounds: 10, allowSkip: true, allowHints: true } as any;
+    const cfg = { sessionId: 'solo:cars', mode: 'solo', category: 'cars', totalRounds: 10, allowSkip: true, allowHints: true } as any;
     const outcome = { roundNo: 1, guess: 1, price: 1, score: 1000, rawScore: 1000, err: 0, cell: '🟩', hints: [], timeMs: 0, sourceUrl: '', round: {} } as any;
     expect(maxScore({ ...base, config: cfg, phase: 'GUESSING', outcomes: [outcome, outcome] })).toBe(10_000);
     expect(maxScore({ ...base, config: cfg, phase: 'SUMMARY', outcomes: [outcome, outcome, outcome] })).toBe(3_000);
