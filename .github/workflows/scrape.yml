@@ -7,7 +7,7 @@ on:
     inputs:
       limit:
         description: 'max detail pages'
-        default: '900'
+        default: '400'
       minutes:
         description: 'wall-clock budget for the run'
         default: '100'
@@ -28,7 +28,7 @@ jobs:
         with: { node-version: 22 }
       - run: cd scraper && npm ci
       - name: Scrape
-        run: cd scraper && npx tsx src/index.ts run --limit ${{ github.event.inputs.limit || '900' }} --minutes ${{ github.event.inputs.minutes || '100' }}
+        run: cd scraper && npx tsx src/index.ts run --limit ${{ github.event.inputs.limit || '400' }} --minutes ${{ github.event.inputs.minutes || '100' }}
       - name: Stats
         if: always()
         run: cd scraper && npx tsx src/index.ts stats

@@ -36,12 +36,18 @@ export interface RunReport extends ScrapeRunRow {
   listPages: number;
   detailPages: number;
   zeroRowPages: string[];
+  /** Rows retired as unverified that turned up on a list page again. */
+  revived: number;
+  /** Active rows retired because nobody could verify them for politeness.unverifiedAfterDays. */
+  unverifiedExpired: number;
   blocked?: { url: string; reason: string };
 }
 
 export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOptions = {}): Promise<RunReport> {
   const log = opts.log ?? (() => {});
-  const report: RunReport = { source: 'ss', requests: 0, new_rows: 0, updated_rows: 0, expired_rows: 0, rejected: {}, errors: 0, listPages: 0, detailPages: 0, zeroRowPages: [] };
+  const report: RunReport = { source: 'ss', requests: 0, new_rows: 0, updated_rows: 0, expired_rows: 0, rejected: {}, errors: 0, listPages: 0, detailPages: 0, zeroRowPages: [], revived: 0, unverifiedExpired: 0 };
+  /** The night ran to its end (or to its request / time budget): safe to retire unverified rows. */
+  let healthy = false;
   const bumpReject = (c: string) => (report.rejected[c] = (report.rejected[c] ?? 0) + 1);
   const runId = opts.dryRun ? 0 : await writer.startRun('ss', `categories=${(opts.categories ?? ['all']).join(',')}`);
 
@@ -112,7 +118,13 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
 
     // 3. detail pages for rows we do not have yet
     const known = opts.dryRun ? new Set<string>() : await writer.knownUrls(candidates.map((c) => c.row.sourceUrl));
-    if (!opts.dryRun) await writer.touch(candidates.filter((c) => known.has(c.row.sourceUrl)).map((c) => c.row.sourceUrl));
+    if (!opts.dryRun) {
+      const seenKnown = candidates.filter((c) => known.has(c.row.sourceUrl)).map((c) => c.row.sourceUrl);
+      await writer.touch(seenKnown);
+      // on a list page tonight = alive: undo an earlier "unverified" retirement
+      report.revived = await writer.revive(seenKnown);
+      if (report.revived) log(`revived ${report.revived} listings that were retired as unverified`);
+    }
     // round-robin across categories so a small --limit still yields a mix
     const freshAll = candidates.filter((c) => !known.has(c.row.sourceUrl));
     const byCat = new Map<string, typeof freshAll>();
@@ -215,6 +227,7 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
         log(`rechecked: ${JSON.stringify(s)}`);
       }
     }
+    healthy = true;
   } catch (e) {
     if (e instanceof BlockedError) {
       report.blocked = { url: e.url, reason: e.reason };
@@ -222,6 +235,7 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
       report.notes = `BLOCKED: ${e.reason} on ${e.url}. Hard stop; no retries, no IP change.`;
       log(report.notes);
     } else if (e instanceof BudgetExhaustedError || e instanceof DeadlineError) {
+      healthy = true; // ran out of budget, not out of luck
       report.notes = `${report.notes ? `${report.notes}; ` : ''}${e.message}`;
       log(e.message);
     } else {
@@ -233,8 +247,23 @@ export async function runNight(fetcher: Fetcher, writer: Writer, opts: RunOption
     report.requests = fetcher.stats.requests;
     report.errors += fetcher.stats.errors;
     if (fetcher.latencyDegraded()) report.notes = `${report.notes ?? ''} latency_degraded`.trim();
+    // Retire what could not be verified. Only after a full run over every category
+    // (a partial run never touched the other categories' rows), never after a block
+    // or a crash, and never fatal: the run row below must still be written.
+    if (!opts.dryRun && healthy && !opts.skipRechecks && !opts.categories) {
+      try {
+        report.unverifiedExpired = await writer.expireUnverified(politeness.unverifiedAfterDays);
+        if (report.unverifiedExpired) log(`retired ${report.unverifiedExpired} listings unverified for ${politeness.unverifiedAfterDays} d`);
+      } catch (e) {
+        report.errors++;
+        log(`expireUnverified failed: ${(e as Error).message}`);
+      }
+    }
+    if (report.revived || report.unverifiedExpired) {
+      report.notes = `${report.notes ? `${report.notes}; ` : ''}revived=${report.revived} unverified_expired=${report.unverifiedExpired}`;
+    }
     if (!opts.dryRun) {
-      const { listPages: _l, detailPages: _d, zeroRowPages: _z, blocked: _b, ...row } = report;
+      const { listPages: _l, detailPages: _d, zeroRowPages: _z, blocked: _b, revived: _r, unverifiedExpired: _u, ...row } = report;
       await writer.finishRun(runId, row);
     }
   }

@@ -38,6 +38,18 @@ export interface Writer {
   knownUrls(urls: string[]): Promise<Set<string>>;
   activeCandidates(category: SsCategory): Promise<ExistingRow[]>;
   touch(urls: string[]): Promise<void>;
+  /**
+   * Known URLs seen on tonight's list pages: rows that were retired as
+   * `expire_reason = 'unverified'` are alive after all and go back to `active`.
+   * Returns how many came back.
+   */
+  revive(urls: string[]): Promise<number>;
+  /**
+   * Retire active rows nobody could verify for `days` days (status `expired`,
+   * `attributes.expire_reason = 'unverified'`, checked_at untouched). The server
+   * refuses while the scraper looks unhealthy, so an outage never empties the pool.
+   */
+  expireUnverified(days: number): Promise<number>;
   expire(urls: string[]): Promise<number>;
   /** Like `expire`, plus `attributes.reject_reason = 'photo_dead'` so the pick / audits can tell why. */
   expirePhotoDead(urls: string[]): Promise<number>;
@@ -133,6 +145,23 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
       }
     },
 
+    async revive(urls) {
+      let n = 0;
+      // POST body, so no query-string limit: larger chunks than the GET-style filters
+      for (let i = 0; i < urls.length; i += 500) {
+        const { data, error } = await sb.rpc('revive_listings', { p_urls: urls.slice(i, i + 500) });
+        fail('revive', error);
+        n += Number(data ?? 0);
+      }
+      return n;
+    },
+
+    async expireUnverified(days) {
+      const { data, error } = await sb.rpc('expire_unverified', { p_days: days });
+      fail('expireUnverified', error);
+      return Number(data ?? 0);
+    },
+
     async expire(urls) {
       if (!urls.length) return 0;
       let n = 0;
@@ -160,9 +189,12 @@ export function createWriter(sb: SupabaseClient = createSupabase()): Writer {
       return n;
     },
 
+    // Most recently verified first (index listings_recheck_idx). When more rows are due
+    // than one night can check, this keeps a stable set continuously playable instead of
+    // spending every request on rows that are about to be retired as unverified anyway.
     async dueForRecheck(limit, olderThanDays) {
       const cutoff = new Date(Date.now() - olderThanDays * 86_400_000).toISOString();
-      const { data, error } = await sb.from('listings').select('source_url, category, photo_urls').eq('status', 'active').lt('checked_at', cutoff).order('checked_at', { ascending: true }).limit(limit);
+      const { data, error } = await sb.from('listings').select('source_url, category, photo_urls').eq('status', 'active').lt('checked_at', cutoff).order('checked_at', { ascending: false }).limit(limit);
       fail('dueForRecheck', error);
       return (data ?? []) as RecheckTarget[];
     },
@@ -246,6 +278,32 @@ export function createMemoryWriter(): Writer & { rows: Map<string, ListingRow & 
     async touch(urls) {
       for (const u of urls) if (rows.has(u)) rows.get(u)!.checked_at = new Date().toISOString();
     },
+    async revive(urls) {
+      let n = 0;
+      for (const u of urls) {
+        const r = rows.get(u);
+        if (r && r.status === 'expired' && (r.attributes as Record<string, unknown>).expire_reason === 'unverified') {
+          const { expire_reason: _gone, ...rest } = r.attributes as Record<string, unknown>;
+          r.status = 'active';
+          r.checked_at = new Date().toISOString();
+          r.attributes = rest as typeof r.attributes;
+          n++;
+        }
+      }
+      return n;
+    },
+    async expireUnverified(days) {
+      const cutoff = Date.now() - days * 86_400_000;
+      let n = 0;
+      for (const r of rows.values()) {
+        if (r.status === 'active' && Date.parse(r.checked_at) < cutoff) {
+          r.status = 'expired';
+          r.attributes = { ...r.attributes, expire_reason: 'unverified' } as typeof r.attributes;
+          n++;
+        }
+      }
+      return n;
+    },
     async expire(urls) {
       let n = 0;
       for (const u of urls) {
@@ -274,6 +332,7 @@ export function createMemoryWriter(): Writer & { rows: Map<string, ListingRow & 
       const cutoff = Date.now() - olderThanDays * 86_400_000;
       return [...rows.values()]
         .filter((r) => r.status === 'active' && Date.parse(r.checked_at) < cutoff)
+        .sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at))
         .slice(0, limit)
         .map((r) => ({ source_url: r.source_url, category: r.category, photo_urls: r.photo_urls }));
     },
