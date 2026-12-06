@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Draugi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F}
+:where(.uc button,.uc input){font:inherit;color:inherit}
+.uc input::placeholder{color:var(--mute)}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:3px 3px 0 var(--line)}
+.lab{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:14px 0 6px}
+.av{width:38px;height:38px;border-radius:50%;border:2px solid #17132E;color:#17132E;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+@keyframes wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); position: relative; overflow: hidden; padding: 54px 18px 0">
+<h1 class="d" style="margin: 0; font-size: 26px">Draugi</h1>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="text-align: center; padding-top: 70px">
+<div style="display: flex; justify-content: center; gap: 4px" aria-hidden="true">
+<svg width="88" height="110" viewBox="0 0 64 80" style="animation: wave 2s ease-in-out infinite; transform-origin: 50% 0"><path d="M32 3 L56 22 V70 a7 7 0 0 1-7 7 H15 a7 7 0 0 1-7-7 V22 Z" fill="#FFFFFF" stroke="#17132E" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="20" r="4.5" fill="#FFD534" stroke="#17132E" stroke-width="3"/><circle cx="24" cy="42" r="4" fill="#17132E"/><circle cx="40" cy="42" r="4" fill="#17132E"/><path d="M25 55 q7 7 14 0" fill="none" stroke="#17132E" stroke-width="3" stroke-linecap="round"/></svg>
+<svg width="88" height="110" viewBox="0 0 64 80" style="animation: wave 2s -1s ease-in-out infinite; transform-origin: 50% 0"><path d="M32 3 L56 22 V70 a7 7 0 0 1-7 7 H15 a7 7 0 0 1-7-7 V22 Z" fill="#FF3D7F" stroke="#17132E" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="20" r="4.5" fill="#FFD534" stroke="#17132E" stroke-width="3"/><path d="M20 42 h8 M36 42 h8" stroke="#17132E" stroke-width="3" stroke-linecap="round"/><path d="M25 55 q7 7 14 0" fill="none" stroke="#17132E" stroke-width="3" stroke-linecap="round"/></svg>
+</div>
+<p style="margin: 26px 10px 0; font-size: 17px; line-height: 1.4; font-weight: 500">Draugiem, dueļiem un istabām vajag lietotājvārdu, lai tevi varētu atrast.</p>
+<a href="Username.dc.html" class="pop d" style="display: flex; align-items: center; justify-content: center; min-height: 60px; padding: 8px 12px; margin-top: 26px; border-radius: 20px; background: var(--blue); color: #FFFFFF; font-size: 15px; text-decoration: none; box-shadow: 4px 4px 0 var(--line)">Izvēlēties lietotājvārdu</a>
+</div>
+</sc-if>
+
+<sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="font-size: 13px; margin-top: 4px">Tavs lietotājvārds: <b class="m">martins_r</b></div>
+
+<div class="pop" style="background: var(--pink); color: #17132E; border-radius: 20px; padding: 12px 14px; margin-top: 12px; box-shadow: 4px 4px 0 var(--line)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div><div class="d" style="font-size: 16px">Izveidot istabu</div><div style="font-size: 13px; margin-top: 3px">Līdz 10 spēlētājiem, kods draugiem</div></div>
+<button aria-label="Izveidot istabu" class="d" style="width: 46px; height: 46px; border-radius: 50%; border: 2.5px solid #17132E; background: #FFFFFF; color: #17132E; font-size: 22px; padding: 0; cursor: pointer; flex: none">+</button>
+</div>
+<div style="display: flex; gap: 8px; margin-top: 10px">
+<input class="m" aria-label="Istabas kods" placeholder="KODS" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; border: 2.5px dashed #17132E; background: #FFFFFF; color: #17132E; padding: 0 12px; font-size: 15px; font-weight: 700; letter-spacing: .2em">
+<button style="height: 44px; padding: 0 14px; border-radius: 12px; border: 2.5px solid #17132E; background: #17132E; color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer">Pievienoties</button>
+</div>
+</div>
+
+<div class="pop" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; background: var(--paper); border-radius: 16px; padding: 0 12px; margin-top: 12px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+<input aria-label="Meklē pēc lietotājvārda" placeholder="Meklē pēc lietotājvārda" style="flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 15px; outline-offset: 2px">
+</div>
+
+<div class="lab">Ielūgumi</div>
+<div class="pop" style="display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 16px; padding: 8px 10px">
+<span class="d av" style="background: #8FD3FF" aria-hidden="true">K</span>
+<span style="flex: 1; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis">kristaps_b</span>
+<button style="height: 44px; padding: 0 12px; border-radius: 12px; border: 2.5px solid var(--line); background: var(--good); color: #17132E; font-size: 13px; font-weight: 700; cursor: pointer">Pieņemt</button>
+<button aria-label="Noraidīt" style="width: 44px; height: 44px; border-radius: 12px; border: 2.5px solid var(--line); background: var(--paper); padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</div>
+
+<div class="lab">Aktīvie dueļi</div>
+<a href="Duel.dc.html" class="pop" style="display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 16px; padding: 8px 10px; text-decoration: none; color: var(--ink)">
+<span class="d av" style="background: #FF9EBB" aria-hidden="true">L</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 700">liga_riga</span><span class="m" style="font-size: 12px">3 480 – 3 910</span></span>
+<span style="font-size: 12px; font-weight: 700; background: var(--ok); color: #17132E; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px">Notiek</span>
+</a>
+<div class="pop" style="display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 16px; padding: 8px 10px; margin-top: 8px">
+<span class="d av" style="background: #7FE3C0" aria-hidden="true">A</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 700">andris77</span><span class="m" style="font-size: 12px; color: var(--mute)">5 kārtas</span></span>
+<span style="font-size: 12px; font-weight: 700; border: 2px dashed var(--ink); border-radius: 999px; padding: 3px 10px">Gaida</span>
+</div>
+
+<div class="lab">Draugi (3)</div>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="3">
+<button class="pop" aria-label="{{f.aria}}" style="flex: 1; min-width: 0; background: var(--paper); border-radius: 16px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer">
+<span class="d av" style="{{f.bg}}" aria-hidden="true">{{f.ini}}</span>
+<span style="font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis">{{f.name}}</span>
+<span style="font-size: 11px; font-weight: 700; color: var(--mute)">Duelis</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<nav aria-label="Cilnes" style="position: absolute; left: 18px; right: 18px; bottom: 26px; height: 64px; border-radius: 24px; background: #17132E; border: 2.5px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; box-shadow: 4px 4px 0 var(--line)">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l7 6v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="8.5" r="1.4"/><path d="M10 14.5a2 2 0 1 1 2.6 1.9V18"/></svg>Sākums</a>
+<a href="Result.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>Diena</a>
+<a href="Friends.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #17132E; font-size: 11px; font-weight: 700; background: #FFD534; margin: 0 6px; padding: 7px 0; border-radius: 16px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/></svg>Draugi</a>
+<a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5q3.5 3 7 0"/></svg>Profils</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"hasUsername":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const has = this.props.hasUsername == null ? true : !!this.props.hasUsername;
+const fr = [['liga_riga', '#FF9EBB'], ['andris77', '#7FE3C0'], ['ieva.k', '#FFD9C2']];
+return { theme: this.props.dark ? 'uc dark' : 'uc', empty: !has, full: has,
+friends: fr.map((f) => ({ name: f[0], ini: f[0][0].toUpperCase(), bg: 'background:' + f[1], aria: 'Izaicināt ' + f[0] + ' uz dueli' })) };
+}
+}
+</script>
+</body>
+</html>

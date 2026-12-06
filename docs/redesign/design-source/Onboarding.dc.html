@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Ievads</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F}
+:where(.uc button){font:inherit;color:inherit;cursor:pointer}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+.pop:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+@keyframes drop{0%{transform:translateY(-320px) rotate(-30deg)}55%{transform:translateY(0) rotate(14deg)}75%{transform:rotate(-8deg)}90%{transform:rotate(4deg)}100%{transform:rotate(0)}}
+@keyframes swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes inx{from{transform:translateX(40px);opacity:0}}
+@keyframes step{0%,20%{transform:scale(1)}10%{transform:scale(1.12) rotate(-3deg)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background: {{bg}}; transition: background .4s; position: relative; overflow: hidden; padding: 50px 22px 0; display: flex; flex-direction: column">
+
+<div style="display: flex; justify-content: flex-end; height: 44px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-width: 44px; justify-content: flex-end; font-size: 15px; font-weight: 700; color: var(--ink)">Izlaist</a>
+</div>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center">
+<div style="width: 3px; height: 70px; background: var(--ink); margin-top: -94px"></div>
+<div style="transform-origin: 50% -70px; animation: drop 1.1s cubic-bezier(.3,.7,.4,1) both">
+<svg width="190" height="238" viewBox="0 0 64 80" style="transform-origin: 50% 0; animation: swing 3.4s 1.1s ease-in-out infinite" role="img" aria-label="Uzmini Cenu logo — cenu zīme ar jautājuma zīmi"><path d="M32 3 L56 22 V70 a7 7 0 0 1-7 7 H15 a7 7 0 0 1-7-7 V22 Z" fill="#FFFFFF" stroke="#17132E" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="19" r="4" fill="{{bg}}" stroke="#17132E" stroke-width="2.4"/><path d="M24.5 40 a7.5 7.5 0 1 1 10.5 6.9 c-2.4 1.1 -3 2.6 -3 5.1" fill="none" stroke="#2F4BFF" stroke-width="5.5" stroke-linecap="round"/><circle cx="32" cy="62.5" r="3.4" fill="#FF3D7F" stroke="#17132E" stroke-width="1.6"/></svg>
+</div>
+<h1 class="d" style="margin: 18px 0 0; font-size: 34px; line-height: 1">Uzmini<br>Cenu</h1>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.4">Uzmini, cik prasa par dzīvokli, auto vai dīvānu SS. Trīs kārtas, un tu saprati.</p>
+<div style="display: flex; gap: 8px; margin-top: 22px" role="group" aria-label="Valoda">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button class="pop d" onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="{{l.style}}">{{l.code}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; animation: inx .35s both">
+<h1 class="d" style="margin: 20px 0 0; font-size: 32px">Kā spēlēt</h1>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.4">Skaties foto, ievadi cenu, dabū punktus pēc tā, cik tuvu trāpīji.</p>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 26px">
+<div class="pop" style="flex: 1; height: 96px; border-radius: 18px; background: #BFE3FF; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-size: 13px; font-weight: 700; color: #17132E; animation: step 3s infinite">Foto</div>
+<div class="d" aria-hidden="true">→</div>
+<div class="pop" style="flex: 1; height: 96px; border-radius: 18px; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px; font-size: 13px; font-weight: 700; animation: step 3s 1s infinite"><span class="d" style="font-size: 17px; margin-bottom: 12px">3&nbsp;200&nbsp;€</span>Minējums</div>
+<div class="d" aria-hidden="true">→</div>
+<div class="pop" style="flex: 1; height: 96px; border-radius: 18px; background: var(--good); color: #17132E; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px; font-size: 13px; font-weight: 700; animation: step 3s 2s infinite"><span class="d" style="font-size: 17px; margin-bottom: 12px">+675</span>Punkti</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; margin-top: 30px">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700"><span class="d pop" style="width: 40px; height: 40px; border-radius: 50%; background: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 2px 2px 0 var(--line)">1</span>Bīdi foto</div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700"><span class="d pop" style="width: 40px; height: 40px; border-radius: 50%; background: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 2px 2px 0 var(--line)">2</span>Ievadi cenu</div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700"><span class="d pop" style="width: 40px; height: 40px; border-radius: 50%; background: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 2px 2px 0 var(--line)">3</span>Uzmini!</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; animation: inx .35s both">
+<h1 class="d" style="margin: 20px 0 0; font-size: 30px; line-height: 1.08">Katru dienu. Ar draugiem.</h1>
+<div class="pop" style="background: var(--paper); border-radius: 22px; padding: 16px; margin-top: 26px; transform: rotate(-2deg)">
+<div style="display: flex; gap: 6px" aria-hidden="true">
+<span style="width: 26px; height: 26px; border-radius: 50%; background: var(--good); border: 2px solid var(--line)"></span><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--ok); border: 2px solid var(--line)"></span><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--good); border: 2px solid var(--line)"></span><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--bad); border: 2px solid var(--line)"></span><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--good); border: 2px solid var(--line)"></span>
+</div>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.35; font-weight: 500">Dienas izaicinājums — 5 kārtas, vienādas visiem.</p>
+</div>
+<div class="pop" style="background: var(--paper); border-radius: 22px; padding: 16px; margin-top: 18px; transform: rotate(1.5deg)">
+<div style="display: flex; align-items: center; gap: 10px" aria-hidden="true">
+<span class="d" style="width: 40px; height: 40px; border-radius: 50%; background: var(--pink); color: #17132E; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center">M</span><span class="d" style="font-size: 14px">VS</span><span class="d" style="width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #FFFFFF; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center">K</span>
+</div>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.35; font-weight: 500">Dueļi un istabas — izaicini draugus reālajā laikā.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; animation: inx .35s both">
+<h1 class="d" style="margin: 20px 0 0; font-size: 30px; line-height: 1.08">Saglabā progresu</h1>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.4">Pēc izvēles: piesaisti Apple vai Google, lai rezultāti un draugi saglabātos. Var arī bez konta.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 24px">
+<button class="pop" style="height: 54px; border-radius: 18px; background: #17132E; color: #FFFFFF; font-size: 15px; font-weight: 700">Turpināt ar Apple</button>
+<button class="pop" style="height: 54px; border-radius: 18px; background: var(--paper); font-size: 15px; font-weight: 700">Turpināt ar Google</button>
+</div>
+</div>
+</sc-if>
+
+<div style="padding-bottom: 30px">
+<div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 18px" role="img" aria-label="{{dotsAria}}">
+<sc-for list="{{dots}}" as="dt" hint-placeholder-count="4"><span style="{{dt}}"></span></sc-for>
+</div>
+<button class="pop d" onClick="{{next}}" style="width: 100%; height: 60px; border-radius: 20px; background: var(--blue); color: #FFFFFF; font-size: 18px">{{cta}}</button>
+<div style="text-align: center; font-size: 13px; margin-top: 10px; min-height: 18px">{{foot}}</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"slide":{"editor":"int","min":1,"max":4,"default":1},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const s = st.slide || this.props.slide || 1;
+const lang = st.lang || 'LV';
+const dark = !!this.props.dark;
+const bgs = ['#FFD534', '#8FD3FF', '#FF9EBB', '#7FE3C0'];
+const langs = ['LV', 'RU', 'EN'].map((c) => ({ code: c, on: lang === c ? 'true' : 'false', pick: () => this.setState({ lang: c }),
+style: 'width:72px;height:48px;border-radius:16px;font-size:15px;box-shadow:3px 3px 0 var(--line);' + (lang === c ? 'background:#17132E;color:#FFD534;transform:rotate(-3deg)' : 'background:var(--paper);color:var(--ink)') }));
+const dots = [1, 2, 3, 4].map((i) => 'height:10px;border-radius:5px;border:2px solid var(--line);transition:width .3s;' + (i === s ? 'width:28px;background:var(--ink)' : 'width:10px;background:var(--paper)'));
+return { theme: dark ? 'uc dark' : 'uc', bg: dark ? '#14112B' : bgs[s - 1], s1: s === 1, s2: s === 2, s3: s === 3, s4: s === 4, langs: langs, dots: dots,
+dotsAria: s + '. lapa no 4', cta: s === 4 ? 'Izmēģināt 3 kārtas' : 'Tālāk', foot: s === 4 ? 'Bez reģistrācijas.' : '',
+next: () => this.setState({ slide: s === 4 ? 1 : s + 1 }) };
+}
+}
+</script>
+</body>
+</html>

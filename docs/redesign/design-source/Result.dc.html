@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Dienas rezultāts — čeks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;--goodT:#007A52;--okT:#A85A00;--badT:#C81E3A;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F;--goodT:#3DE0A4;--okT:#FFB84D;--badT:#FF7A88}
+:where(.uc button){font:inherit;color:inherit;cursor:pointer}
+.uc a{color:inherit}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+.pop:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.zig{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/16px 51% repeat-x;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/16px 51% repeat-x}
+@keyframes print{from{transform:translateY(-78%)}}
+@keyframes stick{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.2) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); position: relative; overflow: hidden; padding: 50px 18px 0; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px; position: relative; z-index: 2">
+<a href="Main.dc.html" aria-label="Aizvērt" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></a>
+<h1 class="d" style="margin: 0; font-size: 16px">Uzmini Cenu #340</h1>
+<a href="Info.dc.html" aria-label="Kā skaita punktus?" class="d" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 18px">?</a>
+</div>
+<div style="height: 10px; margin: 6px 8px 0; border-radius: 6px; background: #17132E; position: relative; z-index: 2" aria-hidden="true"></div>
+
+<div style="margin: -5px 18px 0; filter: drop-shadow(4px 5px 0 var(--line)); animation: print 1.4s steps(16) both">
+<div class="zig m" style="background: var(--paper); padding: 22px 16px 24px; font-size: 12px">
+<div style="display: flex; justify-content: space-between; color: var(--mute)"><span>DIENAS IZAICINĀJUMS</span><span>06.12.2026</span></div>
+<div style="border-top: 2px dashed var(--ink); margin: 8px 0 2px"></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<a href="Review.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 0; text-decoration: none; min-height: 44px; box-sizing: border-box">
+<span style="width: 12px; font-weight: 700">{{r.no}}</span>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+<span style="display: block; font-size: 11px; color: var(--mute)">{{r.real}} · tu {{r.guess}}</span>
+</span>
+<span style="font-weight: 700; font-size: 13px">{{r.pts}}</span>
+<span style="{{r.dot}}" role="img" aria-label="{{r.aria}}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#17132E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg></span>
+</a>
+</sc-for>
+<div style="border-top: 2px dashed var(--ink); margin: 2px 0 10px"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 14px; font-weight: 700">KOPĀ</span>
+<span><span class="d" style="font-size: 30px">2&nbsp;481</span><span style="color: var(--mute); font-size: 13px"> / 5&nbsp;000</span></span>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; color: var(--mute); font-size: 11px"><span>Šodien: 214. vieta</span><span>Draugi: 2. vieta</span></div>
+<div style="height: 30px; margin-top: 12px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 10px, var(--ink) 10px 13px, transparent 13px 17px)" aria-hidden="true"></div>
+<div style="text-align: center; margin-top: 6px; font-size: 11px; color: var(--mute)">[JŪSU DOMĒNS]/d/340 · Paldies, ka minēji!</div>
+</div>
+</div>
+
+<div style="margin-top: auto; padding-bottom: 28px">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span>Nākamais pēc <span class="m" style="font-weight: 700">09:41:07</span></span>
+<a href="Leaderboard.dc.html" style="font-weight: 700; min-height: 44px; display: flex; align-items: center">Līderu tabula →</a>
+</div>
+<div style="display: flex; gap: 10px; margin-top: 4px">
+<button class="pop" style="flex: 1; height: 58px; border-radius: 20px; background: var(--paper); font-size: 15px; font-weight: 700">Kopēt</button>
+<button class="pop d" style="flex: 2; height: 58px; border-radius: 20px; background: var(--blue); color: #FFFFFF; font-size: 17px">Dalīties</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tone = { g: ['var(--good)', 'M2.5 6.5l2.5 2.5 4.5-5.5', 'zaļa uzlīme, līdz 10 % garām'], y: ['var(--ok)', 'M2.5 6h7', 'dzeltena uzlīme, līdz 25 % garām'], r: ['var(--bad)', 'M3 3l6 6M9 3l-6 6', 'sarkana uzlīme, vairāk nekā 25 % garām'] };
+const data = [
+['BMW 525 · Daugavpils', '3 050 €', '3 200 €', 675, 'g'],
+['Dzīvokļi · Purvciems', '62 000 €', '58 000 €', 597, 'g'],
+['Mājas · Mārupe', '289 000 €', '250 000 €', 340, 'y'],
+['VW Golf · Liepāja', '4 900 €', '5 000 €', 849, 'g'],
+['Dzīvokļi · Āgenskalns', '118 000 €', '60 000 €', 20, 'r']
+];
+const rows = data.map((d, i) => ({ no: i + 1, title: d[0], real: d[1], guess: d[2], pts: d[3], icon: tone[d[4]][1], aria: tone[d[4]][2],
+dot: 'flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #17132E;background:' + tone[d[4]][0] + ';animation:stick .4s ' + (1.3 + i * 0.18) + 's both' }));
+return { theme: this.props.dark ? 'uc dark' : 'uc', rows: rows };
+}
+}
+</script>
+</body>
+</html>

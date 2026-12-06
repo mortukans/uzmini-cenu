@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Profils</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;--badT:#C81E3A;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F;--badT:#FF7A88}
+:where(.uc button){font:inherit;color:inherit;cursor:pointer}
+.uc a{color:inherit}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+.lab{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:18px 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:15px;border-top:2px solid var(--soft)}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 1160px; box-sizing: border-box; background: var(--bg); position: relative; overflow: hidden; padding: 54px 18px 0">
+<h1 class="d" style="margin: 0; font-size: 26px">Profils</h1>
+
+<div class="pop" style="background: var(--paper); border-radius: 22px; padding: 14px; margin-top: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div class="d" style="width: 56px; height: 56px; border-radius: 50%; background: var(--pink); color: #17132E; border: 2.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none" aria-hidden="true">M</div>
+<div style="flex: 1; min-width: 0">
+<div class="d" style="font-size: 17px">martins_r</div>
+<div style="font-size: 13px; color: var(--mute); margin-top: 2px">Piesaistīts: Apple</div>
+</div>
+<button aria-label="Mainīt lietotājvārdu" style="width: 44px; height: 44px; border-radius: 14px; border: 2.5px solid var(--line); background: var(--soft); padding: 0; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button>
+</div>
+<a href="Album.dc.html" style="display: block; text-decoration: none; margin-top: 14px">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700"><span>7. līmenis · Kaulētājs</span><span class="m">1 440 / 2 000 XP</span></div>
+<div style="height: 12px; border-radius: 7px; background: var(--soft); border: 2px solid var(--line); margin-top: 6px; overflow: hidden"><div style="height: 100%; width: 72%; background: var(--blue)"></div></div>
+<div style="font-size: 13px; color: var(--mute); margin-top: 6px">Uzlīmju albums: 6 no 24 →</div>
+</a>
+</div>
+
+<div class="lab">Statistika</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div class="pop" style="background: var(--paper); border-radius: 18px; padding: 12px; box-shadow: 3px 3px 0 var(--line)"><div class="d" style="font-size: 28px">12</div><div style="font-size: 13px; line-height: 1.25; margin-top: 4px">Dienas izaicinājumi pēc kārtas</div></div>
+<div class="pop" style="background: var(--paper); border-radius: 18px; padding: 12px; box-shadow: 3px 3px 0 var(--line)"><div class="d" style="font-size: 28px">3</div><div style="font-size: 13px; line-height: 1.25; margin-top: 4px">Padoma žetoni</div></div>
+</div>
+<div class="pop" style="background: var(--paper); border-radius: 18px; padding: 12px 14px; margin-top: 10px; box-shadow: 3px 3px 0 var(--line)">
+<div style="font-size: 13px; font-weight: 700">Labākā sērija</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; text-align: center">
+<div><div class="d" style="font-size: 20px">8</div><div style="font-size: 12px; color: var(--mute)">Dzīvokļi</div></div>
+<div><div class="d" style="font-size: 20px">5</div><div style="font-size: 12px; color: var(--mute)">Mājas</div></div>
+<div><div class="d" style="font-size: 20px">14</div><div style="font-size: 12px; color: var(--mute)">Auto</div></div>
+<div><div class="d" style="font-size: 20px">9</div><div style="font-size: 12px; color: var(--mute)">Visi</div></div>
+</div>
+</div>
+
+<div class="lab">Iestatījumi</div>
+<div class="pop" style="background: var(--paper); border-radius: 18px; padding: 2px 14px; box-shadow: 3px 3px 0 var(--line)">
+<div class="row" style="border-top: 0"><span>Valoda</span>
+<span style="display: flex; gap: 4px" role="group" aria-label="Valoda">
+<button aria-pressed="true" class="d" style="width: 46px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: #17132E; color: #FFD534; font-size: 12px; padding: 0">LV</button>
+<button aria-pressed="false" class="d" style="width: 46px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: transparent; font-size: 12px; padding: 0">RU</button>
+<button aria-pressed="false" class="d" style="width: 46px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: transparent; font-size: 12px; padding: 0">EN</button>
+</span></div>
+<div class="row"><span>Vibrācija</span><button role="switch" aria-checked="true" aria-label="Vibrācija" style="width: 54px; height: 32px; border-radius: 16px; border: 2.5px solid var(--line); background: var(--good); padding: 0; position: relative"><span style="position: absolute; right: 2px; top: 2px; width: 23px; height: 23px; border-radius: 50%; background: #FFFFFF; border: 2px solid #17132E; box-sizing: border-box"></span></button></div>
+<div class="row"><span>Tumšais režīms</span><button role="switch" aria-checked="false" aria-label="Tumšais režīms" style="width: 54px; height: 32px; border-radius: 16px; border: 2.5px solid var(--line); background: var(--soft); padding: 0; position: relative"><span style="position: absolute; left: 2px; top: 2px; width: 23px; height: 23px; border-radius: 50%; background: #FFFFFF; border: 2px solid #17132E; box-sizing: border-box"></span></button></div>
+<a class="row" href="Onboarding.dc.html" style="text-decoration: none"><span>Atkārtot ievadu</span><span aria-hidden="true">→</span></a>
+</div>
+
+<div class="lab">Juridiskais</div>
+<div class="pop" style="background: var(--paper); border-radius: 18px; padding: 2px 14px; box-shadow: 3px 3px 0 var(--line)">
+<a class="row" href="#" style="border-top: 0; text-decoration: none"><span>Privātuma politika</span><span aria-hidden="true">→</span></a>
+<a class="row" href="#" style="text-decoration: none"><span>Lietošanas noteikumi</span><span aria-hidden="true">→</span></a>
+<a class="row" href="#" style="text-decoration: none"><span>Sludinājuma noņemšana / kontakti</span><span aria-hidden="true">→</span></a>
+<div class="row"><button style="border: 0; background: none; padding: 0; min-height: 44px; font-size: 15px">Iziet</button><button style="border: 0; background: none; padding: 0; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--badT)">Dzēst kontu</button></div>
+</div>
+
+<nav aria-label="Cilnes" style="position: absolute; left: 18px; right: 18px; bottom: 26px; height: 64px; border-radius: 24px; background: #17132E; border: 2.5px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; box-shadow: 4px 4px 0 var(--line)">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l7 6v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="8.5" r="1.4"/><path d="M10 14.5a2 2 0 1 1 2.6 1.9V18"/></svg>Sākums</a>
+<a href="Result.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>Diena</a>
+<a href="Friends.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/></svg>Draugi</a>
+<a href="Profile.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #17132E; font-size: 11px; font-weight: 700; background: #FFD534; margin: 0 6px; padding: 7px 0; border-radius: 16px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5q3.5 3 7 0"/></svg>Profils</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.dark ? 'uc dark' : 'uc' }; }
+}
+</script>
+</body>
+</html>
