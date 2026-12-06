@@ -48,11 +48,14 @@ interface Props {
   visibleCount?: number;
   height?: number;
   onTap?: () => void;
+  /** Where the page dots sit. 'bottom' (default) is bottom-left; the round screen
+   *  passes 'top' so they clear the category ribbon pinned to the photo's bottom-left. */
+  dotsPosition?: 'top' | 'bottom';
   /** Every visible photo of this listing is dead (called once per listing). */
   onAllPhotosFailed?: () => void;
 }
 
-export function PhotoCarousel({ urls, category, source, listingId, visibleCount, height = 260, onTap, onAllPhotosFailed }: Props) {
+export function PhotoCarousel({ urls, category, source, listingId, visibleCount, height = 260, onTap, dotsPosition = 'bottom', onAllPhotosFailed }: Props) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const w = width - spacing.lg * 2;
@@ -158,7 +161,7 @@ export function PhotoCarousel({ urls, category, source, listingId, visibleCount,
         </GestureDetector>
       )}
       {photos.length > 1 && !allFailed && (
-        <View style={styles.dots} pointerEvents="none">
+        <View style={[styles.dots, dotsPosition === 'top' ? { top: spacing.md } : { bottom: spacing.md }]} pointerEvents="none">
           {photos.map((_, i) => <View key={i} style={[styles.dot, i === index && styles.dotActive]} />)}
         </View>
       )}
@@ -177,10 +180,11 @@ const styles = StyleSheet.create({
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, gap: spacing.sm },
   placeholderText: { ...type.small, color: colors.textMuted },
   glyph: { fontSize: 64 },
-  // N-3: page dots — 9pt white dots with a 70% ink outline; the active one is solid white.
-  dots: { position: 'absolute', bottom: spacing.md, left: spacing.md, flexDirection: 'row', gap: 6 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.45)', borderWidth: 1.5, borderColor: 'rgba(23,19,46,0.7)' },
-  dotActive: { backgroundColor: '#FFFFFF' },
+  // R-4: page dots — idle are 9pt white dots with a 70% ink outline; the ACTIVE
+  // one is a 22×9 yellow pill (as in the design), not a solid white dot.
+  dots: { position: 'absolute', left: spacing.md, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1.5, borderColor: 'rgba(23,19,46,0.7)' },
+  dotActive: { width: 22, backgroundColor: '#FFD534', borderColor: '#17132E' },
   sourceTag: { position: 'absolute', bottom: spacing.sm, right: spacing.md, backgroundColor: colors.overlay, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
   sourceText: { ...type.small, color: colors.text, fontSize: 11 },
   lockBadge: { position: 'absolute', top: spacing.sm, right: spacing.md, backgroundColor: colors.overlay, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },

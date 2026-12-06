@@ -83,7 +83,9 @@ export function RevealView({ onNext, onOpenListing }: Props) {
   const pos = (x: number) => Math.max(0, Math.min(1, (Math.log(Math.max(1, x)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.accent.yellow }} edges={['top', 'left', 'right', 'bottom']}>
+    // Light: the sunny price-tag yellow. Dark: the dark screen ground, so the quote,
+    // chips and "Source" stay readable instead of pale-on-yellow (R-2).
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.mode === 'dark' ? t.bg : t.accent.yellow }} edges={['top', 'left', 'right', 'bottom']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
         <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onNext} accessibilityLabel={tr('common.close')} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="h3" color={t.ink}>✕</TText>
@@ -161,7 +163,7 @@ export function RevealView({ onNext, onOpenListing }: Props) {
             {photos.length > 2 ? (
               <View style={{ flex: 1 }}>
                 <StickerButton fill={t.line} radius="key" shadow="sm" onPress={() => onOpenListing(o.sourceUrl)} style={{ height: 84, alignItems: 'center', justifyContent: 'center' }}>
-                  <TText variant="bodyBold" color={t.accent.yellow}>{tr('reveal.more_photos', { n: photos.length - 2 })}</TText>
+                  <TText variant="bodyBold" color={t.accent.yellow}>{tr('reveal.more_photos', { count: photos.length - 2 })}</TText>
                 </StickerButton>
               </View>
             ) : null}

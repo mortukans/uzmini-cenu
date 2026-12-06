@@ -26,8 +26,8 @@ const COIN =
 export function StallIcon({ category, size = 48 }: { category: CategoryFilter; size?: number }) {
   return <SvgXml xml={STALL[category] ?? STALL.all} width={size} height={size * 0.82} />;
 }
-export function FlameIcon({ size = 18 }: { size?: number }) {
-  return <SvgXml xml={FLAME} width={size} height={size} />;
+export function FlameIcon({ size = 18, color }: { size?: number; color?: string }) {
+  return <SvgXml xml={color ? FLAME.replace('#FF9F1C', color) : FLAME} width={size} height={size} />;
 }
 export function CoinIcon({ size = 18 }: { size?: number }) {
   return <SvgXml xml={COIN} width={size} height={size} />;

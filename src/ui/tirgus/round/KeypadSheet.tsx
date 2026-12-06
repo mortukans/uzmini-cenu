@@ -48,22 +48,20 @@ export function KeypadSheet({ visible, value, category, onApply, onClose }: Prop
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <TText variant="h3" color={t.ink}>{tr('keypad.title')}</TText>
             <Pressable onPress={() => act({ type: 'clear' })} hitSlop={10}>
-              <TText variant="bodyBold" color={t.accent.pinkDeep}>{tr('keypad.clear')}</TText>
+              <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('keypad.clear')}</TText>
             </Pressable>
           </View>
-          {/* read-out: a pink box holding white digit boxes */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.accent.pink, borderWidth: 3, borderColor: t.line, borderRadius: 16, padding: 8, gap: 4 }}>
-              {digits.map((d, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <View style={{ width: 34, height: 54, borderRadius: 10, borderWidth: 2.5, borderColor: t.line, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                    <TText variant="display" color="#17132E" style={{ fontSize: 28, opacity: dims[i] ? 0.3 : 1 }}>{d}</TText>
-                  </View>
-                  {i === gapAfter ? <View style={{ width: 6 }} /> : null}
+          {/* read-out: a full-width pink box; the white digit boxes flex to ~44pt each (R-8) */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', backgroundColor: t.accent.pink, borderWidth: 3, borderColor: t.line, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10, gap: 5, marginBottom: 16 }}>
+            {digits.map((d, i) => (
+              <View key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1, height: 56, borderRadius: 10, borderWidth: 2.5, borderColor: t.line, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                  <TText variant="display" color="#17132E" style={{ fontSize: 28, opacity: dims[i] ? 0.3 : 1 }}>{d}</TText>
                 </View>
-              ))}
-              <TText variant="display" color={t.accent.inkOnAccent} style={{ fontSize: 24, marginLeft: 4 }}>€</TText>
-            </View>
+                {i === gapAfter ? <View style={{ width: 4 }} /> : null}
+              </View>
+            ))}
+            <TText variant="display" color={t.accent.inkOnAccent} style={{ fontSize: 26, marginLeft: 2 }}>€</TText>
           </View>
           {/* 3×4 pad */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>

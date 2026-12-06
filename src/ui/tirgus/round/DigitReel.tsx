@@ -15,6 +15,11 @@ import { playSound } from '../sound';
 
 const H = 120; // reel height (clipping window)
 const ROW = 40; // per-digit row height
+// The reel window is a physical white drum in both themes (R-3), so its digits are
+// always ink-on-white, never the theme's text colour (which flips to light in dark).
+const REEL_INK = '#17132E';
+const REEL_MUTE = '#9A93B5';
+const REEL_SHADE = 'rgba(23,19,46,1)';
 
 interface Props {
   digit: number;
@@ -60,21 +65,20 @@ export function DigitReel({ digit, onNudge, dim, width = 40, disabled, a11yUp, a
     .onFinalize(() => { drag.value = withSpring(0, t.motion.spring.reel); });
 
   const rollStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value * 0.4 }] }));
-  const shade = t.mode === 'dark' ? 'rgba(0,0,0,0.5)' : 'rgba(23,19,46,1)';
 
   return (
     <GestureDetector gesture={pan}>
       <View style={{ width, height: H, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         <Animated.View style={[{ alignItems: 'center' }, rollStyle]}>
-          <TText variant="h2" color={t.mute} style={{ opacity: 0.3, height: ROW, lineHeight: ROW, textAlign: 'center' }}>{above}</TText>
-          <TText variant="display" color={t.ink} style={{ fontSize: 34, lineHeight: ROW, height: ROW, textAlign: 'center', opacity: dim ? 0.22 : 1 }}>{digit}</TText>
-          <TText variant="h2" color={t.mute} style={{ opacity: 0.3, height: ROW, lineHeight: ROW, textAlign: 'center' }}>{below}</TText>
+          <TText variant="h2" color={REEL_MUTE} style={{ opacity: 0.4, height: ROW, lineHeight: ROW, textAlign: 'center' }}>{above}</TText>
+          <TText variant="display" color={REEL_INK} style={{ fontSize: 34, lineHeight: ROW, height: ROW, textAlign: 'center', opacity: dim ? 0.22 : 1 }}>{digit}</TText>
+          <TText variant="h2" color={REEL_MUTE} style={{ opacity: 0.4, height: ROW, lineHeight: ROW, textAlign: 'center' }}>{below}</TText>
         </Animated.View>
         {/* chevrons */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 3, width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.mute, opacity: 0.35 }} />
-        <View pointerEvents="none" style={{ position: 'absolute', bottom: 3, width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.mute, opacity: 0.35 }} />
-        <Shade top color={shade} />
-        <Shade color={shade} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 3, width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: REEL_MUTE, opacity: 0.45 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 3, width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: REEL_MUTE, opacity: 0.45 }} />
+        <Shade top color={REEL_SHADE} />
+        <Shade color={REEL_SHADE} />
         {/* tap zones */}
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: H / 2 }} onTouchEnd={() => step(1)} accessibilityRole="button" accessibilityLabel={a11yUp} />
         <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: H / 2 }} onTouchEnd={() => step(-1)} accessibilityRole="button" accessibilityLabel={a11yDown} />

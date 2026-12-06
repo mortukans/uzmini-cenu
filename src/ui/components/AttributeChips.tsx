@@ -20,7 +20,7 @@ export function attributeChips(listing: Pick<StrippedListing, 'category' | 'attr
   const out: string[] = [];
   switch (listing.category as Category) {
     case 'flats':
-      if (a.rooms) out.push(t('attr.rooms', { n: a.rooms }));
+      if (a.rooms) out.push(t('attr.rooms', { count: a.rooms }));
       if (a.m2) out.push(t('attr.m2', { n: grouped(a.m2) }));
       if (a.floor) out.push(a.floors_total ? `${a.floor}/${a.floors_total}` : t('attr.floor', { n: a.floor }));
       if (a.series) out.push(a.series);
@@ -29,9 +29,9 @@ export function attributeChips(listing: Pick<StrippedListing, 'category' | 'attr
     case 'houses':
       if (a.m2) out.push(t('attr.m2', { n: grouped(a.m2) }));
       if (a.land_m2) out.push(t('attr.land', { v: landLabel(a.land_m2, t) }));
-      if (a.floors_total) out.push(t('attr.floors', { n: a.floors_total }));
+      if (a.floors_total) out.push(t('attr.floors', { count: a.floors_total }));
       if (a.year) out.push(String(a.year));
-      if (reveal && a.rooms) out.push(t('attr.rooms', { n: a.rooms }));
+      if (reveal && a.rooms) out.push(t('attr.rooms', { count: a.rooms }));
       break;
     case 'cars':
       if (a.year) out.push(String(a.year));
