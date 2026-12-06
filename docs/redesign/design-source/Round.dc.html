@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Kārta — cenu automāts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--dots:rgba(23,19,46,.10);font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F;--dots:rgba(255,255,255,.07)}
+:where(.uc button){font:inherit;color:inherit;cursor:pointer}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+.pop:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.reel button{position:absolute;left:0;right:0;height:50%;border:0;background:transparent;padding:0;display:flex;justify-content:center;color:#17132E}
+.reel button:active{background:rgba(47,75,255,.12)}
+.strip{transition:transform .32s cubic-bezier(.3,1.6,.5,1)}
+.lever .arm{transform-origin:50% 100%;transition:transform .14s ease-in}
+.lever:active .arm{transform:scaleY(-.6)}
+@keyframes bulb{0%,100%{background:#FFD534}50%{background:#7A5B00}}
+@keyframes beckon{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-12deg)}90%{transform:rotate(8deg)}95%{transform:rotate(-4deg)}}
+@keyframes now{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background-color: {{bg}}; background-image: radial-gradient(var(--dots) 1.5px, transparent 1.6px); background-size: 18px 18px; position: relative; overflow: hidden; padding: 50px 18px 0">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+<a href="Main.dc.html" class="pop" aria-label="Aizvērt" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; background: var(--paper); display: flex; align-items: center; justify-content: center; color: var(--ink); box-shadow: 2px 2px 0 var(--line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></a>
+<div style="display: flex; align-items: center; gap: {{pipGap}}" role="img" aria-label="{{pipsAria}}">
+<sc-for list="{{pips}}" as="p" hint-placeholder-count="5"><span class="d" style="{{p.style}}">{{p.label}}</span></sc-for>
+</div>
+<div style="position: relative">
+<div class="pop m" style="height: 34px; box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; border-radius: 999px; background: var(--paper); font-size: 14px; font-weight: 700; box-shadow: 2px 2px 0 var(--line)">675</div>
+<div class="d" style="position: absolute; right: -8px; top: -14px; font-size: 11px; background: #FF3D7F; color: #17132E; border: 2px solid #17132E; border-radius: 8px; padding: 2px 5px; transform: rotate(10deg)">×2</div>
+</div>
+</div>
+
+<div class="pop" style="position: relative; margin-top: 14px; height: 250px; border-radius: 24px; background: #BFE3FF; overflow: hidden; transform: rotate(-1.5deg); box-shadow: 5px 5px 0 var(--line)" role="img" aria-label="Foto 2 no 3 — sludinājuma foto vietturis">
+<svg width="354" height="250" viewBox="0 0 354 222" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect y="146" width="354" height="76" fill="#8FCB9B"/><rect y="170" width="354" height="52" fill="#5B5673"/><circle cx="292" cy="46" r="22" fill="#FFFFFF"/><path d="M60 166 q7-36 52-41 l33-29 q10-7 24-7 h74 q17 0 29 12 l24 26 q36 5 41 26 v17 H60 z" fill="#AEB7C9" stroke="#17132E" stroke-width="3.5" stroke-linejoin="round"/><path d="M155 121 l24-22 h41 v22 z M231 99 h24 q10 0 17 7 l12 15 h-53 z" fill="#E8F4FF" stroke="#17132E" stroke-width="3.5" stroke-linejoin="round"/><circle cx="114" cy="174" r="18" fill="#17132E"/><circle cx="114" cy="174" r="7" fill="#AEB7C9"/><circle cx="282" cy="174" r="18" fill="#17132E"/><circle cx="282" cy="174" r="7" fill="#AEB7C9"/></svg>
+<div style="position: absolute; left: 50%; top: -6px; width: 74px; height: 24px; margin-left: -37px; background: rgba(255,213,52,.85); transform: rotate(4deg)" aria-hidden="true"></div>
+<div style="position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px" aria-hidden="true">
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #FFFFFF; border: 2px solid #17132E; opacity: .7"></span><span style="width: 22px; height: 9px; border-radius: 6px; background: #FFD534; border: 2px solid #17132E"></span><span style="width: 9px; height: 9px; border-radius: 50%; background: #FFFFFF; border: 2px solid #17132E; opacity: .7"></span>
+</div>
+<div style="position: absolute; right: 12px; bottom: 10px; font-size: 11px; font-weight: 700; background: #17132E; color: #FFFFFF; padding: 3px 8px; border-radius: 999px">Avots: ss</div>
+<div class="d" style="position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 4px; font-size: 12px; background: #FFFFFF; color: #17132E; border: 2px solid #17132E; padding: 3px 8px 3px 4px; border-radius: 999px; transform: rotate(6deg)" role="img" aria-label="Padoma balva: +5"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#FFD534" stroke="#17132E" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a1.75 1.75 0 0 1 0 3.5h-3a1.75 1.75 0 0 0 0 3.5H15" fill="none" stroke="#17132E" stroke-width="1.8" stroke-linecap="round"/></svg>+5</div>
+</div>
+<div class="d" style="position: relative; display: inline-block; margin: -16px 0 0 14px; font-size: 15px; background: #17132E; color: #FFD534; border: 2.5px solid #17132E; border-radius: 10px; padding: 7px 12px; transform: rotate(2deg)">BMW 525 · Daugavpils</div>
+<div style="display: flex; gap: 6px; margin-top: 10px; white-space: nowrap; overflow: hidden">
+<span style="font-size: 13px; font-weight: 500; background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px">2007</span>
+<span style="font-size: 13px; font-weight: 500; background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px">2.5 D</span>
+<span style="font-size: 13px; font-weight: 500; background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px">Automāts</span>
+<span style="font-size: 13px; font-weight: 500; background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px">285 000 km</span>
+</div>
+
+<div style="position: relative; margin-top: 34px">
+
+<div style="width: 326px; box-sizing: border-box; background: #FF3D7F; border: 3px solid #17132E; border-radius: 26px 26px 18px 18px; box-shadow: 6px 6px 0 #17132E; padding: 10px 8px 12px">
+<div style="height: 28px; border-radius: 10px; background: #17132E; display: flex; align-items: center; justify-content: space-between; padding: 0 8px">
+<span style="display: flex; gap: 5px" aria-hidden="true"><sc-for list="{{bulbsL}}" as="b" hint-placeholder-count="4"><span style="{{b}}"></span></sc-for></span>
+<span class="d" style="font-size: 12px; letter-spacing: .08em; color: #FFD534">CENU AUTOMĀTS</span>
+<span style="display: flex; gap: 5px" aria-hidden="true"><sc-for list="{{bulbsR}}" as="b" hint-placeholder-count="4"><span style="{{b}}"></span></sc-for></span>
+</div>
+<div style="position: relative; margin-top: 10px; height: 126px; box-sizing: border-box; background: #FFFFFF; border: 3px solid #17132E; border-radius: 14px; display: flex; align-items: center; padding: 0 4px; overflow: hidden" role="group" aria-label="{{reelsAria}}">
+<sc-for list="{{reels}}" as="r" hint-placeholder-count="6">
+<div class="reel" style="{{r.wrap}}">
+<div class="strip d" style="{{r.strip}}" aria-hidden="true">{{r.text}}</div>
+<button onClick="{{r.up}}" aria-label="{{r.upLabel}}" style="top: 0; align-items: flex-start; padding-top: 3px"><svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: .35" aria-hidden="true"><path d="M2 8l5-5 5 5"/></svg></button>
+<button onClick="{{r.down}}" aria-label="{{r.downLabel}}" style="bottom: 0; align-items: flex-end; padding-bottom: 3px"><svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: .35" aria-hidden="true"><path d="M2 2l5 5 5-5"/></svg></button>
+</div>
+</sc-for>
+<span class="d" style="flex: none; font-size: 18px; color: #17132E; margin-left: 3px">€</span>
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 34px; background: linear-gradient(rgba(23,19,46,.28), rgba(23,19,46,0)); pointer-events: none" aria-hidden="true"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(rgba(23,19,46,0), rgba(23,19,46,.28)); pointer-events: none" aria-hidden="true"></div>
+<div style="position: absolute; left: -2px; top: 50%; margin-top: -8px; width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 10px solid #FF3D7F; pointer-events: none" aria-hidden="true"></div>
+</div>
+</div>
+
+<a href="Reveal.dc.html" class="lever" aria-label="Uzmini! Velc sviru" style="position: absolute; left: 324px; top: -4px; width: 48px; height: 150px; display: block; pointer-events: {{leverPE}}; opacity: {{leverOp}}">
+<span class="arm" style="position: absolute; left: 0; top: 0; width: 48px; height: 120px; display: block; animation: {{beckon}}">
+<span style="position: absolute; left: 20px; top: 34px; width: 9px; height: 86px; border-radius: 5px; background: #D9D2FF; border: 2.5px solid #17132E; box-sizing: border-box"></span>
+<span style="position: absolute; left: 6px; top: 2px; width: 38px; height: 38px; border-radius: 50%; background: #FF4D5E; border: 3px solid #17132E; box-sizing: border-box; box-shadow: 3px 3px 0 #17132E"><span style="position: absolute; left: 7px; top: 6px; width: 10px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.7)"></span></span>
+</span>
+<span style="position: absolute; left: 2px; top: 110px; width: 34px; height: 30px; box-sizing: border-box; border-radius: 0 10px 10px 0; background: #C21F5B; border: 3px solid #17132E; border-left: 0; display: block"></span>
+</a>
+<div class="d" style="position: absolute; left: 326px; top: 148px; font-size: 11px; background: #FFD534; color: #17132E; border: 2px solid #17132E; border-radius: 6px; padding: 2px 5px; transform: rotate(-8deg); opacity: {{leverOp}}" aria-hidden="true">VELC!</div>
+</div>
+
+<sc-if value="{{free}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 28px">
+<button class="pop" style="height: 50px; border-radius: 16px; background: var(--paper); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 3px 3px 0 var(--line)"><svg width="18" height="18" viewBox="0 0 24 24" style="flex: none" fill="#FFD534" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Padoms <span class="m" style="font-size: 12px">(3)</span></button>
+<button class="pop" style="height: 50px; border-radius: 16px; background: var(--paper); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 3px 3px 0 var(--line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>Izlaist <span class="m" style="font-size: 12px">(2)</span></button>
+<button class="pop" onClick="{{openPad}}" style="height: 50px; border-radius: 16px; background: var(--paper); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 3px 3px 0 var(--line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/><rect x="10" y="16" width="4" height="4" rx="1"/></svg>Cipari</button>
+</div>
+</sc-if>
+<sc-if value="{{daily}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 28px">
+<button class="pop" onClick="{{openPad}}" style="width: 100%; height: 50px; border-radius: 16px; background: var(--paper); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 3px 3px 0 var(--line)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1"/><rect x="10" y="16" width="4" height="4" rx="1"/></svg>Ievadīt ar cipariem</button>
+</div>
+</sc-if>
+
+<sc-if value="{{pad}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(23,19,46,.45)" aria-hidden="true"></div>
+<div role="dialog" aria-label="Ievadi cenu ar cipariem" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 3px solid var(--line); border-radius: 30px 30px 0 0; padding: 12px 18px 30px; animation: sheet .35s cubic-bezier(.2,.9,.3,1.05) both">
+<div style="width: 44px; height: 5px; border-radius: 3px; background: var(--ink); opacity: .3; margin: 0 auto 10px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div class="d" style="font-size: 17px">Ievadi cenu</div>
+<button onClick="{{clear}}" style="height: 44px; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 700; text-decoration: underline">Notīrīt</button>
+</div>
+<div style="display: flex; align-items: center; gap: 4px; margin-top: 6px; padding: 8px; border-radius: 16px; background: #FF3D7F; border: 3px solid #17132E" role="img" aria-label="{{reelsAria}}">
+<sc-for list="{{mini}}" as="mm" hint-placeholder-count="6"><span class="d" style="{{mm.style}}">{{mm.d}}</span></sc-for>
+<span class="d" style="font-size: 22px; color: #17132E; margin-left: 4px">€</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<button class="pop d" onClick="{{k.tap}}" aria-label="{{k.aria}}" style="height: 54px; border-radius: 16px; background: var(--soft); font-size: 22px; padding: 0; box-shadow: 3px 3px 0 var(--line)">{{k.label}}</button>
+</sc-for>
+</div>
+<button class="pop d" onClick="{{closePad}}" style="width: 100%; height: 56px; margin-top: 14px; border-radius: 18px; background: #2F4BFF; color: #FFFFFF; font-size: 17px">Iegriezt automātā</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"category":{"editor":"enum","options":["auto","flats","houses"],"default":"auto"},"pad":{"editor":"boolean","default":false},"mode":{"editor":"enum","options":["free","daily"],"default":"free"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+fmt(v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+renderVals() {
+const st = this.state || {};
+const v = st.v == null ? 3200 : st.v;
+const set = (n) => this.setState({ v: Math.max(0, Math.min(999999, n)) });
+const digits = String(v).padStart(6, '0').split('').map(Number);
+const lead = v === 0 ? 6 : digits.findIndex((d) => d > 0);
+const step = (i, dir) => () => { const d = digits.slice(); d[i] = (d[i] + dir + 10) % 10; set(Number(d.join(''))); };
+const place = ['simtiem tūkstošu', 'desmitiem tūkstošu', 'tūkstošiem', 'simtiem', 'desmitiem', 'vieniniekiem'];
+const reels = digits.map((d, i) => ({
+text: '9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0',
+strip: 'position:absolute;left:0;right:0;top:3px;text-align:center;white-space:pre-line;font-size:34px;line-height:40px;color:#17132E;transform:translateY(' + (-d * 40) + 'px);opacity:' + (i < lead ? '.22' : '1'),
+wrap: 'position:relative;flex:none;box-sizing:border-box;width:44px;height:120px;overflow:hidden;' + (i > 0 ? 'border-left:2px solid rgba(23,19,46,.18);' : '') + (i === 3 ? 'margin-left:4px;border-left:2px solid #17132E;' : ''),
+up: step(i, 1), down: step(i, -1), upLabel: 'Palielināt ' + place[i], downLabel: 'Samazināt ' + place[i] }));
+const bulbs = (o) => [0, 1, 2, 3].map((i) => 'width:7px;height:7px;border-radius:50%;background:#FFD534;animation:bulb .8s ' + ((i + o) % 2 ? '.4s' : '0s') + ' steps(1) infinite');
+const keys = ['1','2','3','4','5','6','7','8','9','000','0','⌫'].map((k) => ({ label: k, aria: k === '⌫' ? 'Dzēst' : (k === '000' ? 'Trīs nulles' : k),
+tap: () => { if (k === '⌫') set(Math.floor(v / 10)); else if (k === '000') set(v * 1000); else set(v * 10 + Number(k)); } }));
+const bgs = { auto: '#8FD3FF', flats: '#FF9EBB', houses: '#7FE3C0' };
+const mode = this.props.mode || 'free';
+const n = mode === 'daily' ? 5 : 10, big = n === 5, sz = big ? 24 : 15;
+const pips = [];
+for (let k = 0; k < n; k++) pips.push({ label: big && k === 1 ? '2' : '',
+style: 'flex:none;box-sizing:border-box;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#17132E;' +
+(k === 0 ? 'background:#00B67A;border:2px solid var(--line)' : k === 1 ? 'background:#FFFFFF;border:2.5px solid #17132E;animation:now 1.2s ease-in-out infinite' : 'border:2px dashed var(--ink);opacity:.5') });
+return { free: mode !== 'daily', daily: mode === 'daily', pips: pips, pipGap: big ? '6px' : '4px', pipsAria: '2. kārta no ' + n + '; 1. kārta zaļa',
+theme: this.props.dark ? 'uc dark' : 'uc', bg: this.props.dark ? '#14112B' : bgs[this.props.category || 'auto'],
+reels: reels, reelsAria: 'Cenas ruļļi: ' + this.fmt(v) + ' €', bulbsL: bulbs(0), bulbsR: bulbs(1),
+leverPE: v > 0 ? 'auto' : 'none', leverOp: v > 0 ? '1' : '.45', beckon: v > 0 ? 'beckon 2.4s ease-in-out infinite' : 'none',
+pad: st.pad != null ? st.pad : !!this.props.pad, clear: () => set(0),
+mini: digits.map((d, i) => ({ d: d, style: 'flex:1;height:54px;border-radius:10px;background:#FFFFFF;border:2.5px solid #17132E;display:flex;align-items:center;justify-content:center;font-size:28px;color:#17132E;' + (i === 3 ? 'margin-left:6px;' : '') + (i < lead ? 'opacity:.3' : '') })), openPad: () => this.setState({ pad: true }), closePad: () => this.setState({ pad: false }),
+priceText: v > 0 ? this.fmt(v) + ' €' : '0 €', keys: keys };
+}
+}
+</script>
+</body>
+</html>

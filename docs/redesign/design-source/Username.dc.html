@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Izvēlies lietotājvārdu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;--goodT:#007A52;--badT:#C81E3A;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F;--goodT:#3DE0A4;--badT:#FF7A88}
+:where(.uc button,.uc input){font:inherit;color:inherit}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+@keyframes sheet{from{transform:translateY(100%)}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); position: relative; overflow: hidden">
+<div style="position: absolute; inset: 0; pointer-events: none" aria-hidden="true"><dc-import name="Friends" dark="{{isDark}}" has-username="{{ false }}" hint-size="390px,844px"></dc-import></div>
+<div style="position: absolute; inset: 0; background: rgba(23,19,46,.55)"></div>
+<div role="dialog" aria-label="Izvēlies lietotājvārdu" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 2.5px solid var(--line); border-radius: 30px 30px 0 0; padding: 10px 18px 30px; animation: sheet .45s cubic-bezier(.2,.9,.3,1.05) both">
+<div style="width: 44px; height: 5px; border-radius: 3px; background: var(--ink); opacity: .3; margin: 0 auto 14px"></div>
+<h1 class="d" style="margin: 0; font-size: 22px; line-height: 1.1">Izvēlies lietotājvārdu</h1>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.4">Pēc tā tevi atradīs draugi, un tas redzams līderu tabulā. To var mainīt profilā.</p>
+<ul style="list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; font-weight: 500">
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--pink); border: 2px solid var(--line); flex: none" aria-hidden="true"></span>Draugi, dueļi un istabas</li>
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--blue); border: 2px solid var(--line); flex: none" aria-hidden="true"></span>Vieta dienas tabulā</li>
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--good); border: 2px solid var(--line); flex: none" aria-hidden="true"></span>Bez konta un e-pasta — tikai vārds</li>
+</ul>
+
+<label for="uname" style="display: block; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 18px">Lietotājvārds</label>
+<div style="display: flex; align-items: center; gap: 8px; height: 58px; box-sizing: border-box; border: 2.5px solid var(--line); border-radius: 12px 20px 20px 12px; background: var(--soft); padding: 0 14px; margin-top: 6px; box-shadow: 4px 4px 0 var(--line)">
+<input id="uname" class="m" value="{{val}}" onChange="{{type}}" placeholder="piem. martins_r" autocomplete="off" style="flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 18px; font-weight: 700">
+</div>
+<div class="m" style="font-size: 12px; font-weight: 700; margin-top: 8px; min-height: 16px; color: {{msgColor}}" aria-live="polite">{{msg}}</div>
+<div style="font-size: 12px; color: var(--mute); margin-top: 6px">Spēle zina tikai šo vārdu un šo ierīci.</div>
+
+<button class="pop d" disabled="{{off}}" style="width: 100%; height: 58px; border-radius: 20px; background: var(--blue); color: #FFFFFF; font-size: 17px; margin-top: 16px; cursor: pointer; opacity: {{btnOpacity}}">Saglabāt</button>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--mute)"><span style="flex: 1; height: 2px; background: var(--soft)"></span>vai atjauno esošu kontu<span style="flex: 1; height: 2px; background: var(--soft)"></span></div>
+<div style="display: flex; gap: 10px; margin-top: 12px">
+<button style="flex: 1; height: 48px; border-radius: 16px; border: 2.5px solid var(--line); background: #17132E; color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer">Apple</button>
+<button style="flex: 1; height: 48px; border-radius: 16px; border: 2.5px solid var(--line); background: var(--paper); font-size: 14px; font-weight: 700; cursor: pointer">Google</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.state && this.state.v != null ? this.state.v : 'martins_r';
+const ok = /^[a-z0-9_]{3,16}$/.test(v);
+return { isDark: !!this.props.dark, theme: this.props.dark ? 'uc dark' : 'uc', val: v, type: (e) => this.setState({ v: e.target.value }),
+msg: ok ? 'Brīvs!' : '3–16 simboli: mazie latīņu burti, cipari, _', msgColor: ok ? 'var(--goodT)' : 'var(--badT)', off: !ok, btnOpacity: ok ? '1' : '.4' };
+}
+}
+</script>
+</body>
+</html>

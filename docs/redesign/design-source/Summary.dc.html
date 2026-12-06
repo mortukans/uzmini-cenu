@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<title>Sesija pabeigta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.uc{--bg:#FFD534;--paper:#FFFFFF;--soft:#FFF3BF;--ink:#17132E;--mute:#5B5673;--line:#17132E;--blue:#2F4BFF;--pink:#FF3D7F;--good:#00B67A;--ok:#FF9F1C;--bad:#FF4D5E;--goodT:#007A52;--okT:#A85A00;--badT:#C81E3A;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.uc.dark{--bg:#14112B;--paper:#231F47;--soft:#2E2958;--ink:#FFFFFF;--mute:#B9B4D6;--line:#07050F;--goodT:#3DE0A4;--okT:#FFB84D;--badT:#FF7A88}
+:where(.uc button){font:inherit;color:inherit;cursor:pointer}
+.uc a{color:inherit}
+.d{font-family:Unbounded,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace}
+.pop{border:2.5px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+.pop:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+@keyframes grow{from{width:0}}
+</style>
+</helmet>
+<div class="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); position: relative; overflow: hidden; padding: 62px 18px 0; display: flex; flex-direction: column">
+
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-align: center">Sesija pabeigta</div>
+<div style="text-align: center; margin-top: 4px"><span class="d" style="font-size: 52px">4&nbsp;180</span><span class="m" style="font-size: 14px; font-weight: 700"> / 10&nbsp;000</span></div>
+<div style="text-align: center; font-size: 14px; margin-top: 2px">Vidēji 418 punkti kārtā</div>
+
+<div class="pop" style="background: var(--paper); border-radius: 20px; padding: 12px 14px; margin-top: 14px">
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700"><span>Tu pārvērtē par 17 %</span><span class="m" style="color: var(--okT)">+17 %</span></div>
+<div style="position: relative; height: 22px; margin-top: 8px" role="img" aria-label="Novirzes skala: tu vidēji mini 17 % par augstu">
+<div style="position: absolute; left: 0; right: 0; top: 7px; height: 8px; border-radius: 4px; background: var(--soft); border: 2px solid var(--line)"></div>
+<div style="position: absolute; left: 50%; top: 2px; width: 3px; height: 22px; margin-left: -1px; background: var(--ink)"></div>
+<div style="position: absolute; left: 50%; top: 9px; height: 8px; width: 17%; background: var(--ok); animation: grow .8s .4s both"></div>
+</div>
+<div class="m" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 2px"><span>par zemu</span><span>precīzi</span><span>par augstu</span></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 12px">
+<div class="d" style="width: 44px; height: 44px; border-radius: 50%; background: var(--pink); color: #17132E; border: 2.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 16px; flex: none" role="img" aria-label="7. līmenis">7</div>
+<div style="flex: 1">
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700"><span>Kaulētājs</span><span class="m">+420 XP</span></div>
+<div style="height: 10px; border-radius: 6px; background: var(--paper); border: 2px solid var(--line); margin-top: 5px; overflow: hidden"><div style="height: 100%; width: 72%; background: var(--blue); animation: grow 1s .6s both"></div></div>
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px">
+<h2 class="d" style="margin: 0; font-size: 15px">Tavi sludinājumi</h2>
+<span class="m" style="font-size: 11px">10</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; flex: 1; min-height: 0; overflow: hidden">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<a href="Review.dc.html" class="pop" style="{{r.wrap}}">
+<span style="{{r.thumb}}" aria-hidden="true"></span>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+<span class="m" style="display: block; font-size: 12px; margin-top: 2px"><b>{{r.real}}</b> <span style="color: var(--mute)">· tu {{r.guess}}</span></span>
+<sc-if value="{{r.gone}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--badT); margin-top: 2px"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--bad)"></span>Vairs nav pieejams</span></sc-if>
+</span>
+<span class="m" style="{{r.pts}}">{{r.n}}</span>
+</a>
+</sc-for>
+</div>
+
+<div style="display: flex; gap: 10px; padding: 12px 0 8px">
+<a href="Main.dc.html" class="pop" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 58px; box-sizing: border-box; border-radius: 20px; background: var(--paper); font-size: 15px; font-weight: 700; text-decoration: none">Uz sākumu</a>
+<a href="Round.dc.html" class="pop d" style="flex: 1.5; display: flex; align-items: center; justify-content: center; height: 58px; box-sizing: border-box; border-radius: 20px; background: var(--blue); color: #FFFFFF; font-size: 15px; text-decoration: none">Spēlēt vēlreiz</a>
+</div>
+<div class="m" style="text-align: center; font-size: 11px; padding-bottom: 22px">06.12.2026</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tone = { g: ['var(--good)', '#BFE3FF'], y: ['var(--ok)', '#FFD9C2'], r: ['var(--bad)', '#D9D2FF'] };
+const data = [
+['BMW 525 · Daugavpils', '3 050 €', '3 200 €', 675, 'g', false],
+['Dzīvokļi · Purvciems', '62 000 €', '72 000 €', 275, 'y', false],
+['Audi A4 · Jelgava', '6 300 €', '11 000 €', 3, 'r', true],
+['Mājas · Mārupe', '289 000 €', '310 000 €', 559, 'g', false]
+];
+const rows = data.map((d, i) => ({ title: d[0], real: d[1], guess: d[2], n: d[3], gone: d[5],
+wrap: 'display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:16px;padding:8px 12px 8px 8px;text-decoration:none;box-shadow:3px 3px 0 var(--line);animation:rise .4s ' + (0.5 + i * 0.09) + 's both',
+thumb: 'flex:none;width:48px;height:48px;border-radius:10px;border:2px solid #17132E;background:' + tone[d[4]][1],
+pts: 'flex:none;min-width:46px;text-align:center;font-size:13px;font-weight:700;color:#17132E;border:2px solid #17132E;border-radius:999px;padding:3px 6px;background:' + tone[d[4]][0] }));
+return { theme: this.props.dark ? 'uc dark' : 'uc', rows: rows };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-06T01:20:00Z"
+ },
+ "title": "Uzmini Cenu — game redesign",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "01 Home — market stall",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Round.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "02 Round — price slot machine",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Reveal.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "03 Reveal — the stamp",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Result.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "04 Daily result — the receipt",
+   "radius": 44
+  },
+  "Summary.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "05 Session summary",
+   "radius": 44
+  },
+  "Streak.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "06 Streak — jeopardy",
+   "radius": 44
+  },
+  "Onboarding.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "07 Onboarding (4 slides)",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Leaderboard.dc.html": {
+   "x": 470,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "08 Leaderboard",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Profile.dc.html": {
+   "x": 940,
+   "y": 1244,
+   "w": 390,
+   "h": 1160,
+   "title": "09 Profile + level",
+   "radius": 44
+  },
+  "Friends.dc.html": {
+   "x": 1410,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "10 Friends",
+   "radius": 44
+  },
+  "Album.dc.html": {
+   "x": 1880,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "11 Sticker album (new)",
+   "radius": 44
+  },
+  "Duel.dc.html": {
+   "x": 2350,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "12 Duel invite + result",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Review.dc.html": {
+   "x": 0,
+   "y": 2788,
+   "w": 390,
+   "h": 844,
+   "title": "13 Listing review sheet",
+   "radius": 44
+  },
+  "Info.dc.html": {
+   "x": 470,
+   "y": 2788,
+   "w": 390,
+   "h": 844,
+   "title": "14 How is it scored?",
+   "radius": 44
+  },
+  "Username.dc.html": {
+   "x": 940,
+   "y": 2788,
+   "w": 390,
+   "h": 844,
+   "title": "15 Pick a username",
+   "radius": 44
+  },
+  "DarkHome.dc.html": {
+   "x": 0,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Home",
+   "radius": 44
+  },
+  "DarkRound.dc.html": {
+   "x": 470,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Round",
+   "radius": 44
+  },
+  "DarkReveal.dc.html": {
+   "x": 940,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Reveal",
+   "radius": 44
+  },
+  "DarkResult.dc.html": {
+   "x": 1410,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Daily result",
+   "radius": 44
+  },
+  "System.dc.html": {
+   "x": 2900,
+   "y": 0,
+   "w": 1200,
+   "h": 1760,
+   "title": "Design system"
+  },
+  "RoundKeypad.dc.html": {
+   "x": 1880,
+   "y": 2788,
+   "w": 390,
+   "h": 844,
+   "title": "02b Round — keypad mode (Cipari)",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "DarkRoundKeypad.dc.html": {
+   "x": 1880,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Dark · Keypad mode",
+   "radius": 44
+  },
+  "RoundDaily.dc.html": {
+   "x": 2350,
+   "y": 2788,
+   "w": 390,
+   "h": 844,
+   "title": "02c Round — daily challenge (no hint/skip)",
+   "is_interactive": true,
+   "radius": 44
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Round.dc.html",
+  "Reveal.dc.html",
+  "Result.dc.html",
+  "Summary.dc.html",
+  "Streak.dc.html",
+  "Onboarding.dc.html",
+  "Leaderboard.dc.html",
+  "Profile.dc.html",
+  "Friends.dc.html",
+  "Album.dc.html",
+  "Duel.dc.html",
+  "Review.dc.html",
+  "Info.dc.html",
+  "Username.dc.html",
+  "RoundKeypad.dc.html",
+  "RoundDaily.dc.html",
+  "DarkHome.dc.html",
+  "DarkRound.dc.html",
+  "DarkReveal.dc.html",
+  "DarkResult.dc.html",
+  "DarkRoundKeypad.dc.html",
+  "System.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Core loop — light",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t2": {
+   "x": 0,
+   "y": 944,
+   "text": "Around the game",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t3": {
+   "x": 0,
+   "y": 2488,
+   "text": "Sheets",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "t4": {
+   "x": 0,
+   "y": 3732,
+   "text": "Night market — dark",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "n1": {
+   "x": 1410,
+   "y": 2788,
+   "w": 420,
+   "fill": "orange",
+   "text": "Concept: TIRGUS (the market). Every listing hangs a blank price tag. You write the price on it, stamp it, the tag flips. Results print as a till receipt. Score colours are price-gun stickers you collect. Every screen has a Dark tweak; the four core screens are shown in dark below."
+  }
+ },
+ "designSystems": []
+}
