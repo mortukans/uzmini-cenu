@@ -37,7 +37,12 @@
     "streak": "Streak",
     "duel": "Duel",
     "duel_sub": "Challenge a friend",
-    "room": "Room"
+    "room": "Room",
+    "daily_sign": "Daily market",
+    "daily_meta": "5 rounds · no timer · one attempt",
+    "pick_stall": "Pick a stall",
+    "record": "record {{n}}",
+    "next_label": "Next in"
   },
   "onboarding": {
     "tagline": "Guess what people ask for a flat, a car or a sofa on SS. Three rounds and you get it.",
@@ -155,7 +160,8 @@
     "current": "Streak: {{n}}",
     "best": "Best streak: {{n}}",
     "over": "Streak over",
-    "try_again": "One more streak"
+    "try_again": "One more streak",
+    "sub": "Guess as many as you can — one miss ends the streak."
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",
@@ -178,7 +184,8 @@
     "info_err": "{{pct}}% off",
     "info_grid": "🟩 within 10% · 🟨 within 25% · 🟥 beyond. Colour follows the error, not the points.",
     "info_reset": "A new challenge every day at 00:00 Riga time. One attempt.",
-    "username_rank": "Pick a username to see your rank"
+    "username_rank": "Pick a username to see your rank",
+    "continue": "Continue"
   },
   "leaderboard": {
     "title": "Leaderboard",

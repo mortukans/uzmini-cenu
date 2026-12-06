@@ -22,10 +22,11 @@ import {
 } from './machine';
 import { HINT_TOKEN_EVERY_HITS, MAX_HINT_TOKENS, hintsAllowed, type HintType } from './hints';
 import {
-  bumpDailyStreak, getDailyProgress, getHintTokens, getStreakBests, recordStreakBest, setDailyLocalResult, setDailyProgress,
+  addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStreakBests, recordStreakBest, setDailyLocalResult, setDailyProgress,
   setHintTokens, setStreakCurrent, type StoredOutcome,
 } from './storage';
 import { rigaDay } from './time';
+import { xpForRound, XP_BONUS } from './gameConfig';
 
 const POOL_SIZE = 10;
 const PREFETCH_AHEAD = 2;
@@ -423,8 +424,12 @@ export function toStored(o: Outcome): StoredOutcome {
 
 async function onSummary(cfg: SessionConfig, s: SessionState) {
   const total = totalScore(s);
+  // XP: every round earns, daily finishing adds a flat bonus. Lifetime XP drives
+  // the home HUD level ring (the earning layer; summary/receipt show session XP).
+  const earnedXp = s.outcomes.reduce((a, o) => a + xpForRound(o.score), 0);
   if (cfg.mode === 'solo' || cfg.mode === 'streak') {
     track('session_complete', { mode: cfg.mode, category: cfg.category, total, rounds: s.outcomes.length, skips: s.skipsUsed, hints: s.outcomes.reduce((a, o) => a + o.hints.length, 0) });
+    if (earnedXp > 0) await addXp(earnedXp);
   }
   if (cfg.mode === 'daily') {
     const d = useSession.getState().daily;
@@ -457,6 +462,7 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
     } catch { /* keep local result, marked unsynced */ }
     if (submitted.synced) await setDailyLocalResult({ ...local, total: submitted.total, grid: submitted.grid, synced: true });
     await setDailyProgress(null);
+    if (s.outcomes.length > 0) await addXp(earnedXp + XP_BONUS.dailyFinish);
     useSession.setState({ dailySubmitted: submitted });
     track('daily_complete', { daily_no: d?.number, total: submitted.total, grid: submitted.grid, streak_days: streakDays });
   }
