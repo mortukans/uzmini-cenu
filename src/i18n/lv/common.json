@@ -26,12 +26,12 @@
     "all": "Visi"
   },
   "home": {
-    "play": "Spēlēt",
+    "play": "SPĒLĒT",
     "play_today": "Spēlēt šodien",
     "daily": "Dienas izaicinājums",
     "daily_done": "Šodien jau izspēlēts",
     "daily_error": "Nevar ielādēt",
-    "next_in": "Nākamais pēc {{time}}",
+    "next_in": "Nākamais pēc",
     "category": "Kategorija",
     "free_play": "Brīvā spēle",
     "streak": "Sērija",
@@ -42,7 +42,20 @@
     "daily_meta": "5 kārtas · bez laika · viens mēģinājums",
     "pick_stall": "Izvēlies stendu",
     "record": "rekords {{n}}",
-    "next_label": "Nākamais pēc"
+    "next_label": "Nākamais pēc",
+    "awning": {
+      "sign": "DIENAS TIRGUS #{{n}}"
+    },
+    "continue": "Turpināt",
+    "view_result": "Skatīt rezultātu",
+    "rules": "5 kārtas · bez laika · viens mēģinājums",
+    "stalls": {
+      "title": "Izvēlies stendu",
+      "subtitle": "Brīvā spēle · 10 kārtas"
+    },
+    "stall": {
+      "record": "rekords {{n}}"
+    }
   },
   "onboarding": {
     "tagline": "Uzmini, cik prasa par dzīvokli, auto vai dīvānu SS. Trīs kārtas, un tu saprati.",
@@ -90,7 +103,42 @@
     "leave_title": "Pamest spēli?",
     "leave_body": "Progress tiks saglabāts.",
     "leave_confirm": "Pamest",
-    "photo_unavailable": "Foto nav pieejams"
+    "photo_unavailable": "Foto nav pieejams",
+    "machine": {
+      "title": "CENU AUTOMĀTS"
+    },
+    "lever": {
+      "label": "VELC!",
+      "a11y": "Uzmini! Velc sviru"
+    },
+    "reel": {
+      "increase": {
+        "a11y": "Palielināt {{place}}"
+      },
+      "decrease": {
+        "a11y": "Samazināt {{place}}"
+      },
+      "place": [
+        "simtus tūkstošu",
+        "desmitus tūkstošu",
+        "tūkstošus",
+        "simtus",
+        "desmitus",
+        "vieniniekus"
+      ]
+    },
+    "reels": {
+      "a11y": "Cenas ruļļi: {{price}}"
+    },
+    "hint_reward": {
+      "a11y": "Padoma balva: +{{n}}"
+    },
+    "combo": {
+      "a11y": "Kombo ×{{n}}"
+    },
+    "digits": "Cipari",
+    "keypad_long": "Ievadīt ar cipariem",
+    "hint_range": "Diapazons: {{min}}–{{max}}"
   },
   "keypad": {
     "empty": "Ievadi cenu",
@@ -98,7 +146,16 @@
     "per_ha": "≈ {{value}}/ha",
     "triple_zero": "Trīs nulles",
     "backspace": "Dzēst",
-    "backspace_hint": "Turi, lai notīrītu visu"
+    "backspace_hint": "Turi, lai notīrītu visu",
+    "title": "Ievadi cenu",
+    "clear": "Notīrīt",
+    "done": "Iegriezt automātā",
+    "delete": {
+      "a11y": "Dzēst"
+    },
+    "000": {
+      "a11y": "Trīs nulles"
+    }
   },
   "photo": {
     "a11y": "Foto {{n}} no {{total}}"
@@ -137,7 +194,23 @@
     "soft_miss": "Garām, bet tāds ir SS.",
     "points_one": "{{count}} punkts",
     "points_zero": "{{count}} punktu",
-    "points_other": "{{count}} punkti"
+    "points_other": "{{count}} punkti",
+    "asking": "Prasa",
+    "verdict": {
+      "perfect": "TRĀPĪTS!",
+      "good": "TUVU!",
+      "ok": "GANDRĪZ",
+      "bad": "GARĀM"
+    },
+    "quip": {
+      "perfect": "Precīzi!",
+      "good": "Gandrīz kā pārdevējs pats.",
+      "ok": "Nav slikti. Kaulēties vēl var.",
+      "bad": "Garām, bet tāds ir SS."
+    },
+    "xp": "+{{xp}} XP",
+    "more_photos": "+{{n}} foto",
+    "points": "punkti"
   },
   "hint": {
     "sheet_title": "Padoms",
@@ -157,14 +230,32 @@
     "bias_over": "Tu pārvērtē par {{pct}} %",
     "bias_under": "Tu novērtē par zemu par {{pct}} %",
     "bias_none": "Tu trāpi vidēji precīzi",
-    "play_again": "Spēlēt vēlreiz"
+    "play_again": "Spēlēt vēlreiz",
+    "bias": {
+      "over": "Tu pārvērtē par {{p}} %",
+      "under": "Tu novērtē par zemu par {{p}} %",
+      "spot": "Tu esi tieši mērķī",
+      "low": "par zemu",
+      "exact": "precīzi",
+      "high": "par augstu"
+    }
   },
   "streak": {
     "current": "Sērija: {{n}}",
     "best": "Labākā sērija: {{n}}",
     "over": "Sērija pārtrūka",
     "try_again": "Vēl vienu sēriju",
-    "sub": "Min, cik vari — viena kļūda beidz sēriju."
+    "sub": "Min, cik vari — viena kļūda beidz sēriju.",
+    "tier": {
+      "1": "Dzirksts",
+      "2": "Liesma",
+      "3": "Ugunsgrēks"
+    },
+    "to_record": "Vēl {{n}} līdz jaunam rekordam",
+    "new_record": "Jauns rekords!",
+    "last_guess": "Pēdējais minējums",
+    "limit": "robeža {{p}} %",
+    "again": "Vēl vienu sēriju"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",
@@ -264,13 +355,90 @@
     "no_username_card": "Izvēlies lietotājvārdu, lai spēlētu ar draugiem un parādītos līderu tabulā.",
     "level": "Līmenis",
     "album": "Uzlīmju albums",
-    "theme": "Tumšais režīms",
+    "theme": {
+      "system": "Kā sistēmā"
+    },
     "theme_light": "Gaišs",
     "theme_dark": "Tumšs",
-    "theme_system": "Auto"
+    "theme_system": "Auto",
+    "dark_mode": "Tumšais režīms"
   },
   "rewards": {
     "level_up": "Jauns līmenis!",
     "new_sticker": "Jauna uzlīme"
+  },
+  "hud": {
+    "streak_days": {
+      "a11y": "Sērija {{n}} dienas"
+    },
+    "hint_tokens": {
+      "a11y": "{{n}} padoma žetoni"
+    },
+    "level": {
+      "a11y": "Profils: {{n}}. līmenis, {{p}} % līdz nākamajam"
+    }
+  },
+  "receipt": {
+    "header": "DIENAS IZAICINĀJUMS",
+    "row": {
+      "guess": "{{real}} · tu {{guess}}"
+    },
+    "total": "KOPĀ",
+    "rank": {
+      "today": "Šodien: {{n}}. vieta",
+      "friends": "Draugi: {{n}}. vieta",
+      "today_none": "Šodien: —",
+      "friends_none": "Draugi: —"
+    },
+    "thanks": "Paldies, ka minēji!",
+    "copy": "Kopēt",
+    "share": "Dalīties",
+    "copied": "✓"
+  },
+  "level": {
+    "title": {
+      "1": "Skatītājs",
+      "2": "Kaulētājs",
+      "3": "Tirgus vilks",
+      "4": "Cenu orākuls"
+    },
+    "label": "{{n}}. līmenis",
+    "to_next": "Vēl {{xp}} XP līdz {{n}}. līmenim",
+    "up": "Jauns līmenis!"
+  },
+  "album": {
+    "title": "Uzlīmju albums",
+    "collected": "Savāktās uzlīmes",
+    "profile_link": "Uzlīmju albums: {{n}} no {{total}}",
+    "toast": "Jauna uzlīme: {{name}}",
+    "locked": {
+      "a11y": "{{name}} — vēl nav savākta"
+    },
+    "collected_a11y": "{{name}} — savākta"
+  },
+  "duel": {
+    "record": "Jūsu dueļi",
+    "prize": "Uzvarētājam",
+    "you_won": "Tu uzvarēji!",
+    "you_lost": "Tu zaudēji",
+    "draw": "Neizšķirts",
+    "rematch": "Revanšs",
+    "status": {
+      "live": "Notiek",
+      "waiting": "Gaida",
+      "your_turn": "Tavs gājiens",
+      "done": "Beidzies"
+    }
+  },
+  "info": {
+    "color_rule": "Krāsa atkarīga no kļūdas, ne no punktiem.",
+    "relative": "Kļūda ir relatīva: 10 % garām dod tikpat pie 40 000 € un pie 400 000 €.",
+    "row": "{{p}} % garām"
+  },
+  "username": {
+    "privacy": "Spēle zina tikai šo vārdu un šo ierīci.",
+    "available": "Brīvs!",
+    "rule": "3–16 simboli: mazie latīņu burti, cipari, _",
+    "restore": "vai atjauno esošu kontu"
   }
 }

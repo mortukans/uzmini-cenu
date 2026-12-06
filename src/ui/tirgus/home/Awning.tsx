@@ -25,7 +25,8 @@ export function Awning({ width }: { width: number }) {
     <View>
       <View style={{ height: 40, flexDirection: 'row', overflow: 'hidden' }}>
         {Array.from({ length: n }).map((_, i) => (
-          <View key={i} style={{ width: stripeW, height: 40, backgroundColor: i % 2 === 0 ? t.accent.pink : t.paper }} />
+          // Awning is fixed in both themes: pink / white (never theme.paper, which goes dark).
+          <View key={i} style={{ width: stripeW, height: 40, backgroundColor: i % 2 === 0 ? t.accent.pink : '#FFFFFF' }} />
         ))}
       </View>
       <Svg width={width} height={r + 4} style={{ marginTop: -1 }}>

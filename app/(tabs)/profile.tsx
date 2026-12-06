@@ -109,7 +109,7 @@ function Profile() {
   const Row = ({ label, value, onPress, danger, children }: { label: string; value?: string; onPress?: () => void; danger?: boolean; children?: ReactNode }) => {
     const body = (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, gap: 10 }}>
-        <TText variant="body" color={danger ? t.score.bad.textLight : t.ink} style={{ flex: 1 }}>{label}</TText>
+        <TText variant="body" color={danger ? (t.mode === 'dark' ? t.score.bad.textDark : t.score.bad.textLight) : t.ink} style={{ flex: 1 }}>{label}</TText>
         {value != null ? <TText variant="bodyBold" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{value}</TText> : null}
         {children}
         {onPress && value == null && !children ? <TText variant="h3" color={t.mute}>›</TText> : null}
@@ -121,7 +121,7 @@ function Profile() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <TText variant="display" color={t.ink} style={{ fontSize: 30, marginBottom: 4 }}>{tr('tabs.profile')}</TText>
 
         {/* Identity + level bar */}
