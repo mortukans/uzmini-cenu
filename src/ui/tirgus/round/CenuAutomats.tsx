@@ -34,7 +34,7 @@ function Bulbs({ n, color }: { n: number; color: string }) {
 export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: Props) {
   const t = useT();
   const count = reelCountFor(category);
-  const reelW = count >= 7 ? 38 : 44; // 7-reel categories (flats/houses/all) use narrower reels
+  const reelW = count >= 7 ? 34 : 40; // 7-reel categories (flats/houses/all) use narrower reels
   const digits = toDigits(value, count);
   const gapAfter = thousandsGapAfter(count);
   // a digit is a dimmed leading zero if it and everything more significant is zero
@@ -43,7 +43,7 @@ export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: 
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-      <StickerCard fill={t.accent.pink} shadow="hero" radius="hero" outline={t.line} pad={10} style={{ width: 312 }}>
+      <StickerCard fill={t.accent.pink} shadow="hero" radius="hero" outline={t.line} pad={10} style={{ width: 288 }}>
         {/* marquee */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.line, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 8 }}>
           <Bulbs n={4} color={t.accent.yellow} />
@@ -65,7 +65,7 @@ export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: 
           </StickerCard>
         </View>
       </StickerCard>
-      <View style={{ marginLeft: 4, marginTop: -30 }}>
+      <View style={{ marginLeft: 2, marginTop: -30 }}>
         <Lever disabled={disabled || value <= 0} onPull={onSubmit} />
       </View>
     </View>
