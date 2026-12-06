@@ -55,7 +55,8 @@
     },
     "stall": {
       "record": "rekords {{n}}"
-    }
+    },
+    "next_in_template": "Nākamais pēc {{time}}"
   },
   "onboarding": {
     "tagline": "Uzmini, cik prasa par dzīvokli, auto vai dīvānu SS. Trīs kārtas, un tu saprati.",

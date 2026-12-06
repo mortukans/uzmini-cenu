@@ -142,7 +142,7 @@ export default function DailyResult() {
         friendsRank={synced ? friendsRank.data ?? null : null}
         host={env.UNIVERSAL_LINK_HOST}
         copied={copied}
-        nextIn={<CountdownText template={t('home.next_in', { time: '{time}' })} style={{ color: '#17132E', fontFamily: 'JetBrainsMono_700Bold', fontSize: 13 }} />}
+        nextIn={<CountdownText template={t('home.next_in_template', { time: '{time}' })} style={{ color: '#17132E', fontFamily: 'JetBrainsMono_700Bold', fontSize: 13 }} />}
         onClose={() => router.dismissTo('/(tabs)')}
         onInfo={() => router.push('/daily/info')}
         onCopy={() => { void copy(); }}

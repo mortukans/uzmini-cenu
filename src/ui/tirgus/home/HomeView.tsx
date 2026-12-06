@@ -86,7 +86,7 @@ function NeonSign({ text }: { text: string }) {
   );
 }
 
-const STALL_TILT = [-1.5, 1.5, 1.5, -1.5];
+const STALL_TILT = [-1.5, 1.5, -1, 1.5];
 const STALL_BG: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
 
 export function HomeView(p: Props) {
@@ -127,9 +127,9 @@ export function HomeView(p: Props) {
           <View style={{ marginTop: -6 }}>
             <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={16}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <NeonSign text={`${tr('home.daily_sign', { defaultValue: 'Dienas tirgus' }).toUpperCase()}${p.dailyNumber ? ` #${p.dailyNumber}` : ''}`} />
+                <NeonSign text={tr('home.awning.sign', { n: p.dailyNumber ?? '' }).replace(/\s*#\s*$/, '').toUpperCase()} />
                 <View style={{ alignItems: 'flex-end' }}>
-                  <TText variant="label" color={t.mute}>{tr('home.next_label', { defaultValue: 'Nākamais pēc' })}</TText>
+                  <TText variant="label" color={t.mute}>{tr('home.next_in')}</TText>
                   <CountdownText serverSecondsUntilNext={p.nextInSeconds} style={{ color: t.ink, fontFamily: t.fonts.mono700, fontSize: 15, marginTop: 2 }} />
                 </View>
               </View>
@@ -147,17 +147,22 @@ export function HomeView(p: Props) {
               ) : (
                 <View style={{ marginTop: 10 }}>
                   <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="arcade" onPress={p.onDaily} press="submit" style={{ height: 66, alignItems: 'center', justifyContent: 'center' }}>
+                    {/* glossy highlight bar */}
+                    <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 6, height: 10, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.28)' }} />
                     <TText variant="display" color={t.accent.onBlue} style={{ fontSize: 22 }}>{dailyBtn}{p.dailyState === 'new' ? ' ▶' : ''}</TText>
                   </StickerButton>
                 </View>
               )}
-              <TText variant="label" color={t.mute} style={{ textAlign: 'center', marginTop: 10 }}>{tr('home.daily_meta', { defaultValue: '5 kārtas · bez laika · viens mēģinājums' })}</TText>
+              <TText variant="label" color={t.mute} style={{ textAlign: 'center', marginTop: 10 }}>{tr('home.rules')}</TText>
             </StickerCard>
           </View>
         </View>
 
         {/* Izvēlies stendu */}
-        <TText variant="h3" color={t.ink} style={{ paddingHorizontal: 16, marginTop: 22, marginBottom: 10 }}>{tr('home.pick_stall', { defaultValue: 'Izvēlies stendu' })}</TText>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 22, marginBottom: 10 }}>
+          <TText variant="h3" color={t.ink}>{tr('home.stalls.title')}</TText>
+          <TText variant="label" color={t.mute}>{tr('home.stalls.subtitle')}</TText>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, gap: 12, justifyContent: 'center' }}>
           {p.stalls.map((st, i) => (
             <StickerButton key={st.key} fill={t.category[STALL_BG[st.key] ?? 'all']} outline={t.line} radius="card" shadow="md" tilt={STALL_TILT[i % 4]} onPress={() => p.onStall(st.key)} pad={14} style={{ width: (width - 36) / 2, height: 104, justifyContent: 'space-between' }}>
@@ -171,10 +176,6 @@ export function HomeView(p: Props) {
             </StickerButton>
           ))}
         </View>
-
-        <Pressable onPress={p.onLeaderboard} style={{ alignSelf: 'center', marginTop: 20, paddingVertical: 8 }} accessibilityRole="link">
-          <TText variant="bodyBold" color={t.accent.pinkDeep}>{tr('leaderboard.title')} →</TText>
-        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );

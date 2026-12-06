@@ -33,18 +33,22 @@ function Tag({ state, period, idle, reduce }: { state: TagState; period: number;
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -24 }, { rotate: `${rot.value * 9}deg` }, { translateY: 24 }] }));
 
   const played = !!state.band;
-  const fill = played ? t.score[PLAYED_FILL[state.band!]].fill : [t.paper, t.category.auto, t.accent.pink, t.category.houses, t.paper][idle % 5];
+  // idle tags are fixed white / sky / pink / mint / white (not theme.paper, which goes dark)
+  const fill = played ? t.score[PLAYED_FILL[state.band!]].fill : ['#FFFFFF', t.category.auto, t.accent.pink, t.category.houses, '#FFFFFF'][idle % 5];
   const label = played ? MARK[state.band!] : '?';
-  const labelColor = played ? t.accent.inkOnAccent : t.mute;
+  const labelColor = played ? t.accent.inkOnAccent : t.ink;
 
   return (
     <Animated.View style={[{ alignItems: 'center', width: 52 }, style]}>
       {/* string */}
       <View style={{ width: 2, height: 14, backgroundColor: t.line }} />
-      <View style={{ width: 40, height: 46, backgroundColor: fill, borderWidth: 2.5, borderColor: t.line, borderRadius: 7, alignItems: 'center', justifyContent: 'center' }}>
-        {/* punch hole */}
-        <View style={{ position: 'absolute', top: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: t.bg, borderWidth: 1.5, borderColor: t.line }} />
-        <TText variant="title" color={labelColor} style={{ fontFamily: t.fonts.display, marginTop: 6 }}>{label}</TText>
+      {/* pentagon price tag (pointed top), per icons/mystery-tag.svg */}
+      <View style={{ width: 40, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={40} height={56} viewBox="0 0 46 64" style={{ position: 'absolute' }}>
+          <Path d="M23 2 L42 17 V56 a6 6 0 0 1-6 6 H10 a6 6 0 0 1-6-6 V17 Z" fill={fill} stroke={t.line} strokeWidth={2.5} strokeLinejoin="round" />
+          <Circle cx={23} cy={15} r={3.5} fill={t.bg} stroke={t.line} strokeWidth={2} />
+        </Svg>
+        <TText variant="title" color={labelColor} style={{ fontFamily: t.fonts.display, marginTop: 10 }}>{label}</TText>
       </View>
     </Animated.View>
   );
