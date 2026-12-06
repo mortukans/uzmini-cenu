@@ -339,7 +339,8 @@
       "provider_unavailable": "Šī pieteikšanās šeit nav pieejama.",
       "not_linked": "Pieteikšanās neizdevās.",
       "unknown": "Nevarēja piesaistīt kontu. Mēģini vēlreiz."
-    }
+    },
+    "signed_in": "✓ Pieslēdzies"
   },
   "profile": {
     "username": "Lietotājvārds",

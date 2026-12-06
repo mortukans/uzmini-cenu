@@ -332,7 +332,8 @@
       "provider_unavailable": "This sign-in is not available here.",
       "not_linked": "Sign-in failed.",
       "unknown": "Could not link the account. Try again."
-    }
+    },
+    "signed_in": "✓ Signed in"
   },
   "profile": {
     "username": "Username",
