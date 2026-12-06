@@ -189,7 +189,8 @@
     "info_grid": "🟩 līdz 10 % · 🟨 līdz 25 % · 🟥 tālāk. Krāsa atkarīga no kļūdas, ne no punktiem.",
     "info_reset": "Jauns izaicinājums katru dienu 00:00 pēc Rīgas laika. Viens mēģinājums.",
     "username_rank": "Izvēlies lietotājvārdu, lai redzētu savu vietu",
-    "continue": "Turpināt"
+    "continue": "Turpināt",
+    "info_colour": "Krāsa atkarīga no kļūdas, ne no punktiem."
   },
   "leaderboard": {
     "title": "Līderu tabula",
