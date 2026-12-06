@@ -457,7 +457,7 @@ async function awardProgress(cfg: SessionConfig, s: SessionState, deltaXp: numbe
     totalRounds: cfg.totalRounds ?? null, sessionTotal: totalScore(s), dailyRun, streak: s.streak,
     maxGreenRun: maxGreenRun(cells),
     hadBullseye: outcomes.some((o) => o.guess > 0 && o.err === 0),
-    hadMillionaire: outcomes.some((o) => o.price > 1_000_000 && o.err <= 0.10),
+    hadTopShelf: outcomes.some((o) => o.price > 500_000 && o.err <= 0.10),
     hadBargain: outcomes.some((o) => o.price > 0 && o.price < 500 && o.err <= 0.10),
     hintsThisSession: outcomes.reduce((a, o) => a + o.hints.length, 0),
     isDaily, finishHour: isDaily ? new Date().getHours() : null, friendsCount: 0,

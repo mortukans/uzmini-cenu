@@ -33,9 +33,16 @@ export const QUICK_STEPS: Record<Category | 'all', [number, number]> = {
   all: [100, 1000],
 };
 
+// D-1 (Mārtiņš): the game caps every guess at 999 999 € — 6 reels / 6 keypad
+// digits in every category. Listings priced above that are filtered out before
+// they ever reach a round (see private.pick_listings / build-daily), so the 7th
+// reel is gone and there is no per-category digit count any more.
 export const MAX_DIGITS: Record<Category | 'all', number> = {
-  flats: 7, houses: 7, land: 7, cars: 6, random: 5, all: 7,
+  flats: 6, houses: 6, land: 6, cars: 6, random: 6, all: 6,
 };
+
+/** The one hard price ceiling for the whole game (6 digits). */
+export const MAX_PRICE_EUR = 999_999;
 
 export function formatKm(km: number): string {
   return `${km.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} km`;

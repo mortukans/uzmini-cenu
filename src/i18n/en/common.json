@@ -352,13 +352,12 @@
     "no_username_card": "Pick a username to play with friends and appear on the leaderboard.",
     "level": "Level",
     "album": "Sticker album",
-    "theme": {
-      "system": "Match system"
-    },
+    "theme": "Appearance",
     "theme_light": "Light",
     "theme_dark": "Dark",
     "theme_system": "Auto",
-    "dark_mode": "Dark mode"
+    "dark_mode": "Dark mode",
+    "theme_auto": "Auto"
   },
   "rewards": {
     "level_up": "Level up!",
@@ -437,5 +436,103 @@
     "available": "Available!",
     "rule": "3–16 characters: lowercase letters, digits, _",
     "restore": "or restore an existing account"
+  },
+  "sticker": {
+    "bullseye": {
+      "name": "Laser eye",
+      "how": "Guess exactly (0 % off)"
+    },
+    "combo5": {
+      "name": "Combo",
+      "how": "5 greens in a row"
+    },
+    "week": {
+      "name": "Week",
+      "how": "7 days in a row"
+    },
+    "strongDay": {
+      "name": "Strong day",
+      "how": "4,000+ in a daily challenge"
+    },
+    "inferno": {
+      "name": "Wildfire",
+      "how": "Streak of 10"
+    },
+    "flatsPro": {
+      "name": "Flat expert",
+      "how": "10 flats within 10 %"
+    },
+    "duelist": {
+      "name": "Duelist",
+      "how": "Win 5 duels"
+    },
+    "month": {
+      "name": "Month",
+      "how": "30 days in a row"
+    },
+    "perfectDay": {
+      "name": "Perfect day",
+      "how": "5,000 of 5,000"
+    },
+    "carsPro": {
+      "name": "Car guy",
+      "how": "10 cars within 10 %"
+    },
+    "housesPro": {
+      "name": "Home feel",
+      "how": "10 houses within 10 %"
+    },
+    "first": {
+      "name": "First step",
+      "how": "Finish your first round"
+    },
+    "hundred": {
+      "name": "Centurion",
+      "how": "Play 100 rounds"
+    },
+    "thousandRounds": {
+      "name": "Market veteran",
+      "how": "Play 1,000 rounds"
+    },
+    "topShelf": {
+      "name": "Top shelf",
+      "how": "Over €500,000 within 10 %"
+    },
+    "bargain": {
+      "name": "Bargain bin",
+      "how": "Under €500 within 10 %"
+    },
+    "nightOwl": {
+      "name": "Night owl",
+      "how": "Daily challenge 00:00–01:00"
+    },
+    "earlyBird": {
+      "name": "Early bird",
+      "how": "Finish the daily before 07:00"
+    },
+    "noHints": {
+      "name": "No hints",
+      "how": "10 rounds, no hints, 6,000+"
+    },
+    "comeback": {
+      "name": "Comeback",
+      "how": "5× green right after red"
+    },
+    "social": {
+      "name": "Good company",
+      "how": "Add 3 friends"
+    },
+    "revenge": {
+      "name": "Payback",
+      "how": "Win a rematch"
+    },
+    "level10": {
+      "name": "Market wolf",
+      "how": "Reach level 10"
+    },
+    "oracle": {
+      "name": "Price oracle",
+      "how": "Reach level 20"
+    }
   }
 }

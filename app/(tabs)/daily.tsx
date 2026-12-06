@@ -24,7 +24,8 @@ import { StallIcon, FlameIcon } from '../../src/ui/tirgus/home/icons';
 import { StickerMark, bandForCell } from '../../src/ui/tirgus/StickerMark';
 
 const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
-const STREAK_CATS: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
+// Same order as Home's stall grid (Auto first), per F-13 polish.
+const STREAK_CATS: CategoryFilter[] = ['cars', 'flats', 'houses', 'all'];
 const WORLD: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
 
 function Daily() {

@@ -41,8 +41,8 @@ export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: 
   const t = useT();
   const { t: tr } = useTranslation();
   const lang = currentLang();
-  const count = reelCountFor(category);
-  const reelW = count >= 7 ? 31 : 38; // keep the 7-reel categories (flats/houses/all) inside the cabinet
+  const count = reelCountFor(category); // always 6 now (D-1: 999 999 € cap, no per-category count)
+  const reelW = 38;
   const digits = toDigits(value, count);
   const gapAfter = thousandsGapAfter(count);
   let leading = true;

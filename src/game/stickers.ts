@@ -9,7 +9,7 @@ import type { StickerStats } from './storage';
 export type StickerShape = 'disc' | 'square' | 'tag';
 export type StickerId =
   | 'bullseye' | 'combo5' | 'week' | 'strongDay' | 'inferno' | 'flatsPro' | 'duelist' | 'month'
-  | 'perfectDay' | 'carsPro' | 'housesPro' | 'first' | 'hundred' | 'thousandRounds' | 'millionaire'
+  | 'perfectDay' | 'carsPro' | 'housesPro' | 'first' | 'hundred' | 'thousandRounds' | 'topShelf'
   | 'bargain' | 'nightOwl' | 'earlyBird' | 'noHints' | 'comeback' | 'social' | 'revenge' | 'level10' | 'oracle';
 
 export interface StickerDef {
@@ -35,10 +35,10 @@ export const STICKERS: StickerDef[] = [
   { id: 'perfectDay', name: 'Ideālā diena', shape: 'disc', fill: C.green, mark: '5k' },
   { id: 'carsPro', name: 'Auto čalis', shape: 'square', fill: C.sky, mark: '🚗' },
   { id: 'housesPro', name: 'Mājas sajūta', shape: 'square', fill: C.mint, mark: '🏠' },
-  { id: 'first', name: 'Pirmais solis', shape: 'disc', fill: C.yellow, mark: '1' },
+  { id: 'first', name: 'Pirmais solis', shape: 'disc', fill: C.sky, mark: '1' },
   { id: 'hundred', name: 'Simtnieks', shape: 'disc', fill: C.blue, mark: '100' },
   { id: 'thousandRounds', name: 'Tirgus veterāns', shape: 'tag', fill: C.violet, mark: '1k' },
-  { id: 'millionaire', name: 'Miljonārs', shape: 'disc', fill: C.yellow, mark: '€M' },
+  { id: 'topShelf', name: 'Augšplaukts', shape: 'disc', fill: C.orange, mark: '500k' },
   { id: 'bargain', name: 'Lētais gals', shape: 'tag', fill: C.mint, mark: '€' },
   { id: 'nightOwl', name: 'Nakts pūce', shape: 'disc', fill: '#231F47', mark: '🌙' },
   { id: 'earlyBird', name: 'Agrais putns', shape: 'disc', fill: C.sky, mark: '☀' },
@@ -68,7 +68,7 @@ export const STICKER_EARN: Record<StickerId, string> = {
   first: 'Pabeidz pirmo kārtu',
   hundred: 'Izspēlē 100 kārtas',
   thousandRounds: 'Izspēlē 1000 kārtas',
-  millionaire: 'Uzmini >1 M€ ±10 %',
+  topShelf: 'Virs 500 000 € ±10 %',
   bargain: 'Uzmini <500 € ±10 %',
   nightOwl: 'Spēlē dienu 00–01',
   earlyBird: 'Pabeidz dienu līdz 07',
@@ -90,7 +90,7 @@ export interface StickerEvalCtx {
   streak: number; // final streak (streak mode)
   maxGreenRun: number; // longest run of green rounds this session
   hadBullseye: boolean;
-  hadMillionaire: boolean;
+  hadTopShelf: boolean; // a listing over 500 000 € guessed within 10 % (D-1 replaced "millionaire")
   hadBargain: boolean;
   hintsThisSession: number;
   isDaily: boolean;
@@ -112,7 +112,7 @@ export function earnedStickers(c: StickerEvalCtx): StickerId[] {
   add('flatsPro', c.stats.flatsIn10 >= 10);
   add('carsPro', c.stats.carsIn10 >= 10);
   add('housesPro', c.stats.housesIn10 >= 10);
-  add('millionaire', c.hadMillionaire);
+  add('topShelf', c.hadTopShelf);
   add('bargain', c.hadBargain);
   add('comeback', c.stats.comebacks >= 5);
   add('duelist', c.stats.duelWins >= 5);

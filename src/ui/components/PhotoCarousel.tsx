@@ -177,9 +177,10 @@ const styles = StyleSheet.create({
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, gap: spacing.sm },
   placeholderText: { ...type.small, color: colors.textMuted },
   glyph: { fontSize: 64 },
+  // N-3: page dots — 9pt white dots with a 70% ink outline; the active one is solid white.
   dots: { position: 'absolute', bottom: spacing.md, left: spacing.md, flexDirection: 'row', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.4)' },
-  dotActive: { backgroundColor: colors.text },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.45)', borderWidth: 1.5, borderColor: 'rgba(23,19,46,0.7)' },
+  dotActive: { backgroundColor: '#FFFFFF' },
   sourceTag: { position: 'absolute', bottom: spacing.sm, right: spacing.md, backgroundColor: colors.overlay, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
   sourceText: { ...type.small, color: colors.text, fontSize: 11 },
   lockBadge: { position: 'absolute', top: spacing.sm, right: spacing.md, backgroundColor: colors.overlay, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },

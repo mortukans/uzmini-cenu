@@ -13,20 +13,20 @@ describe('keypadReduce', () => {
     expect(v).toBe(78);
   });
 
-  it('respects max digits per category', () => {
-    let v = 99999; // 5 digits, random max is 5
-    v = keypadReduce(v, { type: 'digit', digit: 1 }, 'random');
-    expect(v).toBe(99999);
-    v = keypadReduce(999999, { type: 'digit', digit: 1 }, 'cars'); // 6 digits max
+  it('caps every category at 6 digits (D-1: 999 999 € max)', () => {
+    // flats used to allow 7 digits; now every category stops at 6
+    let v = keypadReduce(999999, { type: 'digit', digit: 1 }, 'flats');
     expect(v).toBe(999999);
-    v = keypadReduce(999999, { type: 'digit', digit: 1 }, 'flats'); // 7 digits max
-    expect(v).toBe(9999991);
+    v = keypadReduce(999999, { type: 'digit', digit: 1 }, 'cars');
+    expect(v).toBe(999999);
+    v = keypadReduce(999999, { type: 'digit', digit: 1 }, 'random');
+    expect(v).toBe(999999);
   });
 
   it('000 appends three zeros only when it fits and value is non-empty', () => {
     expect(keypadReduce(0, { type: 'triple_zero' }, 'flats')).toBe(0);
     expect(keypadReduce(78, { type: 'triple_zero' }, 'flats')).toBe(78000);
-    expect(canTripleZero(78500, 'flats')).toBe(false); // 5 + 3 > 7
+    expect(canTripleZero(78500, 'flats')).toBe(false); // 5 + 3 > 6
     expect(keypadReduce(78500, { type: 'triple_zero' }, 'flats')).toBe(78500);
   });
 
