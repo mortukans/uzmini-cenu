@@ -11,6 +11,7 @@ import { TirgusThemeProvider, useT, band } from '../../src/ui/tirgus';
 import { TText } from '../../src/ui/tirgus/TText';
 import { StickerCard } from '../../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../../src/ui/tirgus/StickerButton';
+import { StickerMark } from '../../src/ui/tirgus/StickerMark';
 import { score, MAX_ROUND_SCORE } from '../../src/game/scoring';
 
 const ERRORS = [0, 5, 10, 15, 25, 50, 100];
@@ -30,7 +31,7 @@ function Info() {
         <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14}>
           {rows.map((r) => (
             <View key={r.pct} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 5 }}>
-              <TText variant="label" color={t.mute} style={{ width: 54, fontFamily: t.fonts.mono500 }}>{tr('daily.info_err', { pct: r.pct })}</TText>
+              <TText variant="label" color={t.mute} numberOfLines={1} style={{ width: 104, fontFamily: t.fonts.mono500 }}>{tr('info.row', { p: r.pct })}</TText>
               <View style={{ flex: 1, height: 16, backgroundColor: t.soft, borderWidth: 2, borderColor: t.line, borderRadius: 8, overflow: 'hidden' }}>
                 <View style={{ width: `${Math.max(2, (r.pts / MAX_ROUND_SCORE) * 100)}%`, height: '100%', backgroundColor: t.score[r.b].fill }} />
               </View>
@@ -39,21 +40,20 @@ function Info() {
           ))}
         </StickerCard>
 
-        {/* legend */}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {([['good', '≤10%'], ['ok', '≤25%'], ['bad', '>25%']] as const).map(([b, lbl]) => (
-            <StickerCard key={b} fill={t.score[b].fill} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ flex: 1, paddingVertical: 8, alignItems: 'center' }}>
-              <TText variant="bodyBold" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.mono700 }}>{lbl}</TText>
-            </StickerCard>
+        {/* legend: sticker icon + text, three rows */}
+        <View style={{ gap: 8 }}>
+          {([['good', '≤ 10 %'], ['ok', '≤ 25 %'], ['bad', '> 25 %']] as const).map(([b, lbl]) => (
+            <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <StickerMark band={b} size={24} />
+              <TText variant="bodyBold" color={t.ink}>{lbl}</TText>
+            </View>
           ))}
         </View>
-        <TText variant="label" color={t.mute}>{tr('daily.info_colour', { defaultValue: 'Krāsa atkarīga no kļūdas, ne no punktiem.' })}</TText>
-
-        <TText variant="body" color={t.ink}>{tr('daily.info_grid')}</TText>
+        <TText variant="label" color={t.mute}>{tr('info.color_rule')}</TText>
         <TText variant="body" color={t.ink}>{tr('daily.info_reset')}</TText>
 
-        <StickerButton fill={t.line} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => router.back()} style={{ height: 56, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-          <TText variant="title" color={t.accent.yellow} style={{ fontFamily: t.fonts.display }}>{tr('common.close')}</TText>
+        <StickerButton fill={t.soft} outline={t.line} radius="button" shadow="md" onPress={() => router.back()} style={{ height: 56, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
+          <TText variant="title" color={t.ink}>{tr('common.close')}</TText>
         </StickerButton>
       </ScrollView>
     </SafeAreaView>

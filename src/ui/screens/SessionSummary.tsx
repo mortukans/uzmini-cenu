@@ -16,14 +16,14 @@ import { useTranslation } from 'react-i18next';
 import { maxScore, totalScore } from '../../game/machine';
 import { reviewItemForOutcome } from '../../game/review';
 import { sessionActions, useSession } from '../../game/session';
-import { setOnboarded } from '../../game/storage';
+import { getXp, setOnboarded } from '../../game/storage';
 import { rigaDay } from '../../game/time';
 import { currentLang } from '../../i18n';
 import { screenView, track } from '../../analytics';
 import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
 import { TirgusThemeProvider } from '../tirgus';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
-import { xpForRound } from '../../game/gameConfig';
+import { xpForRound, levelFromXp, titleForLevel } from '../../game/gameConfig';
 import { colors, spacing, type } from '../theme';
 
 /** `Outcome` → the generic review row/sheet item (pure builder in src/game/review, shared with the daily result). */
@@ -38,10 +38,19 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
   const total = totalScore(s);
   const max = maxScore(s);
   const avg = s.outcomes.length ? Math.round(total / s.outcomes.length) : 0;
-  const bias = s.outcomes.length
-    ? Math.round((s.outcomes.reduce((a, o) => a + (o.guess - o.price) / o.price, 0) / s.outcomes.length) * 100)
+  // Geometric mean of guess/real − 1 (F-16): the arithmetic mean of signed % errors
+  // cancels out (−40 %, +64 % → "1 %"), telling a player who missed every time they were spot on.
+  const guessed = s.outcomes.filter((o) => o.guess > 0 && o.price > 0);
+  const bias = guessed.length
+    ? Math.round((Math.exp(guessed.reduce((a, o) => a + Math.log(o.guess / o.price), 0) / guessed.length) - 1) * 100)
     : 0;
   const last = s.outcomes[s.outcomes.length - 1];
+
+  // Lifetime level AFTER this session (XP is added before SUMMARY), so the disc matches Home/Profile.
+  const [xp, setXp] = useState<number | null>(null);
+  useEffect(() => { void getXp().then(setXp); }, []);
+  const TITLE_IDX: Record<string, number> = { spectator: 1, haggler: 2, marketWolf: 3, oracle: 4 };
+  const lifetime = xp != null ? (() => { const l = levelFromXp(xp); return { level: l.level, into: l.intoLevel, span: l.levelSpan, title: t(`level.title.${TITLE_IDX[titleForLevel(l.level)]}`) }; })() : undefined;
 
   const items = useMemo(() => s.outcomes.map((o) => reviewItemFor(o, t)), [s.outcomes, t]);
   const ids = useMemo(() => items.map((i) => i.id), [items]);
@@ -100,6 +109,7 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
         streak={s.streak}
         streakBest={s.streakBest}
         earnedXp={s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0)}
+        lifetime={lifetime}
         items={items}
         availability={availability}
         onReview={review}

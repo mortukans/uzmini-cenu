@@ -32,6 +32,8 @@ interface Props {
   streakBest?: number;
   /** Lifetime-accurate session XP (includes combo); falls back to a per-item estimate. */
   earnedXp?: number;
+  /** The player's lifetime level AFTER this session (so the disc matches Home/Profile). */
+  lifetime?: { level: number; into: number; span: number; title: string };
   items: ReviewItem[];
   availability: Record<number, ListingAvailability | undefined>;
   onReview: (item: ReviewItem) => void;
@@ -39,13 +41,15 @@ interface Props {
   onHome: () => void;
 }
 
-export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBest = 0, earnedXp: earnedXpProp, items, availability, onReview, onPlayAgain, onHome }: Props) {
+export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBest = 0, earnedXp: earnedXpProp, lifetime, items, availability, onReview, onPlayAgain, onHome }: Props) {
   const t = useT();
   const { t: tr } = useTranslation();
   const lang = currentLang();
   const earnedXp = earnedXpProp ?? items.reduce((a, i) => a + xpForRound(i.score), 0);
-  const lv = levelFromXp(earnedXp);
-  const title = TITLE_LV[titleForLevel(lv.level)] ?? '';
+  const sessionLv = levelFromXp(earnedXp);
+  // Prefer the lifetime level (matches Home/Profile); fall back to the session estimate.
+  const lv = lifetime ?? { level: sessionLv.level, into: sessionLv.intoLevel, span: sessionLv.levelSpan, title: TITLE_LV[titleForLevel(sessionLv.level)] ?? '' };
+  const title = lv.title;
   const biasAbs = Math.abs(bias);
   // bias bar: centre = precise; fill grows toward the biased side
   const biasPos = Math.max(0, Math.min(1, 0.5 + (bias / 100) * 0.5));
@@ -75,17 +79,17 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
         {mode === 'solo' && items.length > 0 ? (
           <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-              <TText variant="bodyBold" color={t.ink}>{bias > 0 ? tr('summary.bias_over', { pct: biasAbs }) : bias < 0 ? tr('summary.bias_under', { pct: biasAbs }) : tr('summary.bias_none')}</TText>
-              <TText variant="bodyBold" color={t.score.ok.textLight} style={{ fontFamily: t.fonts.mono700 }}>{bias > 0 ? '+' : bias < 0 ? '−' : ''}{biasAbs} %</TText>
+              <TText variant="bodyBold" color={t.ink}>{biasAbs < 3 ? tr('summary.bias.spot') : bias > 0 ? tr('summary.bias.over', { p: biasAbs }) : tr('summary.bias.under', { p: biasAbs })}</TText>
+              <TText variant="bodyBold" color={t.score.ok.textLight} style={{ fontFamily: t.fonts.mono700 }}>{biasAbs < 3 ? '' : bias > 0 ? '+' : '−'}{biasAbs} %</TText>
             </View>
             <View style={{ height: 12, backgroundColor: t.soft, borderWidth: 2, borderColor: t.line, borderRadius: 7, justifyContent: 'center' }}>
               <View style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 2.5, backgroundColor: t.line }} />
               <View style={{ position: 'absolute', left: `${Math.min(biasPos, 0.5) * 100}%`, width: `${Math.abs(biasPos - 0.5) * 100}%`, top: 1, bottom: 1, backgroundColor: t.accent.heat, borderRadius: 4 }} />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-              <TText variant="label" color={t.mute}>{tr('summary.too_low', { defaultValue: 'par zemu' })}</TText>
-              <TText variant="label" color={t.mute}>{tr('summary.precise', { defaultValue: 'precīzi' })}</TText>
-              <TText variant="label" color={t.mute}>{tr('summary.too_high', { defaultValue: 'par augstu' })}</TText>
+              <TText variant="label" color={t.mute}>{tr('summary.bias.low')}</TText>
+              <TText variant="label" color={t.mute}>{tr('summary.bias.exact')}</TText>
+              <TText variant="label" color={t.mute}>{tr('summary.bias.high')}</TText>
             </View>
           </StickerCard>
         ) : null}
@@ -101,7 +105,7 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
               <TText variant="bodyBold" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>+{earnedXp} XP</TText>
             </View>
             <View style={{ height: 10, backgroundColor: t.soft, borderWidth: 2, borderColor: t.line, borderRadius: 6, marginTop: 4 }}>
-              <View style={{ width: `${Math.round((lv.intoLevel / lv.levelSpan) * 100)}%`, height: '100%', backgroundColor: t.accent.blue, borderRadius: 4 }} />
+              <View style={{ width: `${Math.round((lv.into / lv.span) * 100)}%`, height: '100%', backgroundColor: t.accent.blue, borderRadius: 4 }} />
             </View>
           </View>
         </View>
@@ -132,7 +136,7 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
         })}
       </ScrollView>
 
-      <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 12, backgroundColor: t.accent.yellow }}>
         <StickerButton fill={t.paper} radius="button" shadow="md" onPress={onHome} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="title" color={t.ink}>{tr('common.home')}</TText>
         </StickerButton>

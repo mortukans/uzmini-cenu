@@ -25,8 +25,11 @@ import { TirgusThemeProvider, useT } from '../src/ui/tirgus';
 import { TText } from '../src/ui/tirgus/TText';
 import { StickerCard } from '../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../src/ui/tirgus/StickerButton';
+import { Lottie } from '../src/ui/tirgus/Lottie';
+import { LogoMark } from '../src/ui/tirgus/art';
 
 const SLIDES = 4;
+const LOGO_DROP = require('../assets/lottie/logo-drop-swing.json');
 
 function Onboard() {
   const t = useT();
@@ -87,14 +90,14 @@ function Onboard() {
       >
         {/* 1 · welcome */}
         <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18, paddingHorizontal: 28 }}>
-          <StickerCard fill={t.line} shadow="hero" radius="card" outline={t.line} tilt={-3} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 14 }}>
-            <TText variant="display" color={t.accent.yellow} style={{ fontSize: 34 }}>Uzmini Cenu</TText>
-          </StickerCard>
+          {/* the logo tag (Lottie drops it in on device; still SVG on web / Reduce Motion) */}
+          <Lottie source={LOGO_DROP} autoPlay loop={false} style={{ width: 96, height: 120 }} fallback={<LogoMark size={110} />} />
+          <TText variant="display" color={t.ink} style={{ fontSize: 34 }}>Uzmini Cenu</TText>
           <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.tagline')}</TText>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             {SUPPORTED.map((l) => (
-              <StickerButton key={l} fill={lang === l ? t.accent.blue : t.paper} outline={t.line} radius="pill" shadow="sm" press="step" onPress={() => { void pickLang(l); }} pad={0} style={{ paddingHorizontal: 18, paddingVertical: 10, minWidth: 64, alignItems: 'center' }}>
-                <TText variant="bodyBold" color={lang === l ? t.accent.onBlue : t.ink}>{l.toUpperCase()}</TText>
+              <StickerButton key={l} fill={lang === l ? t.line : t.paper} outline={t.line} radius="pill" shadow="sm" press="step" tilt={lang === l ? -3 : 0} onPress={() => { void pickLang(l); }} pad={0} style={{ paddingHorizontal: 18, paddingVertical: 10, minWidth: 64, alignItems: 'center' }}>
+                <TText variant="bodyBold" color={lang === l ? t.accent.yellow : t.ink}>{l.toUpperCase()}</TText>
               </StickerButton>
             ))}
           </View>
@@ -157,8 +160,8 @@ function Onboard() {
             <TText variant="label" color={t.ink} style={{ textAlign: 'center', marginTop: 10, opacity: 0.75 }}>{tr('onboarding.no_account')}</TText>
           </>
         ) : (
-          <StickerButton fill={onDark ? t.paper : t.line} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => goTo(page + 1)} style={{ height: 60, alignItems: 'center', justifyContent: 'center' }}>
-            <TText variant="title" color={onDark ? t.ink : t.accent.yellow} style={{ fontFamily: t.fonts.display }}>{tr('onboarding.next')}</TText>
+          <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => goTo(page + 1)} style={{ height: 60, alignItems: 'center', justifyContent: 'center' }}>
+            <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('onboarding.next')}</TText>
           </StickerButton>
         )}
       </View>
@@ -180,13 +183,13 @@ function HowToPlay({ photo, guess, points }: { photo: string; guess: string; poi
       </StickerCard>
       <TText variant="h2" color={t.ink}>→</TText>
       <StickerCard fill={t.paper} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
-        <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>48 500 €</TText>
-        <TText variant="label" color={t.mute}>{guess}</TText>
+        <TText variant="h3" color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.mono700 }}>3 200 €</TText>
+        <TText variant="label" color={t.mute} numberOfLines={1}>{guess}</TText>
       </StickerCard>
       <TText variant="h2" color={t.ink}>→</TText>
       <StickerCard fill={t.accent.yellow} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
-        <TText variant="h2" color={t.ink} style={{ fontFamily: t.fonts.display }}>+870</TText>
-        <TText variant="label" color={t.ink}>{points}</TText>
+        <TText variant="h2" color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.display }}>+675</TText>
+        <TText variant="label" color={t.ink} numberOfLines={1}>{points}</TText>
       </StickerCard>
     </View>
   );

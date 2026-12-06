@@ -8,14 +8,15 @@ export function StickerBadge({ id, size = 72, locked = false }: { id: StickerId;
   const t = useT();
   const def = stickerById(id);
   const radius = def.shape === 'disc' ? size / 2 : def.shape === 'square' ? size * 0.26 : size * 0.18;
-  const fill = locked ? t.soft : def.fill;
+  const fill = locked ? 'transparent' : def.fill;
   const markColor = locked ? t.mute : t.accent.inkOnAccent;
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.5 : 1 }}>
       <View
         style={{
           width: size, height: def.shape === 'tag' ? size * 0.78 : size,
           borderRadius: radius, backgroundColor: fill, borderWidth: 2.5, borderColor: t.line,
+          borderStyle: locked ? 'dashed' : 'solid',
           alignItems: 'center', justifyContent: 'center',
           transform: def.shape === 'tag' ? [{ rotate: '-4deg' }] : [],
         }}
