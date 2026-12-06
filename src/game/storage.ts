@@ -32,6 +32,8 @@ const USER_KEYS = {
   dailyLocalResult: 'uc.daily.local', // anonymous result, keyed by day
   dailyStreak: 'uc.daily.streak', // { lastDay, days }
   xp: 'uc.xp', // lifetime XP (number) — drives the level ring
+  stickers: 'uc.stickers', // { [id]: earnedAt(ISO) }
+  stickerStats: 'uc.sticker.stats', // cumulative counters for album conditions
   interstitialLastShown: 'uc.ads.last',
 } as const;
 
@@ -111,6 +113,35 @@ export async function addXp(n: number): Promise<number> {
   const next = Math.max(0, (await getXp()) + Math.max(0, Math.round(n)));
   await setUser(USER_KEYS.xp, next);
   return next;
+}
+
+// ─── stickers / album (per user) ─────────────────────────────────────────────
+export type StickerBook = Record<string, string>; // id → earnedAt ISO
+export const getStickers = () => getUser<StickerBook>(USER_KEYS.stickers, {});
+export async function addStickers(ids: string[]): Promise<StickerBook> {
+  if (ids.length === 0) return getStickers();
+  const book = await getStickers();
+  const now = new Date().toISOString();
+  for (const id of ids) if (!book[id]) book[id] = now;
+  await setUser(USER_KEYS.stickers, book);
+  return book;
+}
+
+export interface StickerStats {
+  roundsPlayed: number;
+  flatsIn10: number;
+  carsIn10: number;
+  housesIn10: number;
+  comebacks: number;
+  duelWins: number;
+}
+const ZERO_STATS: StickerStats = { roundsPlayed: 0, flatsIn10: 0, carsIn10: 0, housesIn10: 0, comebacks: 0, duelWins: 0 };
+export const getStickerStats = () => getUser<StickerStats>(USER_KEYS.stickerStats, ZERO_STATS);
+export async function updateStickerStats(delta: Partial<StickerStats>): Promise<StickerStats> {
+  const cur = { ...ZERO_STATS, ...(await getStickerStats()) };
+  for (const k of Object.keys(delta) as (keyof StickerStats)[]) cur[k] += delta[k] ?? 0;
+  await setUser(USER_KEYS.stickerStats, cur);
+  return cur;
 }
 
 // ─── daily (per user) ────────────────────────────────────────────────────────

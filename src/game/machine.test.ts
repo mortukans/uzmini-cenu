@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Round } from '../api/types';
 import {
-  encodeSessionId, initialState, isLastRound, parseSessionId, reduce, totalScore, type SessionConfig, type SessionState,
+  encodeSessionId, initialState, isLastRound, parseSessionId, pendingCombo, reduce, totalScore, trailingGreens, type SessionConfig, type SessionState,
 } from './machine';
 
 const round = (id: number): Round => ({
@@ -47,6 +47,23 @@ describe('session reducer', () => {
     expect(totalScore(s)).toBe(1516);
     s = reduce(s, { type: 'NEXT' });
     expect(s.phase).toBe('SUMMARY');
+  });
+
+  it('tracks the green run and the combo multiplier it earns', () => {
+    const cfg: SessionConfig = { ...solo, totalRounds: 3 };
+    let s = reduce(initialState, { type: 'START', config: cfg, rounds: [round(1), round(2), round(3)] });
+    expect(pendingCombo(s)).toBe(1); // no greens yet
+    s = playRound(s, 100000, 100000, 1000); // green #1 → combo applied was 1
+    expect(s.outcomes[0]!.combo).toBe(1);
+    expect(trailingGreens(s.outcomes)).toBe(1);
+    expect(pendingCombo(s)).toBe(2); // the next green would pay ×2
+    s = reduce(s, { type: 'NEXT' });
+    s = playRound(s, 100000, 100000, 1000); // green #2 → combo ×2
+    expect(s.outcomes[1]!.combo).toBe(2);
+    s = reduce(s, { type: 'NEXT' });
+    s = playRound(s, 50000, 100000, 0); // red → combo 1, run resets
+    expect(s.outcomes[2]!.combo).toBe(1);
+    expect(trailingGreens(s.outcomes)).toBe(0);
   });
 
   it('ignores submit with guess < 1 and outside GUESSING', () => {

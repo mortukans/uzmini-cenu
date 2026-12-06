@@ -9,7 +9,9 @@ import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
 import { isAutoUsername, useAuth } from '../../src/auth/store';
 import { env, isConfigured } from '../../src/env';
-import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStreakBests, setOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, getStreakBests, getXp, setOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { levelFromXp, titleForLevel } from '../../src/game/gameConfig';
+import { STICKERS } from '../../src/game/stickers';
 import { SUPPORTED, currentLang, setLang } from '../../src/i18n';
 import { analyticsReset, screenView, track } from '../../src/analytics';
 import { haptic, setHapticsEnabled } from '../../src/ui/haptics';
@@ -32,6 +34,8 @@ export default function ProfileScreen() {
   const [bests, setBests] = useState<StreakBests>({});
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [stickerCount, setStickerCount] = useState(0);
 
   useEffect(() => { setUsername(hasUsername ? profile?.username ?? '' : ''); }, [profile?.username, hasUsername]);
 
@@ -42,7 +46,12 @@ export default function ProfileScreen() {
     void getStreakBests().then(setBests);
     void getDailyStreak().then((s) => setDailyStreak(s?.days ?? 0));
     void getHintTokens().then(setTokens);
+    void getXp().then(setXp);
+    void getStickers().then((b) => setStickerCount(Object.keys(b).length));
   }, []));
+
+  const lv = levelFromXp(xp);
+  const TITLE_LV: Record<string, string> = { spectator: 'Skatītājs', haggler: 'Kaulētājs', marketWolf: 'Tirgus vilks', oracle: 'Cenu orākuls' };
 
   const changeLang = async (l: Lang) => {
     void haptic.step();
@@ -194,6 +203,8 @@ export default function ProfileScreen() {
       {/* Stats */}
       <Text style={styles.section}>{t('profile.stats')}</Text>
       <View style={styles.card}>
+        <Row label={t('profile.level', { defaultValue: 'Līmenis' })} value={`${lv.level} · ${TITLE_LV[titleForLevel(lv.level)] ?? ''}`} />
+        <Row label={t('profile.album', { defaultValue: 'Uzlīmju albums' })} value={`${stickerCount}/${STICKERS.length}`} onPress={() => router.push('/album')} />
         <Row label={t('profile.daily_streak')} value={String(dailyStreak)} />
         <Row label={t('profile.hint_tokens')} value={String(tokens)} />
         {(['flats', 'houses', 'cars', 'all'] as const).map((c) => (

@@ -23,6 +23,7 @@ import { screenView, track } from '../../analytics';
 import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
 import { TirgusThemeProvider } from '../tirgus';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
+import { xpForRound } from '../../game/gameConfig';
 import { colors, spacing, type } from '../theme';
 
 /** `Outcome` → the generic review row/sheet item (pure builder in src/game/review, shared with the daily result). */
@@ -98,6 +99,7 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
         bias={bias}
         streak={s.streak}
         streakBest={s.streakBest}
+        earnedXp={s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0)}
         items={items}
         availability={availability}
         onReview={review}

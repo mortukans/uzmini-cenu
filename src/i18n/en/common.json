@@ -256,6 +256,12 @@
     "delete_title2": "Are you sure?",
     "delete_body2": "Last warning: the account and its data will be deleted permanently.",
     "delete_confirm2": "Yes, delete everything",
-    "no_username_card": "Pick a username to play with friends and appear on the leaderboard."
+    "no_username_card": "Pick a username to play with friends and appear on the leaderboard.",
+    "level": "Level",
+    "album": "Sticker album"
+  },
+  "rewards": {
+    "level_up": "Level up!",
+    "new_sticker": "New sticker"
   }
 }

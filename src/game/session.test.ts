@@ -33,7 +33,9 @@ vi.mock('./storage', () => ({
   bumpDailyStreak: vi.fn(async () => 1), getDailyProgress: vi.fn(async () => null), getHintTokens: vi.fn(async () => 0),
   getStreakBests: vi.fn(async () => ({})), recordStreakBest: vi.fn(async () => 0), setDailyLocalResult: vi.fn(async () => {}),
   setDailyProgress: vi.fn(async () => {}), setHintTokens: vi.fn(async () => {}), setStreakCurrent: vi.fn(async () => {}),
-  addXp: vi.fn(async () => 0),
+  addXp: vi.fn(async () => 0), getXp: vi.fn(async () => 0),
+  getStickers: vi.fn(async () => ({})), addStickers: vi.fn(async () => ({})),
+  updateStickerStats: vi.fn(async () => ({ roundsPlayed: 0, flatsIn10: 0, carsIn10: 0, housesIn10: 0, comebacks: 0, duelWins: 0 })),
 }));
 
 import { RpcError } from '../api/rpc';

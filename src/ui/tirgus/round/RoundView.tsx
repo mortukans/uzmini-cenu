@@ -17,7 +17,7 @@ import { TText } from '../TText';
 import { useT } from '../ThemeProvider';
 import { band } from '../theme';
 import { useSession } from '../../../game/session';
-import { totalScore } from '../../../game/machine';
+import { totalScore, pendingCombo } from '../../../game/machine';
 import { CenuAutomats } from './CenuAutomats';
 import { KeypadSheet } from './KeypadSheet';
 import type { CategoryFilter } from '../../../api/types';
@@ -59,9 +59,16 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
           <TText variant="h3" color={t.ink}>✕</TText>
         </StickerButton>
         <RoundPips current={s.roundNo} total={total} outcomes={s.outcomes} daily={isDaily} />
-        <StickerCard fill={t.paper} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6, minWidth: 56, alignItems: 'center' }}>
-          <TText variant="mono" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{totalScore(s)}{' p.'}</TText>
-        </StickerCard>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {pendingCombo(s) > 1 ? (
+            <StickerCard fill={t.accent.heat} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+              <TText variant="mono" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>×{pendingCombo(s)}</TText>
+            </StickerCard>
+          ) : null}
+          <StickerCard fill={t.paper} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6, minWidth: 56, alignItems: 'center' }}>
+            <TText variant="mono" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{totalScore(s)}{' p.'}</TText>
+          </StickerCard>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20, gap: 14 }} bounces={false} showsVerticalScrollIndicator={false}>

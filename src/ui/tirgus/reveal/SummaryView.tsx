@@ -30,6 +30,8 @@ interface Props {
   bias: number; // signed %, + = overprice
   streak?: number;
   streakBest?: number;
+  /** Lifetime-accurate session XP (includes combo); falls back to a per-item estimate. */
+  earnedXp?: number;
   items: ReviewItem[];
   availability: Record<number, ListingAvailability | undefined>;
   onReview: (item: ReviewItem) => void;
@@ -37,11 +39,11 @@ interface Props {
   onHome: () => void;
 }
 
-export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBest = 0, items, availability, onReview, onPlayAgain, onHome }: Props) {
+export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBest = 0, earnedXp: earnedXpProp, items, availability, onReview, onPlayAgain, onHome }: Props) {
   const t = useT();
   const { t: tr } = useTranslation();
   const lang = currentLang();
-  const earnedXp = items.reduce((a, i) => a + xpForRound(i.score), 0);
+  const earnedXp = earnedXpProp ?? items.reduce((a, i) => a + xpForRound(i.score), 0);
   const lv = levelFromXp(earnedXp);
   const title = TITLE_LV[titleForLevel(lv.level)] ?? '';
   const biasAbs = Math.abs(bias);
