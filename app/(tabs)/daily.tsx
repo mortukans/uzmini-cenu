@@ -59,7 +59,7 @@ function Daily() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }} showsVerticalScrollIndicator={false}>
         <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('home.daily').toUpperCase()}</TText>
 
         {daily.isLoading && isConfigured ? (
@@ -119,8 +119,8 @@ function Daily() {
             <StickerButton key={c} fill={t.category[WORLD[c] ?? 'all']} outline={t.line} radius="card" shadow="md" tilt={[-1.5, 1.5, 1.5, -1.5][i]} onPress={() => startStreak(c)} pad={14} style={{ width: '47%', height: 92, justifyContent: 'space-between' }}>
               <View style={{ position: 'absolute', top: 8, right: 8, opacity: 0.95 }}><StallIcon category={c} size={40} /></View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>{tr(`category.${c}`)}</TText>
-                <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('streak.best', { n: bests[c] ?? 0 })}</TText>
+                <TText variant="h3" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>{tr(`category.${c}`)}</TText>
+                <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('streak.best', { n: bests[c] ?? 0 })}</TText>
               </View>
             </StickerButton>
           ))}

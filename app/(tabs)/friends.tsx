@@ -148,7 +148,7 @@ function Friends() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 18 }}
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 18 }}
         refreshControl={<RefreshControl tintColor={t.ink} refreshing={friendsQ.isRefetching} onRefresh={invalidate} />} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <TText variant="display" color={t.ink} style={{ fontSize: 30 }}>{tr('friends.title')}</TText>
 

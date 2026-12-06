@@ -101,7 +101,7 @@ export function HomeView(p: Props) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {/* HUD */}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 10 }}>
           <Pressable onPress={p.onProfile} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('tabs.profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
@@ -165,8 +165,8 @@ export function HomeView(p: Props) {
                 <StallIcon category={st.key} size={46} />
               </View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>{st.label}</TText>
-                <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('home.record', { n: st.record, defaultValue: `rekords ${st.record}` })}</TText>
+                <TText variant="h3" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>{st.label}</TText>
+                <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('home.stall.record', { n: st.record, defaultValue: `rekords ${st.record}` })}</TText>
               </View>
             </StickerButton>
           ))}

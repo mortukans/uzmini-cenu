@@ -12,6 +12,7 @@ import { StickerCard } from '../StickerCard';
 import { StickerButton } from '../StickerButton';
 import { TText } from '../TText';
 import { Lottie } from '../Lottie';
+import { BirkaMascot } from '../art';
 import { useT } from '../ThemeProvider';
 import { band } from '../theme';
 import { useReduceMotion } from '../motion';
@@ -93,11 +94,14 @@ export function RevealView({ onNext, onOpenListing }: Props) {
         {/* price-tag card */}
         <View style={{ marginTop: 6 }}>
           <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={18}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: t.accent.yellow, borderWidth: 2, borderColor: t.line }} />
-              <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('round.asking').toUpperCase()}</TText>
+            {/* the price must never run under the stamp (top-right): keep 84pt clear on the right */}
+            <View style={{ paddingRight: 84 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: t.accent.yellow, borderWidth: 2, borderColor: t.line }} />
+                <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('reveal.asking').toUpperCase()}</TText>
+              </View>
+              <TText variant="display" color={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 44, marginTop: 4 }}>{formatEur(o.price, lang)}</TText>
             </View>
-            <TText variant="display" color={t.ink} style={{ fontSize: 44, marginTop: 4 }}>{formatEur(o.price, lang)}</TText>
             <View style={{ alignSelf: 'flex-start', marginTop: 8, borderWidth: 2.5, borderColor: sc.fill, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, transform: [{ rotate: '-3deg' }] }}>
               <TText variant="title" color={scoreText} style={{ fontFamily: t.fonts.display }}>{verdict}</TText>
             </View>
@@ -119,7 +123,7 @@ export function RevealView({ onNext, onOpenListing }: Props) {
             <View style={{ position: 'absolute', top: -14, right: -8, transform: [{ rotate: '6deg' }] }}>
               <StickerCard fill={sc.fill} shadow="md" radius="pill" outline={t.line} pad={0} style={{ width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' }}>
                 <TText variant="display" color={t.accent.inkOnAccent} style={{ fontSize: 34 }}>{score}</TText>
-                <TText variant="label" color={t.accent.inkOnAccent}>{tr('reveal.points_label', { defaultValue: 'punkti' })}</TText>
+                <TText variant="label" color={t.accent.inkOnAccent}>{tr('reveal.points')}</TText>
               </StickerCard>
             </View>
           </StickerCard>
@@ -127,7 +131,7 @@ export function RevealView({ onNext, onOpenListing }: Props) {
 
         {/* mascot + XP chip */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Lottie source={BIRKA[b]} autoPlay loop={false} style={{ width: 46, height: 46 }} />
+          <Lottie source={BIRKA[b]} autoPlay loop={false} style={{ width: 46, height: 46 }} fallback={<BirkaMascot size={46} />} />
           {quip ? (
             <StickerCard fill={t.paper} shadow="sm" radius="card" outline={t.line} pad={10} style={{ flex: 1, minWidth: 0 }}>
               <TText variant="body" color={t.ink}>{quip}</TText>
@@ -139,18 +143,22 @@ export function RevealView({ onNext, onOpenListing }: Props) {
           </StickerCard>
         </View>
 
-        {/* photo strip */}
+        {/* photo strip: equal-width cells (StickerCard's flex doesn't reach its wrapper, so wrap each) */}
         {photos.length > 0 ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {photos.slice(0, 2).map((u, i) => (
-              <StickerCard key={i} fill={t.line} shadow="sm" radius="key" outline={t.line} pad={0} style={{ flex: 1, height: 84, overflow: 'hidden' }}>
-                <Image source={{ uri: u }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-              </StickerCard>
+              <View key={i} style={{ flex: 1 }}>
+                <StickerCard fill={t.line} shadow="sm" radius="key" outline={t.line} pad={0} style={{ height: 84, overflow: 'hidden' }}>
+                  <Image source={{ uri: u }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                </StickerCard>
+              </View>
             ))}
             {photos.length > 2 ? (
-              <StickerButton fill={t.line} radius="key" shadow="sm" onPress={() => onOpenListing(o.sourceUrl)} style={{ flex: 1, height: 84, alignItems: 'center', justifyContent: 'center' }}>
-                <TText variant="bodyBold" color={t.accent.yellow}>+{photos.length - 2} {tr('reveal.photos_short', { defaultValue: 'foto' })}</TText>
-              </StickerButton>
+              <View style={{ flex: 1 }}>
+                <StickerButton fill={t.line} radius="key" shadow="sm" onPress={() => onOpenListing(o.sourceUrl)} style={{ height: 84, alignItems: 'center', justifyContent: 'center' }}>
+                  <TText variant="bodyBold" color={t.accent.yellow}>{tr('reveal.more_photos', { n: photos.length - 2 })}</TText>
+                </StickerButton>
+              </View>
             ) : null}
           </View>
         ) : null}

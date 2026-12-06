@@ -74,13 +74,15 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-        {/* printer slot */}
-        <View style={{ height: 10, backgroundColor: t.line, borderRadius: 5, marginBottom: -4, marginHorizontal: 10 }} />
-        <View style={{ shadowColor: 'transparent' }}>
+        {/* printer slot: the bar sits above the paper, inset 8pt each side */}
+        <View style={{ height: 10, backgroundColor: t.line, borderRadius: 5, marginBottom: -3, marginHorizontal: 8, zIndex: 2 }} />
+        <View style={{ position: 'relative' }}>
+          {/* hard drop shadow so the paper doesn't float */}
+          <View style={{ position: 'absolute', left: 4, top: 5, right: -4, bottom: -5, backgroundColor: t.line }} />
           <Serration color={t.paper} />
           <View style={{ backgroundColor: t.paper, paddingHorizontal: 16, paddingVertical: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono700, letterSpacing: 1 }}>{tr('daily.eyebrow', { defaultValue: 'DIENAS IZAICINĀJUMS' })}</TText>
+              <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono700, letterSpacing: 1 }}>{tr('receipt.header')}</TText>
               <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{dateStr}</TText>
             </View>
             <TText variant="label" color={t.mute} numberOfLines={1}>{dash}</TText>
@@ -91,7 +93,7 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
                   <TText variant="monoBold" color={t.ink} style={{ width: 20 }}>{i + 1}</TText>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.title}</TText>
-                    <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{formatEur(it.price, lang)} · {tr('reveal.you_short', { defaultValue: 'tu' })} {formatEur(it.guess, lang)}</TText>
+                    <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{tr('receipt.row.guess', { real: formatEur(it.price, lang), guess: formatEur(it.guess, lang) })}</TText>
                   </View>
                   <TText variant="monoBold" color={t.ink} style={{ marginRight: 8 }}>{it.score}</TText>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.score[c.band].fill, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -102,18 +104,18 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
             })}
             <TText variant="label" color={t.mute} numberOfLines={1}>{dash}</TText>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 }}>
-              <TText variant="title" color={t.ink} style={{ fontFamily: t.fonts.display }}>{tr('daily.total', { defaultValue: 'KOPĀ' })}</TText>
+              <TText variant="title" color={t.ink} style={{ fontFamily: t.fonts.display }}>{tr('receipt.total')}</TText>
               <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
                 <TText variant="display" color={t.ink} style={{ fontSize: 30 }}>{total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')}</TText>
                 <TText variant="body" color={t.mute}>{' / 5 000'}</TText>
               </View>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-              <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{tr('daily.receipt_today', { n: todayRank ?? '—', defaultValue: `Šodien: ${todayRank ?? '—'}. vieta` })}</TText>
-              <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{tr('daily.receipt_friends', { n: friendsRank ?? '—', defaultValue: `Draugi: ${friendsRank ?? '—'}. vieta` })}</TText>
+              <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{todayRank != null ? tr('receipt.rank.today', { n: todayRank }) : tr('receipt.rank.today_none')}</TText>
+              <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{friendsRank != null ? tr('receipt.rank.friends', { n: friendsRank }) : tr('receipt.rank.friends_none')}</TText>
             </View>
             <Barcode color={t.line} />
-            <TText variant="label" color={t.mute} style={{ textAlign: 'center', fontFamily: t.fonts.mono500 }}>{host}/d/{number} · {tr('daily.thanks', { defaultValue: 'Paldies, ka minēji!' })}</TText>
+            <TText variant="label" color={t.mute} style={{ textAlign: 'center', fontFamily: t.fonts.mono500 }}>{host}/d/{number} · {tr('receipt.thanks')}</TText>
           </View>
           <Serration color={t.paper} down />
         </View>
@@ -122,15 +124,15 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 6 }}>
         {nextIn ?? <View />}
         <StickerButton fill={'transparent'} outline={null} shadow="sm" onPress={onLeaderboard} pad={0} press={null} style={{ paddingVertical: 4 }}>
-          <TText variant="bodyBold" color={t.accent.pinkDeep}>{tr('leaderboard.title')} →</TText>
+          <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('leaderboard.title')} →</TText>
         </StickerButton>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
         <StickerButton fill={t.paper} radius="button" shadow="md" onPress={onCopy} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-          <TText variant="title" color={t.ink}>{copied ? tr('daily.copied', { defaultValue: '✓' }) : tr('daily.copy', { defaultValue: 'Kopēt' })}</TText>
+          <TText variant="title" color={t.ink}>{copied ? tr('receipt.copied', { defaultValue: '✓' }) : tr('receipt.copy')}</TText>
         </StickerButton>
         <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" onPress={onShare} press="submit" style={{ flex: 1.6, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-          <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('daily.share', { defaultValue: 'Dalīties' })}</TText>
+          <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('receipt.share')}</TText>
         </StickerButton>
       </View>
     </SafeAreaView>
