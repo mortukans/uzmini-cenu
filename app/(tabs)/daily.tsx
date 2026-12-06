@@ -1,13 +1,15 @@
 /** Daily tab: intro or status (docs/11 §2.7). The full intro lives in daily/index. */
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { getDaily } from '../../src/api/rpc';
 import { useAuth } from '../../src/auth/store';
 import { isConfigured } from '../../src/env';
-import { getDailyLocalResult, getDailyProgress, getDailyStreak, type DailyLocalResult } from '../../src/game/storage';
+import { getDailyLocalResult, getDailyProgress, getDailyStreak, getStreakBests, type DailyLocalResult, type StreakBests } from '../../src/game/storage';
+import { encodeSessionId } from '../../src/game/machine';
+import { type CategoryFilter } from '../../src/api/types';
 import { formatDay, rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
 import { screenView, track } from '../../src/analytics';
@@ -25,6 +27,7 @@ export default function DailyTab() {
   const [local, setLocal] = useState<DailyLocalResult | null>(null);
   const [resume, setResume] = useState<number | null>(null);
   const [streakDays, setStreakDays] = useState(0);
+  const [bests, setBests] = useState<StreakBests>({});
 
   useFocusEffect(useCallback(() => {
     screenView('daily_tab');
@@ -34,8 +37,15 @@ export default function DailyTab() {
     void getDailyLocalResult().then(setLocal);
     void getDailyProgress().then((p) => setResume(p && p.day === daily.data?.day ? p.outcomes.length + 1 : null));
     void getDailyStreak().then((s) => setStreakDays(s?.days ?? 0));
+    setBests({});
+    void getStreakBests().then(setBests);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, daily.data?.day]));
+
+  const startStreak = (c: CategoryFilter) => {
+    track('home_mode_tap', { mode: 'streak', category: c });
+    router.push(`/play/${encodeSessionId('streak', c)}`);
+  };
 
   const set = daily.data;
   // Server truth first; the local (per-user) result only stands in for an anonymous/offline play of
@@ -97,9 +107,23 @@ export default function DailyTab() {
           <Button title={t('daily.how_scored')} variant="ghost" onPress={() => { track('daily_info_tap'); router.push('/daily/info'); }} />
         </>
       ) : null}
+
+      {/* Streak (its home: free-play endless run per category) */}
+      <Text style={[styles.eyebrow, { marginTop: spacing.xl }]}>{t('home.streak').toUpperCase()}</Text>
+      <Text style={styles.muted}>{t('streak.sub', { defaultValue: 'Min, cik vari — viena kļūda beidz sēriju.' })}</Text>
+      <View style={styles.streakGrid}>
+        {STREAK_CATS.map((c) => (
+          <Pressable key={c} onPress={() => startStreak(c)} style={styles.streakChip} accessibilityRole="button">
+            <Text style={styles.streakCat}>{t(`category.${c}`)}</Text>
+            <Text style={styles.streakBest}>{t('streak.best', { n: bests[c] ?? 0 })}</Text>
+          </Pressable>
+        ))}
+      </View>
     </Screen>
   );
 }
+
+const STREAK_CATS: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
 
 const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
 
@@ -114,4 +138,8 @@ const styles = StyleSheet.create({
   flame: { ...type.body, color: colors.accent, marginTop: spacing.sm },
   score: { ...type.h1, color: colors.text, marginTop: spacing.lg, fontVariant: ['tabular-nums'] },
   grid: { fontSize: 24, marginTop: 4 },
+  streakGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.md },
+  streakChip: { width: '47.5%', backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, minHeight: 72, justifyContent: 'space-between' },
+  streakCat: { ...type.h3, color: colors.text },
+  streakBest: { ...type.small, color: colors.textMuted, marginTop: spacing.sm },
 });

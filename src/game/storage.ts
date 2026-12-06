@@ -31,6 +31,7 @@ const USER_KEYS = {
   dailyProgress: 'uc.daily.progress',
   dailyLocalResult: 'uc.daily.local', // anonymous result, keyed by day
   dailyStreak: 'uc.daily.streak', // { lastDay, days }
+  xp: 'uc.xp', // lifetime XP (number) — drives the level ring
   interstitialLastShown: 'uc.ads.last',
 } as const;
 
@@ -102,6 +103,14 @@ export async function getRewardedHintsToday(day: string): Promise<number> {
 export async function bumpRewardedHintsToday(day: string): Promise<void> {
   const n = await getRewardedHintsToday(day);
   await setUser(USER_KEYS.rewardedHints, { day, count: n + 1 });
+}
+
+// ─── XP / level (per user) ───────────────────────────────────────────────────
+export const getXp = () => getUser<number>(USER_KEYS.xp, 0);
+export async function addXp(n: number): Promise<number> {
+  const next = Math.max(0, (await getXp()) + Math.max(0, Math.round(n)));
+  await setUser(USER_KEYS.xp, next);
+  return next;
 }
 
 // ─── daily (per user) ────────────────────────────────────────────────────────

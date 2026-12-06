@@ -37,7 +37,12 @@
     "streak": "Sērija",
     "duel": "Duelis",
     "duel_sub": "Izaicini draugu",
-    "room": "Istaba"
+    "room": "Istaba",
+    "daily_sign": "Dienas tirgus",
+    "daily_meta": "5 kārtas · bez laika · viens mēģinājums",
+    "pick_stall": "Izvēlies stendu",
+    "record": "rekords {{n}}",
+    "next_label": "Nākamais pēc"
   },
   "onboarding": {
     "tagline": "Uzmini, cik prasa par dzīvokli, auto vai dīvānu SS. Trīs kārtas, un tu saprati.",
@@ -158,7 +163,8 @@
     "current": "Sērija: {{n}}",
     "best": "Labākā sērija: {{n}}",
     "over": "Sērija pārtrūka",
-    "try_again": "Vēl vienu sēriju"
+    "try_again": "Vēl vienu sēriju",
+    "sub": "Min, cik vari — viena kļūda beidz sēriju."
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",
@@ -182,7 +188,8 @@
     "info_err": "{{pct}} % garām",
     "info_grid": "🟩 līdz 10 % · 🟨 līdz 25 % · 🟥 tālāk. Krāsa atkarīga no kļūdas, ne no punktiem.",
     "info_reset": "Jauns izaicinājums katru dienu 00:00 pēc Rīgas laika. Viens mēģinājums.",
-    "username_rank": "Izvēlies lietotājvārdu, lai redzētu savu vietu"
+    "username_rank": "Izvēlies lietotājvārdu, lai redzētu savu vietu",
+    "continue": "Turpināt"
   },
   "leaderboard": {
     "title": "Līderu tabula",
