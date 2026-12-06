@@ -52,6 +52,34 @@ export const STICKERS: StickerDef[] = [
 
 export const stickerById = (id: StickerId): StickerDef => STICKERS.find((s) => s.id === id)!;
 
+/** How to earn each sticker (LV; the album shows it on locked tiles). From 02-GAME-SYSTEMS. */
+export const STICKER_EARN: Record<StickerId, string> = {
+  bullseye: 'Mini precīzi (0 %)',
+  combo5: '5 zaļas pēc kārtas',
+  week: '7 dienas pēc kārtas',
+  strongDay: '4000+ dienas izaicinājumā',
+  inferno: 'Sērija 10',
+  flatsPro: '10 dzīvokļi ±10 %',
+  duelist: 'Uzvari 5 dueļus',
+  month: '30 dienas pēc kārtas',
+  perfectDay: '5000 / 5000 dienā',
+  carsPro: '10 auto ±10 %',
+  housesPro: '10 mājas ±10 %',
+  first: 'Pabeidz pirmo kārtu',
+  hundred: 'Izspēlē 100 kārtas',
+  thousandRounds: 'Izspēlē 1000 kārtas',
+  millionaire: 'Uzmini >1 M€ ±10 %',
+  bargain: 'Uzmini <500 € ±10 %',
+  nightOwl: 'Spēlē dienu 00–01',
+  earlyBird: 'Pabeidz dienu līdz 07',
+  noHints: '10 kārtas bez mājieniem, 6000+',
+  comeback: 'Zaļa pēc sarkanas ×5',
+  social: 'Pievieno 3 draugus',
+  revenge: 'Uzvari revanšā',
+  level10: 'Sasniedz 10. līmeni',
+  oracle: 'Sasniedz 20. līmeni',
+};
+
 export interface StickerEvalCtx {
   stats: StickerStats; // cumulative, AFTER this session's deltas are applied
   level: number; // level after this session's XP

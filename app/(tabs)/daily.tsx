@@ -20,7 +20,8 @@ import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
 import { TText } from '../../src/ui/tirgus/TText';
 import { StickerCard } from '../../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../../src/ui/tirgus/StickerButton';
-import { StallIcon } from '../../src/ui/tirgus/home/icons';
+import { StallIcon, FlameIcon } from '../../src/ui/tirgus/home/icons';
+import { StickerMark, bandForCell } from '../../src/ui/tirgus/StickerMark';
 
 const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
 const STREAK_CATS: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
@@ -81,18 +82,21 @@ function Daily() {
             <TText variant="label" color={t.mute}>{formatDay(set.day, lang)}</TText>
             <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={18} style={{ gap: 10, alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                {set.rounds.map((r, i) => <TText key={`${r.id}-${i}`} variant="display" color={t.ink} style={{ fontSize: 28 }}>{GLYPH[r.category] ?? '📦'}</TText>)}
+                {set.rounds.map((r, i) => <StallIcon key={`${r.id}-${i}`} category={(WORLD[r.category] ? r.category : 'all') as CategoryFilter} size={30} />)}
               </View>
               <TText variant="body" color={t.mute} style={{ textAlign: 'center' }}>{tr('daily.rules')}</TText>
               {streakDays >= 2 && (
-                <StickerCard fill={t.accent.heat} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
-                  <TText variant="bodyBold" color={t.accent.inkOnAccent}>🔥 {tr('daily.streak_days', { count: streakDays })}</TText>
+                <StickerCard fill={t.accent.heat} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 }}>
+                  <FlameIcon size={16} />
+                  <TText variant="bodyBold" color={t.accent.inkOnAccent}>{tr('daily.streak_days', { count: streakDays })}</TText>
                 </StickerCard>
               )}
               {result ? (
                 <>
                   <TText variant="display" color={t.ink} style={{ fontSize: 34 }}>{result.total} / 5 000</TText>
-                  <TText variant="h3" color={t.ink}>{result.grid}</TText>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {Array.from(result.grid).map((cell, i) => <StickerMark key={i} band={bandForCell(cell)} size={26} />)}
+                  </View>
                   <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => router.push('/daily/result')} style={{ height: 54, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
                     <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('daily.view_result')}</TText>
                   </StickerButton>
