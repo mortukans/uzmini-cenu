@@ -185,7 +185,8 @@
     "info_grid": "🟩 within 10% · 🟨 within 25% · 🟥 beyond. Colour follows the error, not the points.",
     "info_reset": "A new challenge every day at 00:00 Riga time. One attempt.",
     "username_rank": "Pick a username to see your rank",
-    "continue": "Continue"
+    "continue": "Continue",
+    "info_colour": "The colour depends on the error, not the points."
   },
   "leaderboard": {
     "title": "Leaderboard",

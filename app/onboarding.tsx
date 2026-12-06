@@ -1,22 +1,18 @@
 /**
- * Onboarding (docs/11 §2.1): 4-slide horizontal pager (paging ScrollView) with
- * dots + Skip, then 3 optional practice rounds in the regular round screen.
- *   1 welcome (icon, pitch, language chips)   2 how to play (photo → guess → points)
- *   3 daily challenge + duels                  4 save your progress (ProviderButtons,
+ * Onboarding (screen 07): a 4-slide horizontal pager, each slide its own
+ * background colour (yellow · sky · pink · mint), Tirgus sticker styling.
+ *   1 welcome (logo, pitch, language chips)   2 how to play (photo → guess → points)
+ *   3 daily + duel as two tilted cards         4 save progress (ProviderButtons,
  *     "Continue without account" → practice rounds). Nothing requires an account.
- * Flow rules live in src/game/onboarding.ts: `onboarded` is persisted when the
- * user leaves slide 4 (before practice); practice plays real listings from the
- * offline pack (bundled set when offline), scored on device; a restored account
- * with a username goes straight home. ProviderButtons calls
- * `onDone` only after its "progress saved / account restored" alert has been
- * dismissed, so navigation never happens underneath that alert.
- * Depends on: src/game/onboarding, src/game/storage (setPrefs), src/ui/components.
+ * Flow rules live in src/game/onboarding.ts (persist `onboarded` on leaving
+ * slide 4; practice plays real listings scored on device; a restored account
+ * with a username goes straight home).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { Image } from 'expo-image';
+import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Lang } from '../src/api/types';
 import type { LinkResult } from '../src/auth/providers';
 import { markOnboarded, nextAfterLink, startPracticeSession } from '../src/game/onboarding';
@@ -24,18 +20,24 @@ import { setPrefs } from '../src/game/storage';
 import { SUPPORTED, currentLang, setLang } from '../src/i18n';
 import { screenView, track } from '../src/analytics';
 import { haptic } from '../src/ui/haptics';
-import { Button, ProviderButtons, Screen } from '../src/ui/components';
-import { colors, radius, spacing, type } from '../src/ui/theme';
+import { ProviderButtons } from '../src/ui/components';
+import { TirgusThemeProvider, useT } from '../src/ui/tirgus';
+import { TText } from '../src/ui/tirgus/TText';
+import { StickerCard } from '../src/ui/tirgus/StickerCard';
+import { StickerButton } from '../src/ui/tirgus/StickerButton';
 
 const SLIDES = 4;
 
-export default function Onboarding() {
-  const { t } = useTranslation();
+function Onboard() {
+  const t = useT();
+  const { t: tr } = useTranslation();
   const { width } = useWindowDimensions();
   const pager = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
   const [lang, setLangState] = useState<Lang>(currentLang());
   const [busy, setBusy] = useState(false);
+
+  const BG = [t.accent.yellow, t.category.auto, t.accent.pink, t.category.houses];
 
   useEffect(() => { screenView('onboarding'); track('onboarding_start'); }, []);
 
@@ -52,193 +54,148 @@ export default function Onboarding() {
     pager.current?.scrollTo({ x: next * width, animated: true });
     setPage(next);
   };
-
   const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const i = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width));
     if (i !== page) { setPage(i); track('onboarding_slide', { index: i }); }
   };
 
-  /** Practice rounds: offline pack (or the bundled set), scored on device (persists `onboarded` first). */
   const startPractice = async () => {
     if (busy) return;
     setBusy(true);
-    try {
-      await startPracticeSession();
-      router.replace('/play/onboarding');
-    } finally {
-      setBusy(false);
-    }
+    try { await startPracticeSession(); router.replace('/play/onboarding'); } finally { setBusy(false); }
   };
-
-  const goHome = async () => {
-    await markOnboarded();
-    router.replace('/(tabs)');
-  };
-
-  const skip = async () => {
-    track('onboarding_complete', { total: 0, skipped: true });
-    await goHome();
-  };
-
-  /**
-   * Link / restore finished. ProviderButtons calls this only after its
-   * "progress saved / account restored" alert was dismissed, so navigating
-   * here never puts that alert on top of a round.
-   */
+  const goHome = async () => { await markOnboarded(); router.replace('/(tabs)'); };
+  const skip = async () => { track('onboarding_complete', { total: 0, skipped: true }); await goHome(); };
   const onLinked = ({ result }: { result: LinkResult }) => {
     void (nextAfterLink(result) === 'home' ? goHome() : startPractice());
   };
 
   const last = page === SLIDES - 1;
+  const onDark = page === 3; // mint; keep ink text everywhere (all grounds are light)
 
   return (
-    <Screen edges={['top', 'left', 'right', 'bottom']} padded={false}>
-      <View style={styles.top}>
-        <Pressable onPress={() => { void skip(); }} style={styles.skip} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.skipText}>{t('onboarding.skip')}</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: BG[page] }} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16 }}>
+        <Pressable onPress={() => { void skip(); }} style={{ paddingVertical: 12 }} accessibilityRole="button" hitSlop={8}>
+          <TText variant="bodyBold" color={t.ink}>{tr('onboarding.skip')}</TText>
         </Pressable>
       </View>
 
       <ScrollView
-        ref={pager}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScrollEnd}
-        style={styles.pager}
-        contentContainerStyle={{ width: width * SLIDES }}
+        ref={pager} horizontal pagingEnabled bounces={false} showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onScrollEnd} style={{ flex: 1 }} contentContainerStyle={{ width: width * SLIDES }}
       >
         {/* 1 · welcome */}
-        <View style={[styles.slide, { width }]}>
-          <Image source={require('../assets/splash-icon.png')} style={styles.icon} contentFit="contain" accessibilityIgnoresInvertColors />
-          <Text style={styles.brand}>{t('onboarding.s1_title')}</Text>
-          <Text style={styles.body}>{t('onboarding.tagline')}</Text>
-          <View style={styles.langs}>
+        <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18, paddingHorizontal: 28 }}>
+          <StickerCard fill={t.line} shadow="hero" radius="card" outline={t.line} tilt={-3} pad={0} style={{ paddingHorizontal: 20, paddingVertical: 14 }}>
+            <TText variant="display" color={t.accent.yellow} style={{ fontSize: 34 }}>Uzmini Cenu</TText>
+          </StickerCard>
+          <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.tagline')}</TText>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             {SUPPORTED.map((l) => (
-              <Pressable key={l} onPress={() => { void pickLang(l); }} style={[styles.lang, lang === l && styles.langOn]} accessibilityRole="button" accessibilityState={{ selected: lang === l }}>
-                <Text style={[styles.langText, lang === l && styles.langTextOn]}>{l.toUpperCase()}</Text>
-              </Pressable>
+              <StickerButton key={l} fill={lang === l ? t.accent.blue : t.paper} outline={t.line} radius="pill" shadow="sm" press="step" onPress={() => { void pickLang(l); }} pad={0} style={{ paddingHorizontal: 18, paddingVertical: 10, minWidth: 64, alignItems: 'center' }}>
+                <TText variant="bodyBold" color={lang === l ? t.accent.onBlue : t.ink}>{l.toUpperCase()}</TText>
+              </StickerButton>
             ))}
           </View>
         </View>
 
-        {/* 2 · how to play: static illustration from theme colours */}
-        <View style={[styles.slide, { width }]}>
-          <HowToPlay photo={t('onboarding.s2_photo')} guess={t('onboarding.s2_guess')} points={t('onboarding.s2_points')} />
-          <Text style={styles.h1}>{t('onboarding.s2_title')}</Text>
-          <Text style={styles.body}>{t('onboarding.s2_body')}</Text>
-          <View style={styles.steps}>
-            <Text style={styles.step}>1 · {t('onboarding.step_photo')}</Text>
-            <Text style={styles.step}>2 · {t('onboarding.step_price')}</Text>
-            <Text style={styles.step}>3 · {t('onboarding.step_guess')}</Text>
+        {/* 2 · how to play */}
+        <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
+          <HowToPlay photo={tr('onboarding.s2_photo')} guess={tr('onboarding.s2_guess')} points={tr('onboarding.s2_points')} />
+          <TText variant="h1" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s2_title')}</TText>
+          <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s2_body')}</TText>
+          <View style={{ gap: 6, alignSelf: 'stretch' }}>
+            {[tr('onboarding.step_photo'), tr('onboarding.step_price'), tr('onboarding.step_guess')].map((s, i) => (
+              <TText key={i} variant="bodyBold" color={t.ink} style={{ textAlign: 'center' }}>{i + 1} · {s}</TText>
+            ))}
           </View>
         </View>
 
-        {/* 3 · daily + duels */}
-        <View style={[styles.slide, { width }]}>
-          <View style={styles.pair}>
-            <View style={styles.tile}><Text style={styles.tileGlyph}>📅</Text><Text style={styles.tileLabel}>{t('home.daily')}</Text></View>
-            <View style={[styles.tile, styles.tileAlt]}><Text style={styles.tileGlyph}>⚔️</Text><Text style={styles.tileLabel}>{t('home.duel')}</Text></View>
+        {/* 3 · daily + duel */}
+        <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} tilt={-3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <TText variant="display" style={{ fontSize: 40 }} color={t.ink}>📅</TText>
+              <TText variant="label" color={t.ink}>{tr('home.daily')}</TText>
+            </StickerCard>
+            <StickerCard fill={t.accent.yellow} shadow="md" radius="card" outline={t.line} tilt={3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <TText variant="display" style={{ fontSize: 40 }} color={t.ink}>⚔️</TText>
+              <TText variant="label" color={t.ink}>{tr('home.duel')}</TText>
+            </StickerCard>
           </View>
-          <Text style={styles.h1}>{t('onboarding.s3_title')}</Text>
-          <Text style={styles.body}>{t('onboarding.s3_daily')}</Text>
-          <Text style={styles.body}>{t('onboarding.s3_duel')}</Text>
+          <TText variant="h1" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s3_title')}</TText>
+          <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s3_daily')}</TText>
+          <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s3_duel')}</TText>
         </View>
 
-        {/* 4 · save progress (optional) */}
-        <View style={[styles.slide, { width }]}>
-          <View style={styles.shield}><Text style={styles.shieldGlyph}>☁️</Text></View>
-          <Text style={styles.h1}>{t('onboarding.s4_title')}</Text>
-          <Text style={styles.body}>{t('onboarding.s4_body')}</Text>
-          <ProviderButtons style={styles.providers} onDone={onLinked} />
+        {/* 4 · save progress */}
+        <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
+          <StickerCard fill={t.paper} shadow="hero" radius="pill" outline={t.line} pad={0} style={{ width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <TText variant="display" style={{ fontSize: 44 }} color={t.ink}>☁️</TText>
+          </StickerCard>
+          <TText variant="h1" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s4_title')}</TText>
+          <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s4_body')}</TText>
+          <ProviderButtons style={{ alignSelf: 'stretch', marginTop: 6 }} onDone={onLinked} />
         </View>
       </ScrollView>
 
-      <View style={styles.dots} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: SLIDES, now: page + 1 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: 12 }} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: SLIDES, now: page + 1 }}>
         {Array.from({ length: SLIDES }, (_, i) => (
-          <Pressable key={i} onPress={() => goTo(i)} hitSlop={6} style={[styles.dot, i === page && styles.dotOn]} />
+          <Pressable key={i} onPress={() => goTo(i)} hitSlop={6}>
+            <View style={{ width: i === page ? 22 : 9, height: 9, borderRadius: 5, backgroundColor: i === page ? t.line : 'transparent', borderWidth: 2, borderColor: t.line }} />
+          </Pressable>
         ))}
       </View>
 
-      <View style={styles.footer}>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
         {last ? (
           <>
-            <Button title={t('auth.continue_without')} variant="secondary" onPress={() => { void startPractice(); }} loading={busy} />
-            <Text style={styles.foot}>{t('onboarding.try')} · {t('onboarding.no_account')}</Text>
+            <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="arcade" press="submit" onPress={() => { void startPractice(); }} disabled={busy} style={{ height: 60, alignItems: 'center', justifyContent: 'center' }}>
+              <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('onboarding.try')}</TText>
+            </StickerButton>
+            <TText variant="label" color={t.ink} style={{ textAlign: 'center', marginTop: 10, opacity: 0.75 }}>{tr('onboarding.no_account')}</TText>
           </>
         ) : (
-          <Button title={t('onboarding.next')} onPress={() => goTo(page + 1)} />
+          <StickerButton fill={onDark ? t.paper : t.line} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => goTo(page + 1)} style={{ height: 60, alignItems: 'center', justifyContent: 'center' }}>
+            <TText variant="title" color={onDark ? t.ink : t.accent.yellow} style={{ fontFamily: t.fonts.display }}>{tr('onboarding.next')}</TText>
+          </StickerButton>
         )}
       </View>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
-/** Three cards: photo → guess → points, built from tokens only (no images). */
+/** Three sticker cards: photo → guess → points, built from tokens (no images). */
 function HowToPlay({ photo, guess, points }: { photo: string; guess: string; points: string }) {
+  const t = useT();
   return (
-    <View style={styles.illu}>
-      <View style={styles.card}>
-        <View style={styles.fakePhoto}><View style={styles.fakeSun} /><View style={styles.fakeHouse} /></View>
-        <Text style={styles.cardLabel}>{photo}</Text>
-      </View>
-      <Text style={styles.arrow}>→</Text>
-      <View style={styles.card}>
-        <Text style={styles.fakePrice}>48 500 €</Text>
-        <Text style={styles.cardLabel}>{guess}</Text>
-      </View>
-      <Text style={styles.arrow}>→</Text>
-      <View style={[styles.card, styles.cardAccent]}>
-        <Text style={styles.fakePoints}>+870</Text>
-        <Text style={[styles.cardLabel, { color: colors.accentText }]}>{points}</Text>
-      </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <StickerCard fill={t.paper} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+        <View style={{ width: 60, height: 40, borderRadius: 6, backgroundColor: t.category.houses, overflow: 'hidden', borderWidth: 2, borderColor: t.line }}>
+          <View style={{ position: 'absolute', top: 5, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: t.accent.yellow, borderWidth: 1.5, borderColor: t.line }} />
+          <View style={{ position: 'absolute', bottom: 0, left: 10, width: 34, height: 18, backgroundColor: t.accent.blue, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+        </View>
+        <TText variant="label" color={t.mute}>{photo}</TText>
+      </StickerCard>
+      <TText variant="h2" color={t.ink}>→</TText>
+      <StickerCard fill={t.paper} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+        <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>48 500 €</TText>
+        <TText variant="label" color={t.mute}>{guess}</TText>
+      </StickerCard>
+      <TText variant="h2" color={t.ink}>→</TText>
+      <StickerCard fill={t.accent.yellow} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
+        <TText variant="h2" color={t.ink} style={{ fontFamily: t.fonts.display }}>+870</TText>
+        <TText variant="label" color={t.ink}>{points}</TText>
+      </StickerCard>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.lg },
-  skip: { paddingVertical: spacing.md },
-  skipText: { ...type.body, color: colors.textMuted },
-  pager: { flex: 1 },
-  slide: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.xl },
-  icon: { width: 120, height: 120 },
-  brand: { ...type.display, color: colors.text, textAlign: 'center' },
-  h1: { ...type.h1, color: colors.text, textAlign: 'center' },
-  body: { ...type.body, color: colors.textMuted, textAlign: 'center' },
-  langs: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  lang: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, minWidth: 64, alignItems: 'center' },
-  langOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  langText: { ...type.body, color: colors.text, fontWeight: '600' },
-  langTextOn: { color: colors.accentText },
-  steps: { gap: spacing.sm, alignSelf: 'stretch' },
-  step: { ...type.body, color: colors.text, textAlign: 'center' },
-  // slide 2 illustration
-  illu: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  card: { width: 84, height: 96, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.sm },
-  cardAccent: { backgroundColor: colors.accent, borderColor: colors.accent },
-  cardLabel: { ...type.small, color: colors.textMuted },
-  fakePhoto: { width: 60, height: 40, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
-  fakeSun: { position: 'absolute', top: 6, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.yellow },
-  fakeHouse: { position: 'absolute', bottom: 0, left: 12, width: 36, height: 20, backgroundColor: colors.blue, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  fakePrice: { ...type.h3, color: colors.text, fontVariant: ['tabular-nums'] },
-  fakePoints: { ...type.h2, color: colors.accentText, fontVariant: ['tabular-nums'] },
-  arrow: { ...type.h2, color: colors.textMuted },
-  // slide 3
-  pair: { flexDirection: 'row', gap: spacing.md },
-  tile: { width: 120, height: 120, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  tileAlt: { backgroundColor: colors.surfaceAlt },
-  tileGlyph: { fontSize: 40 },
-  tileLabel: { ...type.small, color: colors.text, fontWeight: '600' },
-  // slide 4
-  shield: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  shieldGlyph: { fontSize: 44 },
-  providers: { alignSelf: 'stretch', marginTop: spacing.sm },
-  // chrome
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
-  dotOn: { backgroundColor: colors.accent, width: 20 },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  foot: { ...type.small, color: colors.textMuted, textAlign: 'center', marginTop: spacing.md, marginBottom: spacing.sm },
-});
+export default function Onboarding() {
+  return (
+    <TirgusThemeProvider>
+      <Onboard />
+    </TirgusThemeProvider>
+  );
+}

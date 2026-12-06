@@ -1,33 +1,30 @@
 /**
- * /sign-in modal: "choose a username" (route name kept for existing navigation).
- * Live validation → setUsername RPC → resolveSignIn(true) and close.
- * Below the field, only while the account is NOT linked yet: "or restore an
- * existing account" + Apple/Google (ProviderButtons). A linked account shows a
- * "Linked: Apple" note (+ e-mail / "Apple (private relay)") instead — never
- * other provider buttons, which would switch to a different account. After a
- * link / restore: the modal closes as soon as the profile has a username,
- * otherwise the username field is focused. (ProviderButtons itself announces a
- * "switched account" when a user who already had a username lands elsewhere.)
- * Depends on: src/auth/apple (resolveSignIn), src/auth/store, src/auth/providers (describeIdentities, formatAccount),
- * src/api/rpc.setUsername, i18n social + common.auth.
+ * /sign-in modal: "choose a username" (screen 15; route name kept). Live
+ * validation → setUsername RPC → resolveSignIn(true) and close. Below the field,
+ * only while NOT linked: "or restore an existing account" + Apple/Google. A
+ * linked account shows a "Linked: Apple" note instead. Tirgus styling.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { resolveSignIn } from '../src/auth/apple';
 import { describeIdentities, formatAccount } from '../src/auth/providers';
 import { isAutoUsername, useAuth } from '../src/auth/store';
 import { RpcError, setUsername } from '../src/api/rpc';
 import { ProviderButtons, useProvidersAvailable } from '../src/ui/components';
-import { colors, radius, spacing, type } from '../src/ui/theme';
+import { TirgusThemeProvider, useT } from '../src/ui/tirgus';
+import { TText } from '../src/ui/tirgus/TText';
+import { StickerCard } from '../src/ui/tirgus/StickerCard';
+import { StickerButton } from '../src/ui/tirgus/StickerButton';
 
 const USERNAME_RE = /^[a-z0-9_]{3,16}$/;
-
 type NameStatus = 'idle' | 'ok' | 'taken' | 'invalid';
 
-export default function ChooseUsernameScreen() {
-  const { t } = useTranslation('social');
+function Choose() {
+  const t = useT();
+  const { t: tr } = useTranslation('social');
   const { t: tc } = useTranslation('common');
   const providers = useProvidersAvailable();
   const { profile, hasUsername, refreshProfile, isLinked, identities } = useAuth();
@@ -36,7 +33,6 @@ export default function ChooseUsernameScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<TextInput>(null);
-  // The modal may be asked to close twice (hasUsername effect + ProviderButtons.onDone); pop the route once.
   const closed = useRef(false);
 
   const close = (ok: boolean) => {
@@ -47,8 +43,6 @@ export default function ChooseUsernameScreen() {
     else router.replace('/');
   };
 
-  // Username picked from elsewhere (or already had one when opened, or arrived
-  // with a restored profile) → close right away.
   useEffect(() => {
     if (hasUsername && !busy) close(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,8 +60,7 @@ export default function ChooseUsernameScreen() {
 
   const save = async () => {
     if (status !== 'ok' || busy) return;
-    setBusy(true);
-    setError(null);
+    setBusy(true); setError(null);
     try {
       await setUsername(name);
       await refreshProfile();
@@ -78,89 +71,92 @@ export default function ChooseUsernameScreen() {
       const code = e instanceof RpcError ? e.code : 'unknown';
       if (code === 'username_taken') setStatus('taken');
       else if (code === 'username_invalid') setStatus('invalid');
-      else setError(t(`err.${code}`, { defaultValue: t('err.unknown') }));
+      else setError(tr(`err.${code}`, { defaultValue: tr('err.unknown') }));
     }
   };
 
   const bad = status === 'taken' || status === 'invalid';
-  const hint = status === 'taken' ? t('signIn.usernameTaken')
-    : status === 'invalid' ? t('signIn.usernameInvalid')
-    : status === 'ok' ? t('signIn.usernameOk')
-    : t('signIn.usernameRules');
+  const hintColor = bad ? t.score.bad.textLight : status === 'ok' ? t.score.good.textLight : t.mute;
+  const hint = status === 'taken' ? tr('signIn.usernameTaken')
+    : status === 'invalid' ? tr('signIn.usernameInvalid')
+    : status === 'ok' ? tr('signIn.usernameOk')
+    : tr('signIn.usernameRules');
+  const borderColor = bad ? t.score.bad.fill : status === 'ok' ? t.score.good.fill : t.line;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.xl, gap: spacing.lg }}>
-      <Pressable onPress={() => close(hasUsername)} hitSlop={12} style={{ alignSelf: 'flex-end' }} accessibilityRole="button" accessibilityLabel={t('cancel')}>
-        <Text style={{ color: colors.textMuted, fontSize: 22 }}>✕</Text>
-      </Pressable>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right', 'bottom']}>
+      <View style={{ flex: 1, padding: 20, gap: 14 }}>
+        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={() => close(hasUsername)} accessibilityLabel={tr('cancel')} pad={0} style={{ alignSelf: 'flex-end', width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <TText variant="h3" color={t.ink}>✕</TText>
+        </StickerButton>
 
-      <Text style={[type.h1, { color: colors.text }]}>{t('signIn.usernameTitle')}</Text>
-      <Text style={[type.body, { color: colors.textMuted }]}>{t('signIn.usernameBody')}</Text>
-      <View style={{ gap: spacing.sm }}>
-        {[t('signIn.bullet1'), t('signIn.bullet2'), t('signIn.bullet3')].map((b) => (
-          <Text key={b} style={{ color: colors.text }}>• {b}</Text>
-        ))}
-      </View>
-
-      <TextInput
-        ref={input}
-        value={name}
-        onChangeText={onChange}
-        onSubmitEditing={() => { void save(); }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus
-        maxLength={16}
-        returnKeyType="done"
-        placeholder={t('signIn.usernamePlaceholder')}
-        placeholderTextColor={colors.textMuted}
-        accessibilityLabel={t('signIn.usernameTitle')}
-        style={{
-          backgroundColor: colors.surface, color: colors.text, borderRadius: radius.md, padding: spacing.md, fontSize: 18,
-          borderWidth: 1, borderColor: bad ? colors.red : status === 'ok' ? colors.green : colors.border,
-        }}
-      />
-      <Text style={[type.small, { color: bad ? colors.red : colors.textMuted }]}>{hint}</Text>
-      {error ? <Text style={{ color: colors.red }}>{error}</Text> : null}
-      <Text style={[type.small, { color: colors.textMuted }]}>{t('signIn.privacy')}</Text>
-
-      {linked ? (
-        <View style={{ marginTop: spacing.sm, gap: 2 }}>
-          <Text style={[type.small, { color: colors.textMuted }]}>
-            {tc('auth.account_linked', { providers: linked.providers.join(', ') })}
-          </Text>
-          {linked.accounts.map((a) => (
-            <Text key={a.provider} style={[type.small, { color: colors.textMuted }]} numberOfLines={1}>{formatAccount(a, tc('auth.private_relay'))}</Text>
+        <TText variant="display" color={t.ink} style={{ fontSize: 30 }}>{tr('signIn.usernameTitle')}</TText>
+        <TText variant="body" color={t.ink}>{tr('signIn.usernameBody')}</TText>
+        <View style={{ gap: 6 }}>
+          {[tr('signIn.bullet1'), tr('signIn.bullet2'), tr('signIn.bullet3')].map((b) => (
+            <TText key={b} variant="body" color={t.ink}>• {b}</TText>
           ))}
         </View>
-      ) : providers.any && (
-        <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-            <Text style={[type.small, { color: colors.textMuted }]}>{tc('auth.restore_divider')}</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-          </View>
-          <ProviderButtons onDone={({ hasUsername: restoredHasUsername }) => {
-            // Restored / merged profile already has a name → done (the hasUsername
-            // effect usually got there first; close() is idempotent). Otherwise the
-            // user still has to pick one: put the caret back in the field.
-            if (restoredHasUsername) close(true);
-            else input.current?.focus();
-          }} />
-        </View>
-      )}
 
-      <View style={{ flex: 1 }} />
-      <Pressable
-        disabled={status !== 'ok' || busy}
-        onPress={() => { void save(); }}
-        accessibilityRole="button"
-        style={{ height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: status === 'ok' && !busy ? colors.accent : colors.surfaceAlt }}
-      >
-        {busy ? <ActivityIndicator color={colors.accentText} /> : (
-          <Text style={{ color: status === 'ok' ? colors.accentText : colors.textMuted, fontWeight: '800', fontSize: 17 }}>{t('signIn.usernameSave')}</Text>
+        <View style={{ position: 'relative' }}>
+          <View style={{ position: 'absolute', left: 3, top: 3, right: -3, bottom: -3, backgroundColor: t.line, borderRadius: t.radius.button }} />
+          <TextInput
+            ref={input}
+            value={name}
+            onChangeText={onChange}
+            onSubmitEditing={() => { void save(); }}
+            autoCapitalize="none" autoCorrect={false} autoFocus maxLength={16} returnKeyType="done"
+            placeholder={tr('signIn.usernamePlaceholder')}
+            placeholderTextColor={t.mute}
+            accessibilityLabel={tr('signIn.usernameTitle')}
+            style={{ position: 'relative', backgroundColor: t.paper, color: t.ink, borderRadius: t.radius.button, padding: 14, fontSize: 18, fontFamily: t.fonts.text500, borderWidth: 2.5, borderColor }}
+          />
+        </View>
+        <TText variant="label" color={hintColor} style={{ fontFamily: t.fonts.text700 }}>{hint}</TText>
+        {error ? <TText variant="label" color={t.score.bad.textLight}>{error}</TText> : null}
+        <TText variant="label" color={t.mute}>{tr('signIn.privacy')}</TText>
+
+        {linked ? (
+          <View style={{ marginTop: 6, gap: 2 }}>
+            <TText variant="label" color={t.mute}>{tc('auth.account_linked', { providers: linked.providers.join(', ') })}</TText>
+            {linked.accounts.map((a) => (
+              <TText key={a.provider} variant="label" color={t.mute} numberOfLines={1}>{formatAccount(a, tc('auth.private_relay'))}</TText>
+            ))}
+          </View>
+        ) : providers.any && (
+          <View style={{ gap: 12, marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, height: 2, backgroundColor: t.line, opacity: 0.2 }} />
+              <TText variant="label" color={t.mute}>{tc('auth.restore_divider')}</TText>
+              <View style={{ flex: 1, height: 2, backgroundColor: t.line, opacity: 0.2 }} />
+            </View>
+            <ProviderButtons onDone={({ hasUsername: restoredHasUsername }) => {
+              if (restoredHasUsername) close(true); else input.current?.focus();
+            }} />
+          </View>
         )}
-      </Pressable>
-    </View>
+
+        <View style={{ flex: 1 }} />
+        <StickerButton
+          disabled={status !== 'ok' || busy}
+          fill={status === 'ok' ? t.accent.blue : t.soft}
+          outline={t.line} radius="button" shadow="md" press="submit"
+          onPress={() => { void save(); }}
+          style={{ height: 56, alignItems: 'center', justifyContent: 'center' }}
+        >
+          {busy ? <ActivityIndicator color={t.accent.onBlue} /> : (
+            <TText variant="title" color={status === 'ok' ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.display }}>{tr('signIn.usernameSave')}</TText>
+          )}
+        </StickerButton>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function ChooseUsernameScreen() {
+  return (
+    <TirgusThemeProvider>
+      <Choose />
+    </TirgusThemeProvider>
   );
 }
