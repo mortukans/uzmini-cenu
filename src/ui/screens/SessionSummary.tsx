@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { maxScore, totalScore } from '../../game/machine';
+import { STREAK_TOLERANCE } from '../../game/scoring';
 import { reviewItemForOutcome } from '../../game/review';
 import { sessionActions, useSession } from '../../game/session';
 import { getXp, setOnboarded } from '../../game/storage';
@@ -23,6 +24,7 @@ import { screenView, track } from '../../analytics';
 import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
 import { TirgusThemeProvider } from '../tirgus';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
+import { StreakView } from '../tirgus/streak/StreakView';
 import { xpForRound, levelFromXp, titleForLevel } from '../../game/gameConfig';
 import { colors, spacing, type } from '../theme';
 
@@ -98,6 +100,21 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
   }
 
   const summaryMode = cfg?.mode === 'streak' ? 'streak' : 'solo';
+  if (summaryMode === 'streak') {
+    return (
+      <TirgusThemeProvider>
+        <StreakView
+          streak={s.streak}
+          best={s.streakBest}
+          over={s.streakOver}
+          marginPct={Math.round(STREAK_TOLERANCE * 100)}
+          last={last ? { guess: last.guess, price: last.price } : null}
+          onPlayAgain={playAgain}
+          onHome={home}
+        />
+      </TirgusThemeProvider>
+    );
+  }
   return (
     <TirgusThemeProvider>
       <SummaryView
