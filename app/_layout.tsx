@@ -6,10 +6,22 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { View, ActivityIndicator } from 'react-native';
+import { useFonts } from 'expo-font';
 import { useAuth } from '../src/auth/store';
 import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
 import { colors } from '../src/ui/theme';
+
+// Tirgus redesign fonts. Keys match src/ui/tirgus/theme.ts `fonts`.
+// Loaded at runtime so the family names are exactly these strings.
+const TIRGUS_FONTS = {
+  Unbounded_900Black: require('../assets/fonts/Unbounded_900Black.ttf'),
+  Onest_400Regular: require('../assets/fonts/Onest_400Regular.ttf'),
+  Onest_500Medium: require('../assets/fonts/Onest_500Medium.ttf'),
+  Onest_700Bold: require('../assets/fonts/Onest_700Bold.ttf'),
+  JetBrainsMono_500Medium: require('../assets/fonts/JetBrainsMono_500Medium.ttf'),
+  JetBrainsMono_700Bold: require('../assets/fonts/JetBrainsMono_700Bold.ttf'),
+};
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -17,11 +29,12 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const { ready, bootstrap } = useAuth();
+  const [fontsLoaded] = useFonts(TIRGUS_FONTS);
   useEffect(() => { void bootstrap(); }, [bootstrap]);
   usePushNotifications();
   useAnalyticsBootstrap();
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.accent} />

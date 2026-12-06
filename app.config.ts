@@ -52,6 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-splash-screen', { backgroundColor: '#0F1115', image: './assets/splash-icon.png', imageWidth: 180 }],
     ['expo-notifications', { color: '#F5B840' }],
     'expo-apple-authentication',
+    'expo-audio',
     // The Google plugin throws without a valid reversed client id → omit it when unset.
     ...(GOOGLE_IOS_URL_SCHEME.startsWith('com.googleusercontent.apps.')
       ? [['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }] as [string, object]]
