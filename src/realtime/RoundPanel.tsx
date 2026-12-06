@@ -1,28 +1,23 @@
 /**
- * RoundPanel / RevealPanel — self-contained round UI for duel and room screens.
+ * RoundPanel / RevealPanel — self-contained round UI for the duel and room
+ * screens, in the Tirgus look. Independent of the core round screen (those
+ * props are the seam: listing, deadline, onSubmit, header). Each wraps its body
+ * in a TirgusThemeProvider so it themes correctly from any caller.
  *
- * Deliberately independent of the core agent's src/ui/components/{Keypad,
- * PhotoCarousel, AttributeChips, RevealCard}: those may not exist yet. The
- * integrator can replace the inner blocks with the shared components; the
- * props of RoundPanel are the seam (listing, deadline, onSubmit, header).
- *
- * Depends on: expo-image, src/game/format (formatEur, QUICK_STEPS, MAX_DIGITS),
- * src/ui/theme, src/ui/components/{Timer,Avatar,StatusChip}, i18n `social` ns.
+ * Depends on: expo-image, src/game/format, src/ui/tirgus/*, src/ui/components/Timer, i18n `social`.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import type { Category, ListingAttributes, StrippedListing } from '../api/types';
 import { formatEur, MAX_DIGITS, QUICK_STEPS } from '../game/format';
 import { currentLang } from '../i18n';
-import { colors, radius, spacing, type } from '../ui/theme';
-import { Avatar } from '../ui/components/Avatar';
-import { StatusChip } from '../ui/components/StatusChip';
 import { Timer } from '../ui/components/Timer';
-
-// Local copy of theme.type.mono: the theme's readonly tuple is not assignable to TextStyle.fontVariant.
-const mono = { fontSize: 36, fontWeight: '700' as const, fontVariant: ['tabular-nums' as const] };
+import { TirgusThemeProvider, useT } from '../ui/tirgus';
+import { TText } from '../ui/tirgus/TText';
+import { StickerCard } from '../ui/tirgus/StickerCard';
+import { StickerButton } from '../ui/tirgus/StickerButton';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -55,17 +50,24 @@ export function attributeChips(a: ListingAttributes, category: Category): string
   return out.slice(0, 8);
 }
 
+function Chip({ label, accent }: { label: string; accent?: boolean }) {
+  const t = useT();
+  return (
+    <StickerCard fill={accent ? t.accent.yellow : t.paper} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+      <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.text700 }}>{label}</TText>
+    </StickerCard>
+  );
+}
+
 // ─── RoundPanel ──────────────────────────────────────────────────────────────
 
 interface RoundPanelProps {
   listing: StrippedListing;
   roundNo: number;
   totalRounds: number;
-  /** ISO server deadline; omitted in async duels (no timer). */
   deadline?: string | null;
   offsetMs?: number;
   onDeadline?: () => void;
-  /** Header right/center slot: score strip, submitted counter, etc. */
   header?: ReactNode;
   disabled?: boolean;
   submitting?: boolean;
@@ -73,10 +75,9 @@ interface RoundPanelProps {
   onClose?: () => void;
 }
 
-export function RoundPanel({
-  listing, roundNo, totalRounds, deadline, offsetMs = 0, onDeadline, header, disabled, submitting, onSubmit, onClose,
-}: RoundPanelProps) {
-  const { t } = useTranslation('social');
+function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onDeadline, header, disabled, submitting, onSubmit, onClose }: RoundPanelProps) {
+  const t = useT();
+  const { t: tr } = useTranslation('social');
   const { width } = useWindowDimensions();
   const [digits, setDigits] = useState('');
   const [photo, setPhoto] = useState(0);
@@ -96,104 +97,78 @@ export function RoundPanel({
     setDigits((d) => (d + k).replace(/^0+/, '').slice(0, maxDigits));
   };
   const canSubmit = value > 0 && !disabled && !submitting;
+  const photoW = width - 32;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.md }}>
-        <Pressable onPress={onClose} hitSlop={12} disabled={!onClose}>
-          <Text style={{ color: colors.textMuted, fontSize: 20 }}>{onClose ? '✕' : ' '}</Text>
-        </Pressable>
-        <Text style={[type.h3, { color: colors.text }]}>
-          {t('round.counter', { n: roundNo, total: totalRounds })}
-        </Text>
-        <View style={{ flex: 1 }}>{header}</View>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
+        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onClose} disabled={!onClose} accessibilityLabel={tr('close', { defaultValue: '✕' })} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <TText variant="h3" color={t.ink}>{onClose ? '✕' : ' '}</TText>
+        </StickerButton>
+        <TText variant="title" color={t.ink}>{tr('round.counter', { n: roundNo, total: totalRounds })}</TText>
+        <View style={{ flex: 1, alignItems: 'center' }}>{header}</View>
         {deadline ? <Timer deadline={deadline} offsetMs={offsetMs} onZero={onDeadline} compact /> : null}
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.md }} bounces={false}>
-        {/* photo */}
-        <View style={{ marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface }}>
-          {photos.length ? (
-            <ScrollView
-              horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / (width - spacing.lg * 2)))}
-            >
-              {photos.slice(0, 6).map((u) => (
-                <Image
-                  key={u} source={{ uri: u }} cachePolicy="disk" recyclingKey={String(listing.id)} contentFit="cover"
-                  style={{ width: width - spacing.lg * 2, height: 220 }}
-                />
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: colors.textMuted }}>{t('round.noPhoto')}</Text>
-            </View>
-          )}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 10 }} bounces={false}>
+        <View style={{ marginHorizontal: 16 }}>
+          <StickerCard fill={t.line} shadow="md" radius="card" outline={t.line} pad={0} style={{ overflow: 'hidden' }}>
+            {photos.length ? (
+              <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / photoW))}>
+                {photos.slice(0, 6).map((u) => (
+                  <Image key={u} source={{ uri: u }} cachePolicy="disk" recyclingKey={String(listing.id)} contentFit="cover" style={{ width: photoW, height: 220 }} />
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={{ height: 220, alignItems: 'center', justifyContent: 'center' }}><TText variant="body" color={t.accent.yellow}>{tr('round.noPhoto')}</TText></View>
+            )}
+          </StickerCard>
           {photos.length > 1 && (
-            <View style={{ position: 'absolute', right: spacing.sm, bottom: spacing.sm }}>
-              <StatusChip label={`${photo + 1}/${Math.min(photos.length, 6)}`} tone="neutral" />
+            <View style={{ position: 'absolute', right: 8, bottom: 8 }}>
+              <Chip label={`${photo + 1}/${Math.min(photos.length, 6)}`} />
             </View>
           )}
         </View>
 
-        {/* attributes */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2, paddingHorizontal: spacing.lg, paddingTop: spacing.md }}>
-          <StatusChip label={t(`category.${cat}`)} tone="accent" />
-          {listing.location ? <StatusChip label={listing.location} /> : null}
-          {chips.map((c, i) => <StatusChip key={i} label={c} />)}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingTop: 12 }}>
+          <Chip label={tr(`category.${cat}`)} accent />
+          {listing.location ? <Chip label={listing.location} /> : null}
+          {chips.map((c, i) => <Chip key={i} label={c} />)}
         </View>
 
-        {/* value */}
-        <Text style={[mono, { color: value ? colors.text : colors.textMuted, textAlign: "center", marginTop: spacing.lg }]}>
-          {value ? formatEur(value, lang) : t('round.placeholder')}
-        </Text>
+        <TText variant="display" color={value ? t.ink : t.mute} style={{ fontSize: 36, fontFamily: t.fonts.mono700, textAlign: 'center', marginTop: 16 }}>
+          {value ? formatEur(value, lang) : tr('round.placeholder')}
+        </TText>
 
-        {/* quick steps */}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.sm, paddingHorizontal: spacing.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 8, paddingHorizontal: 16 }}>
           {[-stepBig, -stepSmall, stepSmall, stepBig].map((s) => (
-            <Pressable
-              key={s} disabled={disabled} onPress={() => setValue(value + s)}
-              style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt }}
-            >
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{s > 0 ? `+${s}` : s}</Text>
-            </Pressable>
+            <StickerButton key={s} fill={t.soft} outline={t.line} radius="pill" shadow="sm" press="step" disabled={disabled} onPress={() => setValue(value + s)} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 7 }}>
+              <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{s > 0 ? `+${s}` : s}</TText>
+            </StickerButton>
           ))}
         </View>
       </ScrollView>
 
-      {/* keypad */}
-      <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
+      <View style={{ paddingHorizontal: 16, gap: 8 }}>
         {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['000', '0', '⌫']].map((row) => (
-          <View key={row.join()} style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View key={row.join()} style={{ flexDirection: 'row', gap: 8 }}>
             {row.map((k) => (
-              <Pressable
-                key={k} onPress={() => tap(k)} disabled={disabled}
-                style={({ pressed }) => ({
-                  flex: 1, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                })}
-              >
-                <Text style={{ color: colors.text, fontSize: 22, fontWeight: '600' }}>{k}</Text>
-              </Pressable>
+              <StickerButton key={k} fill={t.paper} outline={t.line} radius="key" shadow="sm" press="key" onPress={() => tap(k)} disabled={disabled} style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>{k}</TText>
+              </StickerButton>
             ))}
           </View>
         ))}
-        <Pressable
-          disabled={!canSubmit} onPress={() => onSubmit(value)}
-          style={{
-            height: 54, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs, marginBottom: spacing.lg,
-            backgroundColor: canSubmit ? colors.accent : colors.surfaceAlt,
-          }}
-        >
-          <Text style={{ color: canSubmit ? colors.accentText : colors.textMuted, fontSize: 18, fontWeight: '800' }}>
-            {submitting ? t('round.submitting') : t('round.submit')}
-          </Text>
-        </Pressable>
+        <StickerButton disabled={!canSubmit} fill={canSubmit ? t.accent.blue : t.soft} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => onSubmit(value)} style={{ height: 54, alignItems: 'center', justifyContent: 'center', marginTop: 2, marginBottom: 16 }}>
+          <TText variant="title" color={canSubmit ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.display }}>{submitting ? tr('round.submitting') : tr('round.submit')}</TText>
+        </StickerButton>
       </View>
     </View>
   );
+}
+
+export function RoundPanel(props: RoundPanelProps) {
+  return <TirgusThemeProvider><RoundInner {...props} /></TirgusThemeProvider>;
 }
 
 // ─── RevealPanel ─────────────────────────────────────────────────────────────
@@ -210,63 +185,64 @@ export interface RevealPlayer {
 
 interface RevealPanelProps {
   title: string;
-  price: number | null; // null while waiting for the server
+  price: number | null;
   players: RevealPlayer[];
   waitingLabel?: string;
   footer?: ReactNode;
 }
 
-export function RevealPanel({ title, price, players, waitingLabel, footer }: RevealPanelProps) {
-  const { t } = useTranslation('social');
+function RevealInner({ title, price, players, waitingLabel, footer }: RevealPanelProps) {
+  const t = useT();
+  const { t: tr } = useTranslation('social');
   const lang = currentLang();
   const lo = Math.min(...players.map((p) => p.guess ?? Infinity), price ?? Infinity);
   const hi = Math.max(...players.map((p) => p.guess ?? -Infinity), price ?? -Infinity);
   const pos = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 90 + 5 : 50);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg, gap: spacing.lg }}>
-      <Text style={[type.h2, { color: colors.text }]}>{title}</Text>
-      <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', gap: spacing.xs }}>
-        <Text style={[type.small, { color: colors.textMuted }]}>{t('reveal.asking')}</Text>
-        <Text style={[mono, { color: price != null ? colors.accent : colors.textMuted }]}>
-          {price != null ? formatEur(price, lang) : '▒▒▒▒▒ €'}
-        </Text>
-        {price == null && waitingLabel ? <Text style={{ color: colors.textMuted }}>{waitingLabel}</Text> : null}
-      </View>
+    <View style={{ flex: 1, backgroundColor: t.bg, padding: 16, gap: 14 }}>
+      <TText variant="h2" color={t.ink}>{title}</TText>
+      <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={16} style={{ alignItems: 'center', gap: 4 }}>
+        <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('reveal.asking').toUpperCase()}</TText>
+        <TText variant="display" color={price != null ? t.ink : t.mute} style={{ fontSize: 36 }}>{price != null ? formatEur(price, lang) : '▒▒▒▒▒ €'}</TText>
+        {price == null && waitingLabel ? <TText variant="body" color={t.mute}>{waitingLabel}</TText> : null}
+      </StickerCard>
 
       {price != null && Number.isFinite(lo) && (
-        <View style={{ height: 28, justifyContent: 'center' }}>
-          <View style={{ height: 3, backgroundColor: colors.border, borderRadius: radius.pill }} />
-          <Text style={{ position: 'absolute', left: `${pos(price)}%`, top: 0, color: colors.accent, fontSize: 18, marginLeft: -7 }}>▲</Text>
+        <View style={{ height: 30, justifyContent: 'center' }}>
+          <View style={{ height: 4, backgroundColor: t.soft, borderWidth: 2, borderColor: t.line, borderRadius: 4 }} />
+          <View style={{ position: 'absolute', left: `${pos(price)}%`, top: -4, width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderBottomWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.line, marginLeft: -6 }} />
           {players.map((p) =>
             p.guess != null ? (
-              <Text key={p.user_id} style={{ position: 'absolute', left: `${pos(p.guess)}%`, top: 8, color: p.isMe ? colors.green : colors.blue, fontSize: 14, marginLeft: -6 }}>
-                {p.isMe ? '●' : '◆'}
-              </Text>
+              <View key={p.user_id} style={{ position: 'absolute', left: `${pos(p.guess)}%`, top: 4, width: 14, height: 14, borderRadius: 7, backgroundColor: p.isMe ? t.score.good.fill : t.accent.blue, borderWidth: 2, borderColor: t.line, marginLeft: -7 }} />
             ) : null,
           )}
         </View>
       )}
 
-      <View style={{ gap: spacing.sm }}>
+      <View style={{ gap: 8 }}>
         {players.map((p) => (
-          <View key={p.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: p.isMe ? 'rgba(245,184,64,0.08)' : colors.surface, borderRadius: radius.md, padding: spacing.md }}>
-            <Avatar avatar={p.avatar} username={p.username} size={34} highlight={p.isMe} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{p.isMe ? t('you') : p.username}</Text>
-              <Text style={[type.small, { color: colors.textMuted }]}>
-                {p.guess != null ? formatEur(p.guess, lang) : t('reveal.thinking')}
-              </Text>
+          <StickerCard key={p.user_id} fill={p.isMe ? t.accent.blue : t.paper} shadow="sm" radius="card" outline={t.line} pad={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: p.isMe ? t.accent.onBlue : t.soft, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+              <TText variant="bodyBold" color={t.ink} style={{ fontFamily: t.fonts.display }}>{(p.username ?? '?').slice(0, 1).toUpperCase()}</TText>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TText variant="bodyBold" color={p.isMe ? t.accent.onBlue : t.ink} numberOfLines={1}>{p.isMe ? tr('you') : p.username}</TText>
+              <TText variant="label" color={p.isMe ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.mono500 }}>{p.guess != null ? formatEur(p.guess, lang) : tr('reveal.thinking')}</TText>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ color: colors.text, fontWeight: '700' }}>{p.score != null ? `+${p.score}` : '—'}</Text>
-              <Text style={[type.small, { color: colors.textMuted }]}>{p.total}</Text>
+              <TText variant="bodyBold" color={p.isMe ? t.accent.onBlue : t.ink} style={{ fontFamily: t.fonts.mono700 }}>{p.score != null ? `+${p.score}` : '—'}</TText>
+              <TText variant="label" color={p.isMe ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.mono500 }}>{p.total}</TText>
             </View>
-          </View>
+          </StickerCard>
         ))}
       </View>
       <View style={{ flex: 1 }} />
       {footer}
     </View>
   );
+}
+
+export function RevealPanel(props: RevealPanelProps) {
+  return <TirgusThemeProvider><RevealInner {...props} /></TirgusThemeProvider>;
 }

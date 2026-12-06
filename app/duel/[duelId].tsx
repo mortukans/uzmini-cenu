@@ -22,28 +22,49 @@ import { go, WEB_BASE } from '../../src/notifications/linking';
 import { deriveDuelState, duelOutcome, emptyLocal, opponentOf, roleOf, roundsOf, totalFromResults, type DuelLocal } from '../../src/realtime/duelState';
 import { RevealPanel, RoundPanel, type RevealPlayer } from '../../src/realtime/RoundPanel';
 import { useDuelChannel } from '../../src/realtime/useDuelChannel';
-import { Avatar } from '../../src/ui/components/Avatar';
-import { StatusChip } from '../../src/ui/components/StatusChip';
 import { Timer } from '../../src/ui/components/Timer';
-import { colors, radius, spacing, type } from '../../src/ui/theme';
+import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
+import { TText } from '../../src/ui/tirgus/TText';
+import { StickerCard } from '../../src/ui/tirgus/StickerCard';
+import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 
 const REVEAL_MS = 5000;
 
 function Btn({ label, onPress, tone = 'accent', disabled }: { label: string; onPress: () => void; tone?: 'accent' | 'ghost' | 'danger'; disabled?: boolean }) {
-  const bg = tone === 'accent' ? colors.accent : tone === 'danger' ? 'rgba(240,96,96,0.15)' : colors.surfaceAlt;
-  const fg = tone === 'accent' ? colors.accentText : tone === 'danger' ? colors.red : colors.text;
+  const t = useT();
+  const fill = tone === 'accent' ? t.accent.blue : tone === 'danger' ? t.score.bad.fill : t.soft;
+  const fg = tone === 'accent' || tone === 'danger' ? t.accent.onBlue : t.ink;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, backgroundColor: bg, paddingVertical: spacing.md, borderRadius: radius.lg, alignItems: 'center' }}>
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{label}</Text>
-    </Pressable>
+    <StickerButton fill={fill} outline={t.line} radius="button" shadow="md" press={tone === 'accent' ? 'submit' : 'key'} onPress={onPress} disabled={disabled} style={{ height: 54, alignItems: 'center', justifyContent: 'center' }}>
+      <TText variant="title" color={fg} style={{ fontFamily: t.fonts.display }}>{label}</TText>
+    </StickerButton>
   );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.xl, gap: spacing.lg, justifyContent: 'center' }}>{children}</View>;
+  const t = useT();
+  return <View style={{ flex: 1, backgroundColor: t.bg, padding: 24, gap: 16, justifyContent: 'center' }}>{children}</View>;
 }
 
-export default function DuelScreen() {
+function DuelAvatar({ name, me, size = 72 }: { name?: string | null; me?: boolean; size?: number }) {
+  const t = useT();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: me ? t.accent.pink : t.soft, borderWidth: 3, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+      <TText variant="display" color={me ? t.accent.inkOnAccent : t.ink} style={{ fontSize: size * 0.4 }}>{(name ?? '?').slice(0, 1).toUpperCase()}</TText>
+    </View>
+  );
+}
+
+function Vs() {
+  const t = useT();
+  return (
+    <StickerCard fill={t.accent.yellow} shadow="md" radius="pill" outline={t.line} pad={0} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+      <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>VS</TText>
+    </StickerCard>
+  );
+}
+
+function DuelInner() {
   const { t } = useTranslation('social');
   const lang = currentLang();
   const { duelId } = useLocalSearchParams<{ duelId: string }>();
@@ -193,25 +214,26 @@ export default function DuelScreen() {
     const p = r ? Object.values(r).find((x) => x?.price != null)?.price : undefined;
     return p ?? myResults[n]?.price_eur ?? null;
   };
+  const th = useT();
   const scoreStrip = (
-    <Text style={[type.small, { color: colors.textMuted, textAlign: 'center' }]}>
+    <TText variant="label" color={th.mute} style={{ textAlign: 'center', fontFamily: th.fonts.mono500 }}>
       {t('you')} {duel?.scores?.[me] ?? totalFromResults(duel?.results, me)} · {oppName} {duel?.scores?.[opp] ?? totalFromResults(duel?.results, opp)}
-    </Text>
+    </TText>
   );
 
   // ── render ──────────────────────────────────────────────────────────────────
 
   const banner = connection === 'reconnecting' ? (
-    <View style={{ backgroundColor: colors.surfaceAlt, padding: spacing.xs, alignItems: 'center' }}>
-      <Text style={[type.small, { color: colors.yellow }]}>{t('reconnecting')}</Text>
+    <View style={{ backgroundColor: th.soft, padding: 4, alignItems: 'center' }}>
+      <TText variant="label" color={th.score.ok.textLight}>{t('reconnecting')}</TText>
     </View>
   ) : null;
 
   if (!gateDone || state.kind === 'LOADING') {
     return (
       <Centered>
-        <ActivityIndicator color={colors.accent} />
-        {loadError ? <Text style={{ color: colors.red, textAlign: 'center' }}>{t(`err.${loadError}`, { defaultValue: loadError })}</Text> : null}
+        <ActivityIndicator color={th.ink} />
+        {loadError ? <TText variant="body" color={th.score.bad.textLight} style={{ textAlign: 'center' }}>{t(`err.${loadError}`, { defaultValue: loadError })}</TText> : null}
         <Btn tone="ghost" label={t('back')} onPress={close} />
       </Centered>
     );
@@ -219,22 +241,22 @@ export default function DuelScreen() {
 
   switch (state.kind) {
     case 'NOT_PARTICIPANT':
-      return <Centered><Text style={[type.h2, { color: colors.text }]}>{t('duel.notYours')}</Text><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
+      return <Centered><TText variant="h2" color={th.ink} style={{ textAlign: 'center' }}>{t('duel.notYours')}</TText><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
     case 'DECLINED':
-      return <Centered><Text style={[type.h2, { color: colors.text }]}>{t('duel.declinedTitle', { name: oppName })}</Text><Text style={{ color: colors.textMuted }}>{t('duel.declinedBody')}</Text><Btn label={t('duel.rematch')} onPress={onRematch} disabled={busy} /><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
+      return <Centered><TText variant="h2" color={th.ink} style={{ textAlign: 'center' }}>{t('duel.declinedTitle', { name: oppName })}</TText><TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('duel.declinedBody')}</TText><Btn label={t('duel.rematch')} onPress={onRematch} disabled={busy} /><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
     case 'EXPIRED':
-      return <Centered><Text style={[type.h2, { color: colors.text }]}>{t('duel.expiredTitle')}</Text><Text style={{ color: colors.textMuted }}>{t('duel.expiredBody', { name: oppName })}</Text><Btn label={t('duel.rematch')} onPress={onRematch} disabled={busy} /><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
+      return <Centered><TText variant="h2" color={th.ink} style={{ textAlign: 'center' }}>{t('duel.expiredTitle')}</TText><TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('duel.expiredBody', { name: oppName })}</TText><Btn label={t('duel.rematch')} onPress={onRematch} disabled={busy} /><Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} /></Centered>;
 
     case 'INVITED':
       return (
         <Centered>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
-            <Avatar avatar={oppProfile?.avatar} username={oppName} size={72} />
-            <Text style={[type.h2, { color: colors.textMuted }]}>vs</Text>
-            <Avatar avatar={profile?.avatar} username={profile?.username} size={72} highlight />
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 16 }}>
+            <DuelAvatar name={oppName} />
+            <Vs />
+            <DuelAvatar name={profile?.username} me />
           </View>
-          <Text style={[type.h1, { color: colors.text, textAlign: 'center' }]}>{t('duel.inviteTitle', { name: oppName })}</Text>
-          <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('duel.inviteBody', { n: total })}</Text>
+          <TText variant="display" color={th.ink} style={{ fontSize: 28, textAlign: 'center' }}>{t('duel.inviteTitle', { name: oppName })}</TText>
+          <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('duel.inviteBody', { n: total })}</TText>
           <Btn label={busy ? '…' : t('duel.play')} onPress={onAccept} disabled={busy} />
           <Btn tone="ghost" label={t('duel.later')} onPress={close} />
           <Btn tone="danger" label={t('duel.decline')} onPress={onDecline} disabled={busy} />
@@ -244,14 +266,14 @@ export default function DuelScreen() {
     case 'WAITING_ACCEPT':
       return (
         <Centered>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.lg }}>
-            <Avatar avatar={profile?.avatar} username={profile?.username} size={72} highlight />
-            <Text style={[type.h2, { color: colors.textMuted }]}>vs</Text>
-            <Avatar avatar={oppProfile?.avatar} username={oppName} size={72} />
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 16 }}>
+            <DuelAvatar name={profile?.username} me />
+            <Vs />
+            <DuelAvatar name={oppName} />
           </View>
-          <Text style={[type.h1, { color: colors.text, textAlign: 'center' }]}>{t('duel.waitingTitle', { name: oppName })}</Text>
-          <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('duel.waitingBody')}</Text>
-          <ActivityIndicator color={colors.accent} />
+          <TText variant="display" color={th.ink} style={{ fontSize: 28, textAlign: 'center' }}>{t('duel.waitingTitle', { name: oppName })}</TText>
+          <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('duel.waitingBody')}</TText>
+          <ActivityIndicator color={th.ink} />
           <Btn tone="ghost" label={t('duel.leaveKeep')} onPress={close} />
         </Centered>
       );
@@ -260,15 +282,19 @@ export default function DuelScreen() {
       const listing = duel!.snapshot?.[state.round - 1];
       const tok = tokens.find((x) => x.round_no === state.round);
       if (!listing || !tok) {
-        return <Centered><ActivityIndicator color={colors.accent} />{loadError ? <Text style={{ color: colors.red }}>{loadError}</Text> : null}</Centered>;
+        return <Centered><ActivityIndicator color={th.ink} />{loadError ? <TText variant="body" color={th.score.bad.textLight}>{loadError}</TText> : null}</Centered>;
       }
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RoundPanel
             listing={listing} roundNo={state.round} totalRounds={total}
             deadline={state.async ? null : duel!.round_deadline} onDeadline={onDeadline}
-            header={<View style={{ alignItems: 'center', gap: 2 }}>{scoreStrip}{oppGuessed === state.round ? <StatusChip label={t('duel.oppGuessed', { name: oppName })} tone="green" /> : null}</View>}
+            header={<View style={{ alignItems: 'center', gap: 2 }}>{scoreStrip}{oppGuessed === state.round ? (
+              <StickerCard fill={th.score.good.fill} shadow="sm" radius="pill" outline={th.line} pad={0} style={{ paddingHorizontal: 8, paddingVertical: 3 }}>
+                <TText variant="label" color={th.accent.inkOnAccent} style={{ fontFamily: th.fonts.text700 }}>{t('duel.oppGuessed', { name: oppName })}</TText>
+              </StickerCard>
+            ) : null}</View>}
             submitting={busy} onSubmit={(g) => void onSubmit(state.round, g)} onClose={confirmClose}
           />
         </View>
@@ -277,27 +303,27 @@ export default function DuelScreen() {
 
     case 'ROUND_WAITING':
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RevealPanel
             title={t('round.counter', { n: state.round, total })}
             price={null}
             players={revealPlayers(state.round)}
             waitingLabel={t('duel.waitingOpp', { name: oppName })}
-            footer={<View style={{ alignItems: 'center', gap: spacing.md }}><Timer deadline={duel!.round_deadline} onZero={onDeadline} /><Text style={[type.small, { color: colors.textMuted }]}>{t('duel.revealHint')}</Text></View>}
+            footer={<View style={{ alignItems: 'center', gap: 12 }}><Timer deadline={duel!.round_deadline} onZero={onDeadline} /><TText variant="label" color={th.mute}>{t('duel.revealHint')}</TText></View>}
           />
         </View>
       );
 
     case 'REVEAL':
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RevealPanel
             title={t('round.counter', { n: state.round, total })}
             price={priceOf(state.round)}
             players={revealPlayers(state.round)}
-            footer={<Btn tone="ghost" label={state.round >= total ? t('duel.toResult') : t('next')} onPress={() => setLocal((l) => ({ ...l, revealSeen: Math.max(l.revealSeen, state.round) }))} />}
+            footer={<Btn label={state.round >= total ? t('duel.toResult') : t('next')} onPress={() => setLocal((l) => ({ ...l, revealSeen: Math.max(l.revealSeen, state.round) }))} />}
           />
         </View>
       );
@@ -305,8 +331,8 @@ export default function DuelScreen() {
     case 'WAITING_OPPONENT_ASYNC':
       return (
         <Centered>
-          <Text style={[type.h1, { color: colors.text, textAlign: 'center' }]}>{t('duel.asyncLockedTitle', { pts: totalFromResults(duel!.results, me) || Object.values(myResults).reduce((s, r) => s + r.score, 0) })}</Text>
-          <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('duel.asyncLockedBody', { name: oppName })}</Text>
+          <TText variant="display" color={th.ink} style={{ fontSize: 28, textAlign: 'center' }}>{t('duel.asyncLockedTitle', { pts: totalFromResults(duel!.results, me) || Object.values(myResults).reduce((s, r) => s + r.score, 0) })}</TText>
+          <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('duel.asyncLockedBody', { name: oppName })}</TText>
           <Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} />
         </Centered>
       );
@@ -316,27 +342,28 @@ export default function DuelScreen() {
       const outcome = duelOutcome(d, me);
       const mine = d.scores?.[me] ?? totalFromResults(d.results, me);
       const theirs = d.scores?.[opp] ?? totalFromResults(d.results, opp);
+      const outColor = outcome === 'win' ? th.score.good.textLight : outcome === 'lose' ? th.score.bad.textLight : th.ink;
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.xl, paddingTop: spacing.xxl + spacing.lg, gap: spacing.lg }}>
-          <Text style={[type.display, { color: outcome === 'win' ? colors.green : outcome === 'lose' ? colors.red : colors.text, textAlign: 'center' }]}>{t(`duel.outcome.${outcome}`)}</Text>
-          <Text style={[type.h2, { color: colors.text, textAlign: 'center' }]}>{mine} : {theirs}</Text>
-          <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('you')} · {oppName}</Text>
-          <View style={{ gap: spacing.sm }}>
+        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 36, gap: 14 }}>
+          <TText variant="display" color={outColor} style={{ fontSize: 40, textAlign: 'center' }}>{t(`duel.outcome.${outcome}`)}</TText>
+          <TText variant="h2" color={th.ink} style={{ textAlign: 'center', fontFamily: th.fonts.mono700 }}>{mine} : {theirs}</TText>
+          <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('you')} · {oppName}</TText>
+          <View style={{ gap: 8 }}>
             {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
               const r = d.results?.[String(n)] ?? {};
               const price = priceOf(n);
               return (
-                <View key={n} style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <Text style={{ color: colors.textMuted, width: 20 }}>{n}</Text>
+                <StickerCard key={n} fill={th.paper} shadow="sm" radius="card" outline={th.line} pad={0} style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <TText variant="bodyBold" color={th.mute} style={{ width: 20, fontFamily: th.fonts.mono700 }}>{n}</TText>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.accent, fontWeight: '700' }}>{price != null ? formatEur(price, lang) : '—'}</Text>
-                    <Text style={[type.small, { color: colors.textMuted }]}>{d.snapshot?.[n - 1]?.title_hint ?? d.snapshot?.[n - 1]?.location ?? ''}</Text>
+                    <TText variant="bodyBold" color={th.ink} style={{ fontFamily: th.fonts.mono700 }}>{price != null ? formatEur(price, lang) : '—'}</TText>
+                    <TText variant="label" color={th.mute} numberOfLines={1}>{d.snapshot?.[n - 1]?.title_hint ?? d.snapshot?.[n - 1]?.location ?? ''}</TText>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ color: colors.text }}>{r[me]?.guess != null ? formatEur(r[me].guess, lang) : '—'} <Text style={{ color: colors.green }}>+{r[me]?.score ?? 0}</Text></Text>
-                    <Text style={{ color: colors.textMuted }}>{r[opp]?.guess != null ? formatEur(r[opp].guess, lang) : '—'} <Text style={{ color: colors.blue }}>+{r[opp]?.score ?? 0}</Text></Text>
+                    <TText variant="label" color={th.ink} style={{ fontFamily: th.fonts.mono500 }}>{r[me]?.guess != null ? formatEur(r[me].guess, lang) : '—'} <TText variant="label" color={th.score.good.textLight}>+{r[me]?.score ?? 0}</TText></TText>
+                    <TText variant="label" color={th.mute} style={{ fontFamily: th.fonts.mono500 }}>{r[opp]?.guess != null ? formatEur(r[opp].guess, lang) : '—'} <TText variant="label" color={th.accent.blue}>+{r[opp]?.score ?? 0}</TText></TText>
                   </View>
-                </View>
+                </StickerCard>
               );
             })}
           </View>
@@ -347,4 +374,12 @@ export default function DuelScreen() {
       );
     }
   }
+}
+
+export default function DuelScreen() {
+  return (
+    <TirgusThemeProvider>
+      <DuelInner />
+    </TirgusThemeProvider>
+  );
 }
