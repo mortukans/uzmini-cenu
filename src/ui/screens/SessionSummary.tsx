@@ -23,6 +23,7 @@ import { currentLang } from '../../i18n';
 import { screenView, track } from '../../analytics';
 import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
 import { TirgusThemeProvider } from '../tirgus';
+import { OnboardingDoneView } from '../tirgus/reveal/OnboardingDoneView';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
 import { StreakView } from '../tirgus/streak/StreakView';
 import { xpForRound } from '../../game/gameConfig';
@@ -87,15 +88,9 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
 
   if (isOnboarding) {
     return (
-      <Screen edges={['top', 'left', 'right', 'bottom']}>
-        <View style={[styles.body, styles.center]}>
-          <Text style={styles.summaryEyebrow}>{t('onboarding.done_eyebrow')}</Text>
-          <Text style={styles.big}>{t('practice.started_with', { count: total })}</Text>
-          <Text style={styles.grid}>{s.outcomes.map((o) => o.cell).join('')}</Text>
-          <Text style={styles.summarySub}>{t('onboarding.done_body')}</Text>
-        </View>
-        <Button title={t('onboarding.start')} onPress={() => { void finishOnboarding(); }} />
-      </Screen>
+      <TirgusThemeProvider>
+        <OnboardingDoneView total={total} max={max} cells={s.outcomes.map((o) => o.cell)} onStart={() => { void finishOnboarding(); }} />
+      </TirgusThemeProvider>
     );
   }
 

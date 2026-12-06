@@ -139,7 +139,12 @@
     },
     "digits": "Cipari",
     "keypad_long": "Ievadīt ar cipariem",
-    "hint_range": "Diapazons: {{min}}–{{max}}"
+    "hint_range": "Diapazons: {{min}}–{{max}}",
+    "quit_title": "Pamest spēli?",
+    "quit_body": "Šīs sesijas rezultāts netiks saglabāts.",
+    "quit_daily": "Kārtu var pabeigt vēlāk.",
+    "quit_stay": "Turpināt",
+    "quit_leave": "Pamest"
   },
   "keypad": {
     "empty": "Ievadi cenu",
@@ -545,5 +550,11 @@
       "name": "Cenu orākuls",
       "how": "Sasniedz 20. līmeni"
     }
+  },
+  "push": {
+    "ask_title": "Dienas tirgus",
+    "ask_body": "Paziņot, kad gatavs jauns dienas tirgus?",
+    "ask_yes": "Jā",
+    "ask_later": "Vēlāk"
   }
 }

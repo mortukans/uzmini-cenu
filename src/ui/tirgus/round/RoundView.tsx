@@ -6,7 +6,7 @@
  * session store for the round; the guess + submit are controlled by the screen.
  */
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoCarousel } from '../../components/PhotoCarousel';
@@ -53,12 +53,21 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
   const disabled = s.phase !== 'GUESSING';
   const head = headerFor(round, tr);
   const chips = attributeChips(round, false, tr);
+  const noHints = !onHint || s.hintTokens <= 0; // D-17: don't look tappable at 0 tokens
+
+  // D-11: ✕ must confirm before dropping a multi-round session.
+  const confirmClose = () => {
+    Alert.alert(tr('round.quit_title'), isDaily ? tr('round.quit_daily') : tr('round.quit_body'), [
+      { text: tr('round.quit_stay'), style: 'cancel' },
+      { text: tr('round.quit_leave'), style: 'destructive', onPress: onClose },
+    ]);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: bg }} edges={['top', 'left', 'right', 'bottom']}>
       {/* header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
-        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onClose} accessibilityLabel={tr('common.close')} pad={0} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={confirmClose} accessibilityLabel={tr('common.close')} pad={0} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="h3" color={t.ink}>✕</TText>
         </StickerButton>
         <RoundPips current={s.roundNo} total={total} outcomes={s.outcomes} daily={isDaily} />
@@ -114,7 +123,7 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
         ) : (
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
             {cfg.allowHints ? (
-              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onHint} disabled={!onHint} style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onHint} disabled={noHints} style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                 <HintIcon size={18} color={t.ink} />
                 <TText variant="bodyBold" color={t.ink}>{tr('round.hint')} <TText variant="bodyBold" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>({s.hintTokens})</TText></TText>
               </StickerButton>

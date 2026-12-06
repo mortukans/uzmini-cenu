@@ -1,10 +1,11 @@
 /** Tab bar (screen 01, "Common pieces"): a floating ink pill with a yellow block behind the selected tab. */
 import { Tabs } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { neutrals, accent, fonts } from '../../src/ui/tirgus/theme';
+import { useThemeSetting } from '../../src/ui/tirgus/themeStore';
 import { TText } from '../../src/ui/tirgus/TText';
 
 const ICON: Record<string, string> = {
@@ -22,12 +23,19 @@ interface TabBarProps {
 
 function TirgusTabBar({ state, descriptors, navigation }: TabBarProps) {
   const inset = useSafeAreaInsets();
+  const setting = useThemeSetting((s) => s.setting);
+  const os = useColorScheme();
+  const dark = (setting === 'system' ? (os ?? 'light') : setting) === 'dark';
+  // D-14: the ink pill (#17132E) vanishes on the dark ground (#14112B). In dark the
+  // bar uses `paper` with a faint light border and no hard shadow; light is unchanged.
   const ink = neutrals.light.line;
+  const barBg = dark ? neutrals.dark.paper : ink;
+  const barBorder = dark ? 'rgba(255,255,255,0.12)' : ink;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: 26 + inset.bottom }}>
-      {/* hard shadow */}
-      <View style={{ position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, backgroundColor: ink, borderRadius: 24 }} />
-      <View style={{ height: 64, flexDirection: 'row', backgroundColor: ink, borderRadius: 24, borderWidth: 2.5, borderColor: ink, paddingHorizontal: 6, alignItems: 'center' }}>
+      {/* hard shadow (light only) */}
+      {!dark && <View style={{ position: 'absolute', left: 4, top: 4, right: -4, bottom: -4, backgroundColor: ink, borderRadius: 24 }} />}
+      <View style={{ height: 64, flexDirection: 'row', backgroundColor: barBg, borderRadius: 24, borderWidth: dark ? 1 : 2.5, borderColor: barBorder, paddingHorizontal: 6, alignItems: 'center' }}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const { options } = descriptors[route.key];

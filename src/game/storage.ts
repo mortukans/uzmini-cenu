@@ -20,6 +20,7 @@ import type { HintType } from './hints';
 const DEVICE_KEYS = {
   onboarded: 'uc.onboarded',
   prefs: 'uc.prefs',
+  pushAsked: 'uc.push.asked', // whether we've shown the in-app "enable notifications?" card
 } as const;
 
 /** Per-user keys: stored under `userKey(base)`. */
@@ -63,6 +64,10 @@ const setUser = (base: string, value: unknown) => setJson(userKey(base), value);
 // ─── onboarding (device-global) ──────────────────────────────────────────────
 export const isOnboarded = () => getJson<boolean>(DEVICE_KEYS.onboarded, false);
 export const setOnboarded = (v = true) => setJson(DEVICE_KEYS.onboarded, v);
+
+/** Whether the in-app notification ask was already shown (asked once, after the first daily). */
+export const wasPushAsked = () => getJson<boolean>(DEVICE_KEYS.pushAsked, false);
+export const setPushAsked = (v = true) => setJson(DEVICE_KEYS.pushAsked, v);
 
 // ─── prefs (device-global) ───────────────────────────────────────────────────
 export interface Prefs {
@@ -200,6 +205,26 @@ export const setInterstitialLastShown = (ts: number) => setUser(USER_KEYS.inters
 
 /** Every per-user key of `uid` (default: the current user). */
 export const userKeysOf = (uid: string = storageUid()): string[] => Object.values(USER_KEYS).map((k) => userKey(k, uid));
+
+/**
+ * Carry the anonymous user's local state over to the signed-in user id after a
+ * link/restore (D-03/D-12): the server merge moves server data, but per-user local
+ * state (today's daily result + its round outcomes for the receipt, streaks, XP,
+ * stickers) is keyed by uid and would otherwise vanish behind the new id. Never
+ * clobbers a value already stored under the new id (a restore of an account that
+ * has already played on this device).
+ */
+export async function migrateLocalUser(fromUid: string, toUid: string): Promise<void> {
+  if (!fromUid || !toUid || fromUid === toUid) return;
+  try {
+    for (const base of Object.values(USER_KEYS)) {
+      const toK = userKey(base, toUid);
+      if ((await AsyncStorage.getItem(toK)) != null) continue;
+      const val = await AsyncStorage.getItem(userKey(base, fromUid));
+      if (val != null) await AsyncStorage.setItem(toK, val);
+    }
+  } catch { /* ignore */ }
+}
 
 /** Wipe the current user's local state (sign-out / delete account); the device flags stay untouched. */
 export async function clearUser(uid: string = storageUid()): Promise<void> {

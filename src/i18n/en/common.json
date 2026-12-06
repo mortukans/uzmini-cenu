@@ -138,7 +138,12 @@
     },
     "digits": "Keypad",
     "keypad_long": "Type with keypad",
-    "hint_range": "Range: {{min}}–{{max}}"
+    "hint_range": "Range: {{min}}–{{max}}",
+    "quit_title": "Leave the game?",
+    "quit_body": "This session's result won't be saved.",
+    "quit_daily": "You can finish the round later.",
+    "quit_stay": "Keep playing",
+    "quit_leave": "Leave"
   },
   "keypad": {
     "empty": "Enter a price",
@@ -538,5 +543,11 @@
       "name": "Price oracle",
       "how": "Reach level 20"
     }
+  },
+  "push": {
+    "ask_title": "Daily market",
+    "ask_body": "Get notified when a new daily market is ready?",
+    "ask_yes": "Yes",
+    "ask_later": "Later"
   }
 }

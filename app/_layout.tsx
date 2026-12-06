@@ -51,7 +51,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: bg }}>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bg }, animation: 'fade' }}>
+        {/* Native push (slide), not a cross-fade — a fade shows two opaque screens at
+            once on device (D-06). Modal screens below set their own slide-up. */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
           {/* Round screens: no iOS swipe-back (a horizontal swipe on the photos popped the screen mid-round). Leaving is only via ✕. */}

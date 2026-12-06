@@ -31,8 +31,16 @@ const projectId = (): string | undefined =>
   (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
   (Constants as unknown as { easConfig?: { projectId?: string } | null }).easConfig?.projectId;
 
-/** Idempotent; safe to call from a "remind me" toggle too. Returns the token or null. */
-export async function registerPushIfPossible(): Promise<string | null> {
+/**
+ * Register for push. Idempotent.
+ * - `prompt: false` (default, used on launch): register ONLY if permission is
+ *   already granted — never show the system dialog. The OS prompt on first launch
+ *   over onboarding (D-05) was this function requesting on mount.
+ * - `prompt: true` (used after the first daily, behind an in-app "Jā" card): may
+ *   show the system dialog. You get one system prompt, so spend it then.
+ * Returns the token or null.
+ */
+export async function registerPushIfPossible({ prompt = false }: { prompt?: boolean } = {}): Promise<string | null> {
   if (!Device.isDevice || Platform.OS === 'web' || !isConfigured) return null;
   const pid = projectId();
   if (!pid) {
@@ -41,7 +49,11 @@ export async function registerPushIfPossible(): Promise<string | null> {
   }
   try {
     const perm = await Notifications.getPermissionsAsync();
-    const status = perm.status === 'granted' ? perm.status : (await Notifications.requestPermissionsAsync()).status;
+    let status = perm.status;
+    if (status !== 'granted') {
+      if (!prompt || !perm.canAskAgain) return null; // never prompt on launch
+      status = (await Notifications.requestPermissionsAsync()).status;
+    }
     if (status !== 'granted') return null;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: pid });
     await registerPushToken(token, Platform.OS === 'android' ? 'android' : 'ios');
