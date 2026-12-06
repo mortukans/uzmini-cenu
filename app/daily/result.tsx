@@ -10,6 +10,8 @@ import { useAuth } from '../../src/auth/store';
 import { env, isConfigured } from '../../src/env';
 import { dailyReviewItems, pickDailyResult } from '../../src/game/dailyResult';
 import { sessionActions, useSession } from '../../src/game/session';
+import { TirgusThemeProvider } from '../../src/ui/tirgus';
+import { ReceiptView } from '../../src/ui/tirgus/reveal/ReceiptView';
 import { getDailyLocalResult, getDailyStreak, type DailyLocalResult } from '../../src/game/storage';
 import { rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
@@ -124,40 +126,32 @@ export default function DailyResult() {
     );
   }
 
+  const dstr = (() => {
+    const d = today?.day ?? new Date().toISOString().slice(0, 10);
+    const [y, m, dd] = d.split('-');
+    return `${dd}.${m}.${y}`;
+  })();
   return (
-    <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
-      {close}
-      <Text style={styles.title}>{t('daily.title', { no: view.number })}</Text>
-      <Text style={styles.total}>{view.total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')} / 5 000</Text>
-      <Text style={styles.grid}>{view.grid}</Text>
-      {streakDays >= 2 && <Text style={styles.flame}>🔥 {t('daily.streak_days', { count: streakDays })}</Text>}
-
-      {items.length > 0 && <SessionReviewList items={items} availability={availability} onPress={review} />}
-
-      <View style={styles.ranks}>
-        {!hasUsername ? (
-          <Pressable onPress={() => router.push('/sign-in')} accessibilityRole="button">
-            <Text style={styles.link}>{t('daily.username_rank')}</Text>
-          </Pressable>
-        ) : view.pending ? (
-          // submit_daily in flight: neither "unsynced" nor a rank is true yet.
-          <Skeleton height={18} width="45%" />
-        ) : !synced ? (
-          <Text style={styles.muted}>{t('daily.unsynced')}</Text>
-        ) : (
-          <>
-            {globalRank.data != null && <Text style={styles.muted}>{t('daily.rank_global', { rank: globalRank.data })}</Text>}
-            {friendsRank.data != null && <Text style={styles.muted}>{t('daily.rank_friends', { rank: friendsRank.data })}</Text>}
-          </>
-        )}
-      </View>
-
-      <Button title={copied ? t('daily.copied') : t('daily.copy')} variant="secondary" onPress={() => { void copy(); }} style={{ marginTop: spacing.xl }} />
-      <Button title={t('daily.share')} onPress={() => { void share(); }} style={{ marginTop: spacing.sm }} />
-      <Button title={t('leaderboard.title')} variant="ghost" onPress={() => router.push('/leaderboard')} style={{ marginTop: spacing.sm }} />
-      <CountdownText template={t('home.next_in', { time: '{time}' })} style={{ textAlign: 'center', marginTop: spacing.md }} />
+    <TirgusThemeProvider setting="light">
+      <ReceiptView
+        number={view.number}
+        dateStr={dstr}
+        rows={items}
+        total={view.total}
+        todayRank={synced ? globalRank.data ?? null : null}
+        friendsRank={synced ? friendsRank.data ?? null : null}
+        host={env.UNIVERSAL_LINK_HOST}
+        copied={copied}
+        nextIn={<CountdownText template={t('home.next_in', { time: '{time}' })} />}
+        onClose={() => router.dismissTo('/(tabs)')}
+        onInfo={() => router.push('/daily/info')}
+        onCopy={() => { void copy(); }}
+        onShare={() => { void share(); }}
+        onLeaderboard={() => router.push('/leaderboard')}
+        onRow={review}
+      />
       <ListingReviewSheet item={selected} availability={selected ? availability[selected.id] : undefined} onClose={() => setSelected(null)} />
-    </Screen>
+    </TirgusThemeProvider>
   );
 }
 

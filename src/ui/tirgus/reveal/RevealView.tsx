@@ -18,7 +18,7 @@ import { useReduceMotion } from '../motion';
 import { attributeChips } from '../../components/AttributeChips';
 import { formatEur } from '../../../game/format';
 import { currentLang } from '../../../i18n';
-import { useSession } from '../../../game/session';
+import { useSession, sessionActions } from '../../../game/session';
 import { isLastRound } from '../../../game/machine';
 
 const BIRKA = {
@@ -57,6 +57,9 @@ export function RevealView({ onNext, onOpenListing }: Props) {
   const o = s.lastOutcome;
   const round = o?.round ?? s.rounds[0];
   const score = useCountUp(o?.score ?? 0, t.motion.durationMs.countUp, reduce);
+  // The session waits in REVEALING until the reveal signals it is done; the stamp
+  // animation runs here, so release it on mount (the old RevealCard did this).
+  useEffect(() => { if (useSession.getState().phase === 'REVEALING') sessionActions.revealDone(); }, []);
   if (!o || !round) return null;
 
   const b = band(o.err * 100);

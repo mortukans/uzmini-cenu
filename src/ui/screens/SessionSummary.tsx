@@ -21,6 +21,8 @@ import { rigaDay } from '../../game/time';
 import { currentLang } from '../../i18n';
 import { screenView, track } from '../../analytics';
 import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvailability, type ReviewItem } from '../components';
+import { TirgusThemeProvider } from '../tirgus';
+import { SummaryView } from '../tirgus/reveal/SummaryView';
 import { colors, spacing, type } from '../theme';
 
 /** `Outcome` → the generic review row/sheet item (pure builder in src/game/review, shared with the daily result). */
@@ -85,42 +87,25 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
     );
   }
 
-  if (cfg?.mode === 'streak') {
-    return (
-      <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
-        <Text style={styles.summaryEyebrow}>{t('streak.over')}</Text>
-        <Text style={styles.big}>{s.streak}</Text>
-        <Text style={styles.summarySub}>{t('streak.best', { n: Math.max(s.streakBest, s.streak) })}</Text>
-        {items.length > 0 && (
-          <SessionReviewList
-            items={items}
-            availability={availability}
-            onPress={review}
-            highlightId={last?.round.id}
-            highlightLabel={tr('final_miss')}
-          />
-        )}
-        <Button title={t('streak.try_again')} onPress={playAgain} style={{ marginTop: spacing.xl }} />
-        <Button title={t('common.home')} variant='ghost' onPress={home} style={{ marginTop: spacing.sm }} />
-        {sheet}
-      </Screen>
-    );
-  }
-
+  const summaryMode = cfg?.mode === 'streak' ? 'streak' : 'solo';
   return (
-    <Screen scroll edges={['top', 'left', 'right', 'bottom']}>
-      <Text style={styles.summaryEyebrow}>{t('summary.title')}</Text>
-      <Text style={styles.big}>{max ? t('summary.total', { n: total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV'), max: max.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV') }) : total}</Text>
-      <Text style={styles.summarySub}>{t('summary.avg', { count: avg })}</Text>
-      {s.outcomes.length > 0 && (
-        <Text style={styles.summarySub}>{bias > 0 ? t('summary.bias_over', { pct: Math.abs(bias) }) : bias < 0 ? t('summary.bias_under', { pct: Math.abs(bias) }) : t('summary.bias_none')}</Text>
-      )}
-      {items.length > 0 && <SessionReviewList items={items} availability={availability} onPress={review} />}
-      <Button title={t('summary.play_again')} onPress={playAgain} style={{ marginTop: spacing.xl }} />
-      <Button title={t('common.home')} variant='ghost' onPress={home} style={{ marginTop: spacing.sm }} />
-      <Text style={styles.dayFoot}>{rigaDay()}</Text>
+    <TirgusThemeProvider setting="light">
+      <SummaryView
+        mode={summaryMode}
+        total={total}
+        max={max}
+        avg={avg}
+        bias={bias}
+        streak={s.streak}
+        streakBest={s.streakBest}
+        items={items}
+        availability={availability}
+        onReview={review}
+        onPlayAgain={playAgain}
+        onHome={home}
+      />
       {sheet}
-    </Screen>
+    </TirgusThemeProvider>
   );
 }
 
