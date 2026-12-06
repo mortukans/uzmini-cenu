@@ -152,18 +152,27 @@ function Friends() {
         refreshControl={<RefreshControl tintColor={t.ink} refreshing={friendsQ.isRefetching} onRefresh={invalidate} />} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <TText variant="display" color={t.ink} style={{ fontSize: 30 }}>{tr('friends.title')}</TText>
 
-        {/* rooms */}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <StickerButton fill={t.accent.pink} outline={t.line} radius="card" shadow="md" onPress={onCreateRoom} pad={12} style={{ flex: 1, gap: 2 }}>
-            <TText variant="bodyBold" color={t.accent.inkOnAccent}>{busy === 'room' ? '…' : tr('room.create')}</TText>
-            <TText variant="label" color={t.accent.inkOnAccent} style={{ opacity: 0.8 }}>{tr('room.createHint')}</TText>
+        {/* rooms — full-width stacked cards (D-20): create (title + subtitle + "+"),
+            then the code field with "Pievienoties" beside it. */}
+        <View style={{ gap: 10 }}>
+          <StickerButton fill={t.accent.pink} outline={t.line} radius="card" shadow="md" onPress={onCreateRoom} pad={14} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <TText variant="bodyBold" color={t.accent.inkOnAccent}>{busy === 'room' ? '…' : tr('room.create')}</TText>
+              <TText variant="label" color={t.accent.inkOnAccent} style={{ opacity: 0.85 }}>{tr('room.createHint')}</TText>
+            </View>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.paper, borderWidth: 2.5, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+              <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>+</TText>
+            </View>
           </StickerButton>
-          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={12} style={{ flex: 1, gap: 4 }}>
-            <TextInput value={joinCode} onChangeText={(v) => setJoinCode(v.toUpperCase())} maxLength={4} autoCapitalize="characters" autoCorrect={false}
-              placeholder={tr('room.codePlaceholder')} placeholderTextColor={t.mute} onSubmitEditing={onJoinRoom}
-              style={{ color: t.ink, fontSize: 18, fontFamily: t.fonts.mono700, letterSpacing: 4, padding: 0 }} />
-            <StickerButton fill="transparent" outline={null} shadow="sm" onPress={onJoinRoom} disabled={joinCode.length < 4} pad={0} press="step">
-              <TText variant="label" color={joinCode.length >= 4 ? t.accent.pinkDeep : t.mute} style={{ fontFamily: t.fonts.text700 }}>{busy === 'join' ? '…' : tr('room.join')}</TText>
+          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('room.codeLabel', { defaultValue: 'KODS' })}</TText>
+              <TextInput value={joinCode} onChangeText={(v) => setJoinCode(v.toUpperCase())} maxLength={4} autoCapitalize="characters" autoCorrect={false}
+                placeholder={tr('room.codePlaceholder')} placeholderTextColor={t.mute} onSubmitEditing={onJoinRoom}
+                style={{ color: t.ink, fontSize: 22, fontFamily: t.fonts.mono700, letterSpacing: 6, padding: 0, marginTop: 2 }} />
+            </View>
+            <StickerButton fill={joinCode.length >= 4 ? t.accent.blue : t.soft} outline={t.line} radius="button" shadow="sm" onPress={onJoinRoom} disabled={joinCode.length < 4} press="step" style={{ height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' }}>
+              <TText variant="bodyBold" color={joinCode.length >= 4 ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.text700 }}>{busy === 'join' ? '…' : tr('room.join')}</TText>
             </StickerButton>
           </StickerCard>
         </View>

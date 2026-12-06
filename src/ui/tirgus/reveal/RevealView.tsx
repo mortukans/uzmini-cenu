@@ -28,6 +28,7 @@ const BIRKA = {
   ok: require('../../../../assets/lottie/birka-meh.json'),
   bad: require('../../../../assets/lottie/birka-oops.json'),
 };
+const CONFETTI = require('../../../../assets/lottie/confetti-stickers.json');
 const VERDICT_FALLBACK = { good: 'TUVU!', ok: 'GANDRĪZ', bad: 'GARĀM' } as const;
 
 /** Count a number up from 0 to `to` over `ms`, honouring Reduce Motion. */
@@ -86,12 +87,19 @@ export function RevealView({ onNext, onOpenListing }: Props) {
     // Light: the sunny price-tag yellow. Dark: the dark screen ground, so the quote,
     // chips and "Source" stay readable instead of pale-on-yellow (R-2).
     <SafeAreaView style={{ flex: 1, backgroundColor: t.mode === 'dark' ? t.bg : t.accent.yellow }} edges={['top', 'left', 'right', 'bottom']}>
+      {/* confetti on a green result (D-10): full-width overlay, non-interactive, once */}
+      {b === 'good' && !reduce ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20 }}>
+          <Lottie source={CONFETTI} autoPlay loop={false} style={{ flex: 1 }} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
         <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onNext} accessibilityLabel={tr('common.close')} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="h3" color={t.ink}>✕</TText>
         </StickerButton>
         <TText variant="title" color={t.ink}>{tr('round.round_of', { n: o.roundNo, total: s.config?.totalRounds ?? 5, defaultValue: `${o.roundNo}.` })}</TText>
-        <TText variant="mono" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{s.outcomes.reduce((a, x) => a + x.score, 0)} p.</TText>
+        {/* header total counts up with the stamp (D-16), not a jump to the final value */}
+        <TText variant="mono" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{s.outcomes.reduce((a, x) => a + x.score, 0) - (o.score ?? 0) + score} p.</TText>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 14 }} showsVerticalScrollIndicator={false}>
@@ -138,7 +146,7 @@ export function RevealView({ onNext, onOpenListing }: Props) {
 
         {/* mascot + XP chip */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Lottie source={BIRKA[b]} autoPlay loop={false} style={{ width: 46, height: 46 }} fallback={<BirkaMascot size={46} />} />
+          <Lottie source={BIRKA[b]} autoPlay loop={false} style={{ width: 44, height: 52 }} fallback={<BirkaMascot size={50} />} />
           {quip ? (
             <StickerCard fill={t.paper} shadow="sm" radius="card" outline={t.line} pad={10} style={{ flex: 1, minWidth: 0 }}>
               <TText variant="body" color={t.ink}>{quip}</TText>

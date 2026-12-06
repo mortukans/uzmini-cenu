@@ -124,7 +124,8 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
                 {it.photoUrls[0] ? <Image source={{ uri: it.photoUrls[0] }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
               </StickerCard>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.title}</TText>
+                {/* category · location (D-18), as on the receipt */}
+                <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.subtitle ? `${it.title} · ${it.subtitle}` : it.title}</TText>
                 <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{formatEur(it.price, lang)} · {tr('reveal.you_short', { defaultValue: 'tu' })} {formatEur(it.guess, lang)}</TText>
                 {gone ? <TText variant="label" color={t.score.bad.textLight}>● {tr('review:removed', { defaultValue: 'Vairs nav pieejams' })}</TText> : null}
               </View>

@@ -31,6 +31,7 @@ import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '../api/supabase';
 import { RpcError, claimMerge, prepareMerge, updateProfile } from '../api/rpc';
 import { env, isConfigured } from '../env';
+import { migrateLocalUser } from '../game/storage';
 import { currentLang } from '../i18n';
 
 export type Provider = 'apple' | 'google';
@@ -176,6 +177,11 @@ export async function linkOrSignIn(provider: Provider): Promise<LinkResult> {
     const r = await claimMerge(mergeToken);
     result = r.merged ? 'linked' : 'restored';
   }
+
+  // 3b. move the old uid's LOCAL state (today's daily + its rows, streaks, XP,
+  //     stickers) onto the new uid — the server merge only moves server data, so
+  //     without this the receipt rows and streak counters vanish after sign-in.
+  await migrateLocalUser(before.user.id, newId);
 
   // 4. the language the user is looking at wins over the profile's stored one.
   //    Must run before the store refreshes the profile (afterLink) so nothing

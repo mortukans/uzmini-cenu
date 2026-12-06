@@ -92,7 +92,7 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
                 <StickerButton key={`${it.id}-${i}`} fill={t.paper} outline={null} shadow="sm" radius="key" onPress={() => onRow(it)} press={null} pad={0} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
                   <TText variant="monoBold" color={t.ink} style={{ width: 20 }}>{i + 1}</TText>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.title}</TText>
+                    <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.subtitle ? `${it.title} · ${it.subtitle}` : it.title}</TText>
                     <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{tr('receipt.row.guess', { real: formatEur(it.price, lang), guess: formatEur(it.guess, lang) })}</TText>
                   </View>
                   <TText variant="monoBold" color={t.ink} style={{ marginRight: 8 }}>{it.score}</TText>
@@ -121,9 +121,10 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
         </View>
       </ScrollView>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 6 }}>
+      {/* D-13: give the footer row real height (min 44pt) so the link isn't clipped. */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 6, minHeight: 44 }}>
         {nextIn ?? <View />}
-        <StickerButton fill={'transparent'} outline={null} shadow="sm" onPress={onLeaderboard} pad={0} press={null} style={{ paddingVertical: 4 }}>
+        <StickerButton fill={'transparent'} outline={null} shadow="sm" onPress={onLeaderboard} pad={0} press={null} style={{ paddingVertical: 10 }}>
           <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('leaderboard.title')} →</TText>
         </StickerButton>
       </View>

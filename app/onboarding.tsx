@@ -27,6 +27,7 @@ import { StickerCard } from '../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../src/ui/tirgus/StickerButton';
 import { Lottie } from '../src/ui/tirgus/Lottie';
 import { LogoMark } from '../src/ui/tirgus/art';
+import { StickerMark } from '../src/ui/tirgus/StickerMark';
 
 const SLIDES = 4;
 const LOGO_DROP = require('../assets/lottie/logo-drop-swing.json');
@@ -40,7 +41,11 @@ function Onboard() {
   const [lang, setLangState] = useState<Lang>(currentLang());
   const [busy, setBusy] = useState(false);
 
-  const BG = [t.accent.yellow, t.category.auto, t.accent.pink, t.category.houses];
+  // Dark mode (Replay intro): every slide sits on the dark ground, keeping the
+  // logo + accents (D-15). Light: each slide its own world colour.
+  const BG = t.mode === 'dark'
+    ? [t.bg, t.bg, t.bg, t.bg]
+    : [t.accent.yellow, t.category.auto, t.accent.pink, t.category.houses];
 
   useEffect(() => { screenView('onboarding'); track('onboarding_start'); }, []);
 
@@ -96,7 +101,9 @@ function Onboard() {
           <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.tagline')}</TText>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             {SUPPORTED.map((l) => (
-              <StickerButton key={l} fill={lang === l ? t.line : t.paper} outline={t.line} radius="pill" shadow="sm" press="step" tilt={lang === l ? -3 : 0} onPress={() => { void pickLang(l); }} pad={0} style={{ paddingHorizontal: 18, paddingVertical: 10, minWidth: 64, alignItems: 'center' }}>
+              // Explicit height + justifyContent (D-04): a pad={0} chip with a flex:1 face
+              // and no height collapses to zero on device (yoga) and hides its label.
+              <StickerButton key={l} fill={lang === l ? t.line : t.paper} outline={t.line} radius="pill" shadow="sm" press="step" tilt={lang === l ? -3 : 0} onPress={() => { void pickLang(l); }} style={{ height: 46, minWidth: 68, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
                 <TText variant="bodyBold" color={lang === l ? t.accent.yellow : t.ink}>{l.toUpperCase()}</TText>
               </StickerButton>
             ))}
@@ -117,13 +124,22 @@ function Onboard() {
 
         {/* 3 · daily + duel */}
         <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
+          {/* No emoji (D-08): band-sticker dots for the daily, "VS" discs for duels. */}
           <View style={{ flexDirection: 'row', gap: 16 }}>
-            <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} tilt={-3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <TText variant="display" style={{ fontSize: 40 }} color={t.ink}>📅</TText>
+            <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} tilt={-3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 4 }}>
+                {(['good', 'ok', 'bad'] as const).map((b) => <StickerMark key={b} band={b} size={22} />)}
+              </View>
               <TText variant="label" color={t.ink}>{tr('home.daily')}</TText>
             </StickerCard>
-            <StickerCard fill={t.accent.yellow} shadow="md" radius="card" outline={t.line} tilt={3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <TText variant="display" style={{ fontSize: 40 }} color={t.ink}>⚔️</TText>
+            <StickerCard fill={t.accent.yellow} shadow="md" radius="card" outline={t.line} tilt={3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                {['M', 'VS', 'K'].map((s, i) => (
+                  <View key={i} style={{ width: s === 'VS' ? 26 : 28, height: 28, borderRadius: 14, backgroundColor: s === 'VS' ? t.accent.lever : t.paper, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+                    <TText variant="label" color={s === 'VS' ? '#FFFFFF' : t.ink} style={{ fontFamily: t.fonts.display, fontSize: 11 }}>{s}</TText>
+                  </View>
+                ))}
+              </View>
               <TText variant="label" color={t.ink}>{tr('home.duel')}</TText>
             </StickerCard>
           </View>
@@ -134,8 +150,9 @@ function Onboard() {
 
         {/* 4 · save progress */}
         <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
+          {/* No emoji (D-08): the logo tag instead of a cloud. */}
           <StickerCard fill={t.paper} shadow="hero" radius="pill" outline={t.line} pad={0} style={{ width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <TText variant="display" style={{ fontSize: 44 }} color={t.ink}>☁️</TText>
+            <LogoMark size={56} />
           </StickerCard>
           <TText variant="h1" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s4_title')}</TText>
           <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s4_body')}</TText>
