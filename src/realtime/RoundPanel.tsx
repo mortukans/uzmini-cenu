@@ -10,14 +10,16 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import type { Category, ListingAttributes, StrippedListing } from '../api/types';
-import { formatEur, MAX_DIGITS, QUICK_STEPS } from '../game/format';
+import type { Category, CategoryFilter, ListingAttributes, StrippedListing } from '../api/types';
+import { formatEur } from '../game/format';
 import { currentLang } from '../i18n';
 import { Timer } from '../ui/components/Timer';
 import { TirgusThemeProvider, useT } from '../ui/tirgus';
 import { TText } from '../ui/tirgus/TText';
 import { StickerCard } from '../ui/tirgus/StickerCard';
 import { StickerButton } from '../ui/tirgus/StickerButton';
+import { CenuAutomats } from '../ui/tirgus/round/CenuAutomats';
+import { KeypadSheet } from '../ui/tirgus/round/KeypadSheet';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -79,25 +81,15 @@ function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onD
   const t = useT();
   const { t: tr } = useTranslation('social');
   const { width } = useWindowDimensions();
-  const [digits, setDigits] = useState('');
+  const [value, setValue] = useState(0);
+  const [pad, setPad] = useState(false);
   const [photo, setPhoto] = useState(0);
   const cat = listing.category;
-  const maxDigits = MAX_DIGITS[cat] ?? 7;
-  const [stepSmall, stepBig] = QUICK_STEPS[cat] ?? QUICK_STEPS.all;
-  const value = digits ? Number(digits) : 0;
+  const catFilter = (['cars', 'flats', 'houses', 'all'].includes(cat) ? cat : 'all') as CategoryFilter;
   const chips = useMemo(() => attributeChips(listing.attributes ?? {}, cat), [listing, cat]);
   const photos = listing.photo_urls?.length ? listing.photo_urls : [];
-  const lang = currentLang();
-
-  const setValue = (n: number) => setDigits(n <= 0 ? '' : String(Math.min(n, 10 ** maxDigits - 1)));
-  const tap = (k: string) => {
-    if (disabled) return;
-    if (k === '⌫') return setDigits((d) => d.slice(0, -1));
-    if (k === '000') return setDigits((d) => (d ? (d + '000').slice(0, maxDigits) : d));
-    setDigits((d) => (d + k).replace(/^0+/, '').slice(0, maxDigits));
-  };
-  const canSubmit = value > 0 && !disabled && !submitting;
   const photoW = width - 32;
+  const busy = disabled || submitting;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -110,7 +102,7 @@ function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onD
         {deadline ? <Timer deadline={deadline} offsetMs={offsetMs} onZero={onDeadline} compact /> : null}
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 10 }} bounces={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16, gap: 14 }} bounces={false}>
         <View style={{ marginHorizontal: 16 }}>
           <StickerCard fill={t.line} shadow="md" radius="card" outline={t.line} pad={0} style={{ overflow: 'hidden' }}>
             {photos.length ? (
@@ -130,39 +122,25 @@ function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onD
           )}
         </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingTop: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16 }}>
           <Chip label={tr(`category.${cat}`)} accent />
           {listing.location ? <Chip label={listing.location} /> : null}
           {chips.map((c, i) => <Chip key={i} label={c} />)}
         </View>
 
-        <TText variant="display" color={value ? t.ink : t.mute} style={{ fontSize: 36, fontFamily: t.fonts.mono700, textAlign: 'center', marginTop: 16 }}>
-          {value ? formatEur(value, lang) : tr('round.placeholder')}
-        </TText>
+        {/* the slot machine — same input model as free play (F-21) */}
+        <View style={{ marginTop: 2 }}>
+          <CenuAutomats value={value} onChange={setValue} category={catFilter} onSubmit={() => { if (!busy && value > 0) onSubmit(value); }} disabled={busy} />
+        </View>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 8, paddingHorizontal: 16 }}>
-          {[-stepBig, -stepSmall, stepSmall, stepBig].map((s) => (
-            <StickerButton key={s} fill={t.soft} outline={t.line} radius="pill" shadow="sm" press="step" disabled={disabled} onPress={() => setValue(value + s)} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 7 }}>
-              <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>{s > 0 ? `+${s}` : s}</TText>
-            </StickerButton>
-          ))}
+        <View style={{ paddingHorizontal: 16 }}>
+          <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={() => setPad(true)} disabled={busy} style={{ height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <TText variant="bodyBold" color={t.ink}>{tr('round.digits', { ns: 'common' })}</TText>
+          </StickerButton>
         </View>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 16, gap: 8 }}>
-        {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['000', '0', '⌫']].map((row) => (
-          <View key={row.join()} style={{ flexDirection: 'row', gap: 8 }}>
-            {row.map((k) => (
-              <StickerButton key={k} fill={t.paper} outline={t.line} radius="key" shadow="sm" press="key" onPress={() => tap(k)} disabled={disabled} style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-                <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>{k}</TText>
-              </StickerButton>
-            ))}
-          </View>
-        ))}
-        <StickerButton disabled={!canSubmit} fill={canSubmit ? t.accent.blue : t.soft} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => onSubmit(value)} style={{ height: 54, alignItems: 'center', justifyContent: 'center', marginTop: 2, marginBottom: 16 }}>
-          <TText variant="title" color={canSubmit ? t.accent.onBlue : t.mute} style={{ fontFamily: t.fonts.display }}>{submitting ? tr('round.submitting') : tr('round.submit')}</TText>
-        </StickerButton>
-      </View>
+      <KeypadSheet visible={pad} value={value} category={catFilter} onApply={setValue} onClose={() => setPad(false)} />
     </View>
   );
 }
