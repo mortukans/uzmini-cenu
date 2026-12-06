@@ -60,11 +60,16 @@ export function StreakView({ streak, best, over, marginPct, last, onContinue, on
           <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{over ? tr('streak.best', { n: Math.max(best, streak) }) : tr('streak.to_record', { n: Math.max(1, best + 1 - streak) })}</TText>
         </View>
 
-        {/* big flame with the count on it (stays coloured) */}
+        {/* big flame with the count on it. Over: the flame desaturates to grey — the
+            fire is out (R-5). In progress: a live pink flame by tier. */}
         <View style={{ alignItems: 'center', justifyContent: 'center', height: 164 }}>
-          <Lottie source={FLAME[tier]} autoPlay loop style={{ width: 150, height: 150 }} fallback={<FlameIcon size={150} color={t.accent.pink} />} />
+          {over ? (
+            <FlameIcon size={150} color="#9A93B5" />
+          ) : (
+            <Lottie source={FLAME[tier]} autoPlay loop style={{ width: 150, height: 150 }} fallback={<FlameIcon size={150} color={t.accent.pink} />} />
+          )}
           <View style={{ position: 'absolute' }}>
-            <TText variant="display" color={t.accent.yellow} style={{ fontSize: 56 }}>{streak}</TText>
+            <TText variant="display" color={over ? '#FFFFFF' : t.accent.yellow} style={{ fontSize: 56 }}>{streak}</TText>
           </View>
         </View>
 

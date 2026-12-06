@@ -1,7 +1,8 @@
 /** Daily tab (screen 06-adjacent): today's challenge + status, and the streak stalls. */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ScrollView } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +28,29 @@ const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '�
 // Same order as Home's stall grid (Auto first), per F-13 polish.
 const STREAK_CATS: CategoryFilter[] = ['cars', 'flats', 'houses', 'all'];
 const WORLD: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
+
+/** Loading skeleton for the daily card (R-4-of-v0.4.2 review): shimmering placeholder
+ *  rows instead of a blank white box while the daily RPC is in flight. */
+function DailySkeleton() {
+  const t = useT();
+  const pulse = useSharedValue(0.4);
+  useEffect(() => { pulse.value = withRepeat(withTiming(0.85, { duration: 700 }), -1, true); }, [pulse]);
+  const style = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  const Bar = ({ w, h = 14, mt = 0 }: { w: number | `${number}%`; h?: number; mt?: number }) => (
+    <Animated.View style={[{ width: w, height: h, borderRadius: h / 2, backgroundColor: t.soft, marginTop: mt }, style]} />
+  );
+  return (
+    <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={18} style={{ gap: 12, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 2 }}>
+        {[0, 1, 2, 3, 4].map((i) => <Animated.View key={i} style={[{ width: 30, height: 30, borderRadius: 8, backgroundColor: t.soft }, style]} />)}
+      </View>
+      <Bar w={120} h={10} mt={4} />
+      <Bar w={180} h={34} mt={6} />
+      <Animated.View style={[{ width: '100%', height: 60, borderRadius: 16, backgroundColor: t.soft, marginTop: 6 }, style]} />
+      <Bar w={100} h={10} mt={2} />
+    </StickerCard>
+  );
+}
 
 function Daily() {
   const t = useT();
@@ -65,7 +89,7 @@ function Daily() {
         <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('home.daily').toUpperCase()}</TText>
 
         {daily.isLoading && isConfigured ? (
-          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={20}><View style={{ height: 120 }} /></StickerCard>
+          <DailySkeleton />
         ) : preparing || (!set && !daily.isError) ? (
           <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={16} style={{ gap: 12, alignItems: 'center' }}>
             <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('daily.preparing')}</TText>

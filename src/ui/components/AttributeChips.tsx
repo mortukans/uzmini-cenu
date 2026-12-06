@@ -10,6 +10,11 @@ import { colors, radius, spacing, type } from '../theme';
 
 const grouped = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
+// A plot/area under ~10 m² is a bad parse from SS (e.g. "plot 1 m²"), not a real
+// listing — hide it rather than show garbage.
+const MIN_AREA_M2 = 10;
+const plausibleArea = (m2: number | null | undefined): m2 is number => typeof m2 === 'number' && m2 >= MIN_AREA_M2;
+
 export function landLabel(m2: number, t: (k: string, o?: Record<string, unknown>) => string): string {
   if (m2 >= 10_000) return t('attr.ha', { n: (m2 / 10_000).toFixed(1).replace('.', ',').replace(',0', '') });
   return t('attr.m2', { n: grouped(m2) });
@@ -21,14 +26,14 @@ export function attributeChips(listing: Pick<StrippedListing, 'category' | 'attr
   switch (listing.category as Category) {
     case 'flats':
       if (a.rooms) out.push(t('attr.rooms', { count: a.rooms }));
-      if (a.m2) out.push(t('attr.m2', { n: grouped(a.m2) }));
+      if (plausibleArea(a.m2)) out.push(t('attr.m2', { n: grouped(a.m2) }));
       if (a.floor) out.push(a.floors_total ? `${a.floor}/${a.floors_total}` : t('attr.floor', { n: a.floor }));
       if (a.series) out.push(a.series);
       if (reveal && a.house_type) out.push(a.house_type);
       break;
     case 'houses':
-      if (a.m2) out.push(t('attr.m2', { n: grouped(a.m2) }));
-      if (a.land_m2) out.push(t('attr.land', { v: landLabel(a.land_m2, t) }));
+      if (plausibleArea(a.m2)) out.push(t('attr.m2', { n: grouped(a.m2) }));
+      if (plausibleArea(a.land_m2)) out.push(t('attr.land', { v: landLabel(a.land_m2, t) }));
       if (a.floors_total) out.push(t('attr.floors', { count: a.floors_total }));
       if (a.year) out.push(String(a.year));
       if (reveal && a.rooms) out.push(t('attr.rooms', { count: a.rooms }));
@@ -48,7 +53,7 @@ export function attributeChips(listing: Pick<StrippedListing, 'category' | 'attr
       if (a.manufacturer) out.push(a.manufacturer);
       break;
     case 'land':
-      if (a.land_m2) out.push(landLabel(a.land_m2, t));
+      if (plausibleArea(a.land_m2)) out.push(landLabel(a.land_m2, t));
       if (a.subcategory) out.push(a.subcategory);
       break;
   }

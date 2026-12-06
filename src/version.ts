@@ -4,4 +4,4 @@
  * always matches the build (R-8 — the Profile used to show a stale value on web).
  * Bump this on every release.
  */
-export const APP_VERSION = '0.4.3';
+export const APP_VERSION = '0.4.4';
