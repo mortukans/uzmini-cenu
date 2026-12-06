@@ -11,6 +11,7 @@ import { useAuth } from '../src/auth/store';
 import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
 import { RewardOverlay } from '../src/ui/tirgus/rewards/RewardOverlay';
+import { useThemeSetting } from '../src/ui/tirgus/themeStore';
 import { colors } from '../src/ui/theme';
 
 // Tirgus redesign fonts. Keys match src/ui/tirgus/theme.ts `fonts`.
@@ -31,7 +32,8 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   const { ready, bootstrap } = useAuth();
   const [fontsLoaded] = useFonts(TIRGUS_FONTS);
-  useEffect(() => { void bootstrap(); }, [bootstrap]);
+  const loadTheme = useThemeSetting((s) => s.load);
+  useEffect(() => { void bootstrap(); void loadTheme(); }, [bootstrap, loadTheme]);
   usePushNotifications();
   useAnalyticsBootstrap();
 

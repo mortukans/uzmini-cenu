@@ -69,12 +69,13 @@ export interface Prefs {
   category: CategoryFilter;
   haptics: boolean;
   lang?: 'lv' | 'ru' | 'en';
+  theme: 'light' | 'dark' | 'system';
 }
-export const DEFAULT_PREFS: Prefs = { category: 'flats', haptics: true };
+export const DEFAULT_PREFS: Prefs = { category: 'flats', haptics: true, theme: 'light' };
 export async function getPrefs(): Promise<Prefs> {
   // Old stored prefs may carry region / filters fields: they are ignored.
   const stored = await getJson<Partial<Prefs>>(DEVICE_KEYS.prefs, {});
-  return { ...DEFAULT_PREFS, category: stored.category ?? DEFAULT_PREFS.category, haptics: stored.haptics ?? DEFAULT_PREFS.haptics, ...(stored.lang ? { lang: stored.lang } : {}) };
+  return { ...DEFAULT_PREFS, category: stored.category ?? DEFAULT_PREFS.category, haptics: stored.haptics ?? DEFAULT_PREFS.haptics, theme: stored.theme ?? DEFAULT_PREFS.theme, ...(stored.lang ? { lang: stored.lang } : {}) };
 }
 /** Merge a patch into the stored prefs (category / haptics / lang only). */
 export async function setPrefs(patch: Partial<Prefs>): Promise<void> {

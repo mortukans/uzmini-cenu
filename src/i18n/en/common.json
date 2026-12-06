@@ -259,7 +259,11 @@
     "delete_confirm2": "Yes, delete everything",
     "no_username_card": "Pick a username to play with friends and appear on the leaderboard.",
     "level": "Level",
-    "album": "Sticker album"
+    "album": "Sticker album",
+    "theme": "Dark mode",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_system": "Auto"
   },
   "rewards": {
     "level_up": "Level up!",
