@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView } from 'react-native';
-import Constants from 'expo-constants';
+import { APP_VERSION } from '../../src/version';
 import { deleteMe, setUsername as saveUsernameRpc, updateProfile, RpcError } from '../../src/api/rpc';
 import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
@@ -240,7 +240,7 @@ function Profile() {
           <Row label={tr('profile.delete_account')} onPress={deleteAccount} danger />
         </Card>
 
-        <TText variant="label" color={t.mute} style={{ textAlign: 'center', marginTop: 20, opacity: 0.6 }}>v{Constants.expoConfig?.version ?? 'dev'}</TText>
+        <TText variant="label" color={t.mute} style={{ textAlign: 'center', marginTop: 20, opacity: 0.6 }}>v{APP_VERSION}</TText>
       </ScrollView>
     </SafeAreaView>
   );

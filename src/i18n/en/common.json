@@ -161,11 +161,9 @@
     "a11y": "Photo {{n}} of {{total}}"
   },
   "attr": {
-    "rooms": "{{n}} rooms",
     "m2": "{{n}} m²",
     "ha": "{{n}} ha",
     "floor": "floor {{n}}",
-    "floors": "{{n}} floors",
     "land": "plot {{v}}",
     "inspection": "MOT until {{until}}",
     "fuel": {
@@ -178,7 +176,11 @@
     "gearbox": {
       "auto": "Automatic",
       "manual": "Manual"
-    }
+    },
+    "rooms_one": "{{count}} room",
+    "rooms_other": "{{count}} rooms",
+    "floors_one": "{{count}} floor",
+    "floors_other": "{{count}} floors"
   },
   "reveal": {
     "your_guess": "Your guess",
@@ -208,8 +210,9 @@
       "bad": "Missed, but that's SS for you."
     },
     "xp": "+{{xp}} XP",
-    "more_photos": "+{{n}} photos",
-    "points": "points"
+    "points": "points",
+    "more_photos_one": "+{{count}} photo",
+    "more_photos_other": "+{{count}} photos"
   },
   "hint": {
     "sheet_title": "Hint",
@@ -253,7 +256,8 @@
     "new_record": "New record!",
     "last_guess": "Last guess",
     "limit": "limit {{p}}%",
-    "again": "Another streak"
+    "again": "Another streak",
+    "off_by": "{{pct}} % off"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",

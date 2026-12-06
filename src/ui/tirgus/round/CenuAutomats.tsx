@@ -65,7 +65,7 @@ export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: 
           <View style={{ position: 'absolute', left: -5, top: 51, zIndex: 3, width: 0, height: 0, borderTopWidth: 9, borderBottomWidth: 9, borderLeftWidth: 11, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: t.accent.pinkDeep }} />
           <View
             accessibilityLabel={tr('round.reels.a11y', { price: formatEur(value, lang) })}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: t.paper, borderWidth: 3, borderColor: t.line, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 4, height: 126 }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: t.line, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 4, height: 126 }}
           >
             {digits.map((d, i) => (
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -82,7 +82,7 @@ export function CenuAutomats({ value, onChange, category, onSubmit, disabled }: 
                 ) : null}
               </View>
             ))}
-            <TText variant="display" color={t.ink} style={{ fontSize: 18, marginLeft: 3 }}>€</TText>
+            <TText variant="display" color="#17132E" style={{ fontSize: 18, marginLeft: 3 }}>€</TText>
           </View>
         </View>
       </StickerCard>

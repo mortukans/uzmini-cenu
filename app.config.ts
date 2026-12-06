@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { APP_VERSION } from './src/version';
 
 const BUNDLE_ID = 'lv.uzminicenu.app';
 const LINK_HOST = process.env.EXPO_PUBLIC_UNIVERSAL_LINK_HOST ?? 'uzminicenu.lv';
@@ -10,7 +11,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Uzmini Cenu',
   slug: 'uzmini-cenu',
   scheme: 'uzminicenu',
-  version: '0.4.2',
+  version: APP_VERSION,
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',

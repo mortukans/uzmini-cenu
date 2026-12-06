@@ -45,7 +45,9 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
 
   const category = (cfg.category ?? 'all') as CategoryFilter;
   const worldKey = round.category && WORLD[round.category] ? WORLD[round.category] : WORLD[category] ?? 'all';
-  const bg = t.category[worldKey];
+  // Light: the category's world colour. Dark: the dark screen ground, per the
+  // handoff (R-3 — Mārtiņš can switch this back to the world colour if he prefers).
+  const bg = t.mode === 'dark' ? t.bg : t.category[worldKey];
   const isDaily = cfg.mode === 'daily';
   const total = cfg.totalRounds ?? (cfg.mode === 'streak' ? Math.max(s.roundNo, 1) : 10);
   const disabled = s.phase !== 'GUESSING';
@@ -77,7 +79,7 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
         <View style={{ marginTop: 6 }}>
           <View style={{ position: 'absolute', top: -6, left: 60, width: 64, height: 18, backgroundColor: t.accent.yellow, opacity: 0.9, transform: [{ rotate: '-3deg' }], zIndex: 3, borderRadius: 2 }} />
           <StickerCard fill={t.line} shadow="md" radius="card" outline={t.line} tilt={-1.5} pad={0} style={{ overflow: 'hidden' }}>
-            <PhotoCarousel urls={round.photo_urls} category={round.category} source={tr('reveal.source', { source: round.source })} listingId={round.id} height={224} />
+            <PhotoCarousel urls={round.photo_urls} category={round.category} source={tr('reveal.source', { source: round.source })} listingId={round.id} height={224} dotsPosition="top" />
           </StickerCard>
           {/* title ribbon */}
           <View style={{ position: 'absolute', bottom: -10, left: 8, zIndex: 4, transform: [{ rotate: '2deg' }] }}>

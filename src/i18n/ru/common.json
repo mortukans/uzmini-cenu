@@ -163,11 +163,9 @@
     "a11y": "Фото {{n}} из {{total}}"
   },
   "attr": {
-    "rooms": "{{n}} комн.",
     "m2": "{{n}} м²",
     "ha": "{{n}} га",
     "floor": "{{n}} эт.",
-    "floors": "{{n}} этажа",
     "land": "участок {{v}}",
     "inspection": "ТО до {{until}}",
     "fuel": {
@@ -180,7 +178,15 @@
     "gearbox": {
       "auto": "Автомат",
       "manual": "Механика"
-    }
+    },
+    "rooms_one": "{{count}} комната",
+    "rooms_few": "{{count}} комнаты",
+    "rooms_many": "{{count}} комнат",
+    "rooms_other": "{{count}} комнаты",
+    "floors_one": "{{count}} этаж",
+    "floors_few": "{{count}} этажа",
+    "floors_many": "{{count}} этажей",
+    "floors_other": "{{count}} этажа"
   },
   "reveal": {
     "your_guess": "Твой ответ",
@@ -212,8 +218,11 @@
       "bad": "Мимо, но такой уж SS."
     },
     "xp": "+{{xp}} XP",
-    "more_photos": "+{{n}} фото",
-    "points": "очки"
+    "points": "очки",
+    "more_photos_one": "+{{count}} фото",
+    "more_photos_few": "+{{count}} фото",
+    "more_photos_many": "+{{count}} фото",
+    "more_photos_other": "+{{count}} фото"
   },
   "hint": {
     "sheet_title": "Подсказка",
@@ -259,7 +268,8 @@
     "new_record": "Новый рекорд!",
     "last_guess": "Последняя догадка",
     "limit": "предел {{p}}%",
-    "again": "Ещё одну серию"
+    "again": "Ещё одну серию",
+    "off_by": "{{pct}} % мимо"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",

@@ -17,7 +17,9 @@ export interface StickerDef {
   name: string; // LV (string QA for ru/en is the M5 milestone)
   shape: StickerShape;
   fill: string; // hex
-  mark: string; // short Unbounded glyph/label
+  mark: string; // short Unbounded glyph/label — never an emoji (renders differently on Android)
+  icon?: 'cars' | 'flats' | 'houses'; // category stickers draw the stall icon instead of a text mark
+  markOnDark?: boolean; // the fill is dark → use a light mark colour
 }
 
 // Palette echoes the Tirgus accents/score colours.
@@ -29,19 +31,19 @@ export const STICKERS: StickerDef[] = [
   { id: 'week', name: 'Nedēļa', shape: 'square', fill: C.orange, mark: '7' },
   { id: 'strongDay', name: 'Stiprā diena', shape: 'disc', fill: C.blue, mark: '4k+' },
   { id: 'inferno', name: 'Ugunsgrēks', shape: 'tag', fill: C.pink, mark: '10' },
-  { id: 'flatsPro', name: 'Purvciema eksperts', shape: 'square', fill: C.pink, mark: 'm²' },
+  { id: 'flatsPro', name: 'Purvciema eksperts', shape: 'square', fill: C.pink, mark: 'm²', icon: 'flats' },
   { id: 'duelist', name: 'Duelants', shape: 'disc', fill: C.violet, mark: 'VS' },
   { id: 'month', name: 'Mēnesis', shape: 'square', fill: C.orange, mark: '30' },
   { id: 'perfectDay', name: 'Ideālā diena', shape: 'disc', fill: C.green, mark: '5k' },
-  { id: 'carsPro', name: 'Auto čalis', shape: 'square', fill: C.sky, mark: '🚗' },
-  { id: 'housesPro', name: 'Mājas sajūta', shape: 'square', fill: C.mint, mark: '🏠' },
+  { id: 'carsPro', name: 'Auto čalis', shape: 'square', fill: C.sky, mark: 'km', icon: 'cars' },
+  { id: 'housesPro', name: 'Mājas sajūta', shape: 'square', fill: C.mint, mark: 'm²', icon: 'houses' },
   { id: 'first', name: 'Pirmais solis', shape: 'disc', fill: C.sky, mark: '1' },
   { id: 'hundred', name: 'Simtnieks', shape: 'disc', fill: C.blue, mark: '100' },
   { id: 'thousandRounds', name: 'Tirgus veterāns', shape: 'tag', fill: C.violet, mark: '1k' },
   { id: 'topShelf', name: 'Augšplaukts', shape: 'disc', fill: C.orange, mark: '500k' },
   { id: 'bargain', name: 'Lētais gals', shape: 'tag', fill: C.mint, mark: '€' },
-  { id: 'nightOwl', name: 'Nakts pūce', shape: 'disc', fill: '#231F47', mark: '🌙' },
-  { id: 'earlyBird', name: 'Agrais putns', shape: 'disc', fill: C.sky, mark: '☀' },
+  { id: 'nightOwl', name: 'Nakts pūce', shape: 'disc', fill: '#231F47', mark: '00', markOnDark: true },
+  { id: 'earlyBird', name: 'Agrais putns', shape: 'disc', fill: C.sky, mark: '07' },
   { id: 'noHints', name: 'Bez padomiem', shape: 'square', fill: C.green, mark: '6k' },
   { id: 'comeback', name: 'Atgriešanās', shape: 'tag', fill: C.heat, mark: '↩' },
   { id: 'social', name: 'Kompānija', shape: 'disc', fill: C.pink, mark: '3' },

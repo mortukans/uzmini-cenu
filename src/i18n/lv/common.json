@@ -162,11 +162,9 @@
     "a11y": "Foto {{n}} no {{total}}"
   },
   "attr": {
-    "rooms": "{{n}} ist.",
     "m2": "{{n}} m²",
     "ha": "{{n}} ha",
     "floor": "{{n}}. st.",
-    "floors": "{{n}} stāvi",
     "land": "zeme {{v}}",
     "inspection": "TA līdz {{until}}",
     "fuel": {
@@ -179,7 +177,13 @@
     "gearbox": {
       "auto": "Automāts",
       "manual": "Manuāla"
-    }
+    },
+    "rooms_one": "{{count}} istaba",
+    "rooms_zero": "{{count}} istabu",
+    "rooms_other": "{{count}} istabas",
+    "floors_one": "{{count}} stāvs",
+    "floors_zero": "{{count}} stāvu",
+    "floors_other": "{{count}} stāvi"
   },
   "reveal": {
     "your_guess": "Tavs minējums",
@@ -210,8 +214,10 @@
       "bad": "Garām, bet tāds ir SS."
     },
     "xp": "+{{xp}} XP",
-    "more_photos": "+{{n}} foto",
-    "points": "punkti"
+    "points": "punkti",
+    "more_photos_one": "+{{count}} foto",
+    "more_photos_zero": "+{{count}} foto",
+    "more_photos_other": "+{{count}} foto"
   },
   "hint": {
     "sheet_title": "Padoms",
@@ -256,7 +262,8 @@
     "new_record": "Jauns rekords!",
     "last_guess": "Pēdējais minējums",
     "limit": "robeža {{p}} %",
-    "again": "Vēl vienu sēriju"
+    "again": "Vēl vienu sēriju",
+    "off_by": "{{pct}} % garām"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",

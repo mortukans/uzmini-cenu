@@ -2,6 +2,7 @@
 import { View } from 'react-native';
 import { TText } from '../TText';
 import { useT } from '../ThemeProvider';
+import { StallIcon } from '../home/icons';
 import { stickerById, type StickerId } from '../../../game/stickers';
 
 export function StickerBadge({ id, size = 72, locked = false }: { id: StickerId; size?: number; locked?: boolean }) {
@@ -9,7 +10,7 @@ export function StickerBadge({ id, size = 72, locked = false }: { id: StickerId;
   const def = stickerById(id);
   const radius = def.shape === 'disc' ? size / 2 : def.shape === 'square' ? size * 0.26 : size * 0.18;
   const fill = locked ? 'transparent' : def.fill;
-  const markColor = locked ? t.mute : t.accent.inkOnAccent;
+  const markColor = locked ? t.mute : def.markOnDark ? '#FFFFFF' : t.accent.inkOnAccent;
   const h = def.shape === 'tag' ? size * 0.78 : size;
   const rotate = def.shape === 'tag' ? [{ rotate: '-4deg' }] : [];
   return (
@@ -29,9 +30,13 @@ export function StickerBadge({ id, size = 72, locked = false }: { id: StickerId;
         }}
       >
         {def.shape === 'tag' ? <View style={{ position: 'absolute', top: 6, width: size * 0.12, height: size * 0.12, borderRadius: size * 0.06, backgroundColor: t.bg, borderWidth: 1.5, borderColor: t.line }} /> : null}
-        <TText variant="title" color={markColor} style={{ fontFamily: t.fonts.display, fontSize: size * 0.3, marginTop: def.shape === 'tag' ? size * 0.12 : 0 }}>
-          {locked ? '?' : def.mark}
-        </TText>
+        {!locked && def.icon ? (
+          <StallIcon category={def.icon} size={size * 0.5} />
+        ) : (
+          <TText variant="title" color={markColor} style={{ fontFamily: t.fonts.display, fontSize: size * 0.3, marginTop: def.shape === 'tag' ? size * 0.12 : 0 }}>
+            {locked ? '?' : def.mark}
+          </TText>
+        )}
       </View>
     </View>
   );
