@@ -1,7 +1,11 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { APP_VERSION } from './src/version';
+// Version lives in a JSON file so both the Expo config loader (here) and the Metro
+// bundler (Profile screen) can read the one value — a .ts import breaks the config
+// loader, which can't resolve a sibling TypeScript module.
+import versionJson from './src/version.json';
 
 const BUNDLE_ID = 'lv.uzminicenu.app';
+const APP_VERSION = versionJson.version;
 const LINK_HOST = process.env.EXPO_PUBLIC_UNIVERSAL_LINK_HOST ?? 'uzminicenu.lv';
 // Reversed Google iOS client id. Empty → the Google Sign-In plugin is omitted (it throws on a missing scheme).
 const GOOGLE_IOS_URL_SCHEME = (process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME ?? '').trim();
