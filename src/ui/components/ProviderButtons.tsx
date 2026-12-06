@@ -91,6 +91,7 @@ export function ProviderButtons({ onDone, announce = true, style }: Props) {
   const { signInWithApple, signInWithGoogle } = useAuth();
   const { apple, google } = useProvidersAvailable();
   const [busy, setBusy] = useState<Provider | null>(null);
+  const [done, setDone] = useState<Provider | null>(null); // D-09: show a success row, not the buttons popping back
   // Guard against double taps between the press and the re-render (state is async).
   const inFlight = useRef(false);
   const mounted = useRef(true);
@@ -108,12 +109,16 @@ export function ProviderButtons({ onDone, announce = true, style }: Props) {
       const after = useAuth.getState();
       const outcome = linkOutcome(provider, result, before, accountSnapshot(after));
       track('identity_link_done', { provider, result, outcome: outcome.kind });
-      // The sign-in is over: release the buttons before the alert, not after it.
-      stopLoading();
+      // Success feedback (D-09): show a "✓ signed in" row instead of the buttons
+      // popping back, and continue after a short beat.
+      inFlight.current = false;
+      if (mounted.current) { setBusy(null); setDone(provider); }
       const msg = announce ? outcomeMessage(t, outcome) : null;
       if (msg) {
         await settle();
         await alertAsync(msg.title, msg.body, t('common.ok'));
+      } else {
+        await new Promise((r) => setTimeout(r, 600));
       }
       onDone?.({ provider, result, outcome, hasUsername: after.hasUsername });
     } catch (e) {
@@ -131,6 +136,16 @@ export function ProviderButtons({ onDone, announce = true, style }: Props) {
 
   if (!apple && !google) return null;
   const locked = busy != null;
+
+  if (done) {
+    return (
+      <View style={[styles.wrap, style]}>
+        <View style={[styles.btn, styles.success]}>
+          <Text style={styles.successText}>{t('auth.signed_in')}</Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.wrap, style]}>
@@ -175,6 +190,8 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   btn: { height: 52, width: '100%', borderRadius: radius.lg },
   appleBusy: { backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
+  success: { backgroundColor: '#00B67A', alignItems: 'center', justifyContent: 'center' },
+  successText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   google: { backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderWidth: 1, borderColor: '#DADCE0' },
   googleLabel: { color: '#1F1F1F', fontSize: 17, fontWeight: '600' },
   g: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#4285F4' },
