@@ -5,14 +5,17 @@
  */
 import { createContext, useContext, type ReactNode } from 'react';
 import { useTheme } from './theme';
+import { useThemeSetting } from './themeStore';
 
 export type ThemeSetting = 'light' | 'dark' | 'system';
 export type Theme = ReturnType<typeof useTheme>;
 
 const ThemeCtx = createContext<Theme | null>(null);
 
-export function TirgusThemeProvider({ setting = 'light', children }: { setting?: ThemeSetting; children: ReactNode }) {
-  const theme = useTheme(setting);
+/** Pass `setting` to force a mode; omit it to follow the global theme store. */
+export function TirgusThemeProvider({ setting, children }: { setting?: ThemeSetting; children: ReactNode }) {
+  const global = useThemeSetting((s) => s.setting);
+  const theme = useTheme(setting ?? global);
   return <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>;
 }
 

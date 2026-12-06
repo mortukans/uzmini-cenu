@@ -263,7 +263,11 @@
     "delete_confirm2": "Jā, dzēst visu",
     "no_username_card": "Izvēlies lietotājvārdu, lai spēlētu ar draugiem un parādītos līderu tabulā.",
     "level": "Līmenis",
-    "album": "Uzlīmju albums"
+    "album": "Uzlīmju albums",
+    "theme": "Tumšais režīms",
+    "theme_light": "Gaišs",
+    "theme_dark": "Tumšs",
+    "theme_system": "Auto"
   },
   "rewards": {
     "level_up": "Jauns līmenis!",

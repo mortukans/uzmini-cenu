@@ -132,7 +132,7 @@ export default function DailyResult() {
     return `${dd}.${m}.${y}`;
   })();
   return (
-    <TirgusThemeProvider setting="light">
+    <TirgusThemeProvider>
       <ReceiptView
         number={view.number}
         dateStr={dstr}

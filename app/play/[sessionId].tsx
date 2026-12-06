@@ -204,7 +204,7 @@ export default function PlayScreen() {
   // Tirgus redesign: the market-stall round and the stamp reveal.
   if (round && (view === 'play' || view === 'reveal')) {
     return (
-      <TirgusThemeProvider setting="light">
+      <TirgusThemeProvider>
         {view === 'play' ? (
           <RoundView
             guess={guess}

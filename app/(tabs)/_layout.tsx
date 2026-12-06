@@ -1,9 +1,10 @@
 /** Tab bar (screen 01): Tirgus — paper bar, ink top border, pink active tint. */
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { type ColorValue } from 'react-native';
+import { type ColorValue, useColorScheme } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { neutrals, accent, fonts } from '../../src/ui/tirgus/theme';
+import { useThemeSetting } from '../../src/ui/tirgus/themeStore';
 
 const ICON: Record<string, string> = {
   home: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 6v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="8.5" r="1.4"/><path d="M10 14.5a2 2 0 1 1 2.6 1.9V18"/></svg>',
@@ -16,7 +17,10 @@ const icon = (name: keyof typeof ICON) => ({ color }: { color: ColorValue }) => 
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const n = neutrals.light;
+  const setting = useThemeSetting((s) => s.setting);
+  const os = useColorScheme();
+  const mode = setting === 'system' ? (os ?? 'light') : setting;
+  const n = mode === 'dark' ? neutrals.dark : neutrals.light;
   return (
     <Tabs
       screenOptions={{

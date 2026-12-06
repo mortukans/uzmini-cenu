@@ -90,7 +90,7 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
 
   const summaryMode = cfg?.mode === 'streak' ? 'streak' : 'solo';
   return (
-    <TirgusThemeProvider setting="light">
+    <TirgusThemeProvider>
       <SummaryView
         mode={summaryMode}
         total={total}
