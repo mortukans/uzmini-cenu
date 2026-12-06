@@ -111,9 +111,9 @@ describe('switching the auth user', () => {
 
 describe('prefs (category / haptics / lang, device-global)', () => {
   it('defaults category to flats and ignores legacy region / filters fields', async () => {
-    expect(await getPrefs()).toEqual({ category: 'flats', haptics: true });
+    expect(await getPrefs()).toEqual({ category: 'flats', haptics: true, theme: 'light' });
     mem.set('uc.prefs', JSON.stringify({ category: 'cars', region: 'latvia', filters: { period: '7d', sort: 'newest' } })); // pre-0.3.0 build
-    expect(await getPrefs()).toEqual({ category: 'cars', haptics: true });
+    expect(await getPrefs()).toEqual({ category: 'cars', haptics: true, theme: 'light' });
     expect(await getPrefs()).not.toHaveProperty('region');
     expect(await getPrefs()).not.toHaveProperty('filters');
   });
