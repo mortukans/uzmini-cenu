@@ -6,6 +6,7 @@
 import { type CategoryFilter, type Mode, type Round } from '../api/types';
 import { gridCell, relativeError, streakSurvives, type GridCell } from './scoring';
 import { applyHintPenalty, type HintType } from './hints';
+import { comboMultiplier } from './gameConfig';
 
 export type Phase =
   | 'LOADING' | 'STAGED' | 'GUESSING' | 'SUBMITTING' | 'WAITING_OTHERS'
@@ -46,6 +47,8 @@ export interface Outcome {
   rawScore: number;
   err: number;
   cell: GridCell;
+  /** Combo multiplier applied to this round's XP (1 unless it extended a green run). */
+  combo?: number;
   hints: HintType[];
   timeMs: number;
   sourceUrl: string;
@@ -145,14 +148,26 @@ export const maxScore = (s: SessionState): number | null => {
 export const isLastRound = (s: SessionState): boolean =>
   s.config?.totalRounds != null && s.roundNo >= s.config.totalRounds;
 
+/** Consecutive green (🟩) rounds at the tail of the outcome list. */
+export const trailingGreens = (outcomes: Outcome[]): number => {
+  let n = 0;
+  for (let i = outcomes.length - 1; i >= 0; i--) { if (outcomes[i]!.cell === '🟩') n++; else break; }
+  return n;
+};
+/** Multiplier this round would get if it lands green (shown in the round header). */
+export const pendingCombo = (s: SessionState): number => comboMultiplier(trailingGreens(s.outcomes));
+
 function buildOutcome(s: SessionState, price: number, rawScore: number, sourceUrl?: string, others?: Outcome['others']): Outcome {
   const round = currentRound(s)!;
   const guess = s.pendingGuess ?? 0;
   const err = relativeError(guess, price);
   const scored = guess > 0 ? applyHintPenalty(rawScore, s.hintsUsed) : 0;
+  const cell = gridCell(guess, price);
+  // Combo pays only if this round is green; it extends the trailing green run.
+  const combo = cell === '🟩' ? comboMultiplier(trailingGreens(s.outcomes)) : 1;
   return {
     round, roundNo: s.roundNo, guess, price, score: scored, rawScore, err,
-    cell: gridCell(guess, price), hints: s.hintsUsed, timeMs: s.pendingTimeMs,
+    cell, combo, hints: s.hintsUsed, timeMs: s.pendingTimeMs,
     sourceUrl: sourceUrl ?? round.source_url, others,
   };
 }

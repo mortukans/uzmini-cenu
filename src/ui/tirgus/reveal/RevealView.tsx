@@ -20,6 +20,7 @@ import { formatEur } from '../../../game/format';
 import { currentLang } from '../../../i18n';
 import { useSession, sessionActions } from '../../../game/session';
 import { isLastRound } from '../../../game/machine';
+import { xpForRound } from '../../../game/gameConfig';
 
 const BIRKA = {
   good: require('../../../../assets/lottie/birka-happy.json'),
@@ -67,7 +68,8 @@ export function RevealView({ onNext, onOpenListing }: Props) {
   const scoreText = b === 'bad' ? sc.textLight : t.mode === 'dark' ? sc.textDark : sc.textLight;
   const verdict = tr(`reveal.verdict.${b}`, { defaultValue: VERDICT_FALLBACK[b] });
   const quip = tr(`reveal.quip.${b}`, { defaultValue: tr('reveal.soft_miss', { defaultValue: '' }) });
-  const xp = Math.max(5, Math.round((o.score ?? 0) / 15));
+  const combo = o.combo ?? 1;
+  const xp = xpForRound(o.score ?? 0, combo);
   const last = isLastRound(s) || s.streakOver;
   const photos = round.photo_urls ?? [];
   const chips = attributeChips(round, true, tr);
@@ -131,7 +133,8 @@ export function RevealView({ onNext, onOpenListing }: Props) {
               <TText variant="body" color={t.ink}>{quip}</TText>
             </StickerCard>
           ) : <View style={{ flex: 1 }} />}
-          <StickerCard fill={t.line} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+          <StickerCard fill={t.line} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6 }}>
+            {combo > 1 ? <TText variant="label" color={t.accent.heat} style={{ fontFamily: t.fonts.display }}>×{combo}</TText> : null}
             <TText variant="label" color={t.accent.yellow} style={{ fontFamily: t.fonts.mono700 }}>+{xp} XP</TText>
           </StickerCard>
         </View>

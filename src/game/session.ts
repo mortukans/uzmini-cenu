@@ -22,11 +22,14 @@ import {
 } from './machine';
 import { HINT_TOKEN_EVERY_HITS, MAX_HINT_TOKENS, hintsAllowed, type HintType } from './hints';
 import {
-  addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStreakBests, recordStreakBest, setDailyLocalResult, setDailyProgress,
-  setHintTokens, setStreakCurrent, type StoredOutcome,
+  addStickers, addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStickers, getStreakBests, getXp,
+  recordStreakBest, setDailyLocalResult, setDailyProgress, setHintTokens, setStreakCurrent, updateStickerStats,
+  type StoredOutcome,
 } from './storage';
 import { rigaDay } from './time';
-import { xpForRound, XP_BONUS } from './gameConfig';
+import { xpForRound, XP_BONUS, levelFromXp, titleForLevel } from './gameConfig';
+import { earnedStickers, maxGreenRun, comebacksIn, type StickerEvalCtx } from './stickers';
+import { pushRewards, type RewardEvent } from './rewards';
 
 const POOL_SIZE = 10;
 const PREFETCH_AHEAD = 2;
@@ -422,14 +425,58 @@ export function toStored(o: Outcome): StoredOutcome {
   };
 }
 
+/**
+ * Add the session's XP, surface any level-ups, bump the album counters and
+ * unlock any newly-earned stickers — pushing all of it to the reward overlay.
+ * Local-first (per-user storage), consistent with xp / streaks / hint tokens;
+ * account sync of this progress is a later step.
+ */
+async function awardProgress(cfg: SessionConfig, s: SessionState, deltaXp: number, dailyRun: number) {
+  const outcomes = s.outcomes;
+  const cells = outcomes.map((o) => o.cell);
+  const events: RewardEvent[] = [];
+
+  // XP + level-ups
+  const before = await getXp();
+  const after = deltaXp > 0 ? await addXp(deltaXp) : before;
+  const lvBefore = levelFromXp(before).level;
+  const lvAfter = levelFromXp(after).level;
+  for (let L = lvBefore + 1; L <= lvAfter; L++) events.push({ kind: 'level', level: L, title: titleForLevel(L) });
+
+  // album counters
+  const within10 = (cat: string) => outcomes.filter((o) => o.guess > 0 && o.err <= 0.10 && o.round.category === cat).length;
+  const stats = await updateStickerStats({
+    roundsPlayed: outcomes.length,
+    flatsIn10: within10('flats'), carsIn10: within10('cars'), housesIn10: within10('houses'),
+    comebacks: comebacksIn(cells),
+  });
+
+  const isDaily = cfg.mode === 'daily';
+  const ctx: StickerEvalCtx = {
+    stats, level: lvAfter, mode: cfg.mode === 'streak' ? 'streak' : isDaily ? 'daily' : 'solo',
+    totalRounds: cfg.totalRounds ?? null, sessionTotal: totalScore(s), dailyRun, streak: s.streak,
+    maxGreenRun: maxGreenRun(cells),
+    hadBullseye: outcomes.some((o) => o.guess > 0 && o.err === 0),
+    hadMillionaire: outcomes.some((o) => o.price > 1_000_000 && o.err <= 0.10),
+    hadBargain: outcomes.some((o) => o.price > 0 && o.price < 500 && o.err <= 0.10),
+    hintsThisSession: outcomes.reduce((a, o) => a + o.hints.length, 0),
+    isDaily, finishHour: isDaily ? new Date().getHours() : null, friendsCount: 0,
+  };
+  const owned = await getStickers();
+  const fresh = earnedStickers(ctx).filter((id) => !owned[id]);
+  if (fresh.length) { await addStickers(fresh); for (const id of fresh) events.push({ kind: 'sticker', id }); }
+
+  if (events.length) pushRewards(events);
+}
+
 async function onSummary(cfg: SessionConfig, s: SessionState) {
   const total = totalScore(s);
   // XP: every round earns, daily finishing adds a flat bonus. Lifetime XP drives
   // the home HUD level ring (the earning layer; summary/receipt show session XP).
-  const earnedXp = s.outcomes.reduce((a, o) => a + xpForRound(o.score), 0);
+  const earnedXp = s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0);
   if (cfg.mode === 'solo' || cfg.mode === 'streak') {
     track('session_complete', { mode: cfg.mode, category: cfg.category, total, rounds: s.outcomes.length, skips: s.skipsUsed, hints: s.outcomes.reduce((a, o) => a + o.hints.length, 0) });
-    if (earnedXp > 0) await addXp(earnedXp);
+    await awardProgress(cfg, s, earnedXp, 0);
   }
   if (cfg.mode === 'daily') {
     const d = useSession.getState().daily;
@@ -462,7 +509,7 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
     } catch { /* keep local result, marked unsynced */ }
     if (submitted.synced) await setDailyLocalResult({ ...local, total: submitted.total, grid: submitted.grid, synced: true });
     await setDailyProgress(null);
-    if (s.outcomes.length > 0) await addXp(earnedXp + XP_BONUS.dailyFinish);
+    if (s.outcomes.length > 0) await awardProgress(cfg, s, earnedXp + XP_BONUS.dailyFinish, streakDays);
     useSession.setState({ dailySubmitted: submitted });
     track('daily_complete', { daily_no: d?.number, total: submitted.total, grid: submitted.grid, streak_days: streakDays });
   }

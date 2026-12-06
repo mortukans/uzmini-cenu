@@ -260,6 +260,12 @@
     "delete_title2": "Tiešām?",
     "delete_body2": "Pēdējais brīdinājums: konts un dati tiks dzēsti neatgriezeniski.",
     "delete_confirm2": "Jā, dzēst visu",
-    "no_username_card": "Izvēlies lietotājvārdu, lai spēlētu ar draugiem un parādītos līderu tabulā."
+    "no_username_card": "Izvēlies lietotājvārdu, lai spēlētu ar draugiem un parādītos līderu tabulā.",
+    "level": "Līmenis",
+    "album": "Uzlīmju albums"
+  },
+  "rewards": {
+    "level_up": "Jauns līmenis!",
+    "new_sticker": "Jauna uzlīme"
   }
 }

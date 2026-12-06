@@ -1,0 +1,30 @@
+/** Draws one album sticker from its table row (shape + fill + mark). Ink outline. */
+import { View } from 'react-native';
+import { TText } from '../TText';
+import { useT } from '../ThemeProvider';
+import { stickerById, type StickerId } from '../../../game/stickers';
+
+export function StickerBadge({ id, size = 72, locked = false }: { id: StickerId; size?: number; locked?: boolean }) {
+  const t = useT();
+  const def = stickerById(id);
+  const radius = def.shape === 'disc' ? size / 2 : def.shape === 'square' ? size * 0.26 : size * 0.18;
+  const fill = locked ? t.soft : def.fill;
+  const markColor = locked ? t.mute : t.accent.inkOnAccent;
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: size, height: def.shape === 'tag' ? size * 0.78 : size,
+          borderRadius: radius, backgroundColor: fill, borderWidth: 2.5, borderColor: t.line,
+          alignItems: 'center', justifyContent: 'center',
+          transform: def.shape === 'tag' ? [{ rotate: '-4deg' }] : [],
+        }}
+      >
+        {def.shape === 'tag' ? <View style={{ position: 'absolute', top: 6, width: size * 0.12, height: size * 0.12, borderRadius: size * 0.06, backgroundColor: t.bg, borderWidth: 1.5, borderColor: t.line }} /> : null}
+        <TText variant="title" color={markColor} style={{ fontFamily: t.fonts.display, fontSize: size * 0.3, marginTop: def.shape === 'tag' ? size * 0.12 : 0 }}>
+          {locked ? '?' : def.mark}
+        </TText>
+      </View>
+    </View>
+  );
+}

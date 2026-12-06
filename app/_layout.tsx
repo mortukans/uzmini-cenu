@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font';
 import { useAuth } from '../src/auth/store';
 import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
+import { RewardOverlay } from '../src/ui/tirgus/rewards/RewardOverlay';
 import { colors } from '../src/ui/theme';
 
 // Tirgus redesign fonts. Keys match src/ui/tirgus/theme.ts `fonts`.
@@ -54,12 +55,14 @@ export default function RootLayout() {
           <Stack.Screen name="daily/info" options={{ presentation: 'modal' }} />
           <Stack.Screen name="daily/result" options={{ presentation: 'modal' }} />
           <Stack.Screen name="leaderboard" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="album" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
           <Stack.Screen name="duel/[duelId]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="room/[code]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="r/[code]" />
           <Stack.Screen name="d/[number]" />
         </Stack>
+        <RewardOverlay />
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
