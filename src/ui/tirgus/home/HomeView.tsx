@@ -19,6 +19,7 @@ import { Awning } from './Awning';
 import { Clothesline, type TagState } from './Clothesline';
 import { StallIcon, FlameIcon, CoinIcon } from './icons';
 import { CountdownText } from '../../components/CountdownText';
+import { DotGrid } from '../DotGrid';
 import type { CategoryFilter } from '../../../api/types';
 
 export type DailyState = 'new' | 'progress' | 'done' | 'loading' | 'error';
@@ -101,6 +102,7 @@ export function HomeView(p: Props) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
+      <DotGrid />
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {/* HUD */}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 10 }}>

@@ -80,7 +80,7 @@ function Sheet({ item, availability, onClose }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' }}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={tc('common.close')} />
-      <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 3, borderColor: t.line, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, maxHeight: '92%' }}>
+      <View style={{ backgroundColor: t.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 3, borderColor: t.line, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, maxHeight: '92%' }}>
         <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
           <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: t.line, marginBottom: 4 }} />
           <View>

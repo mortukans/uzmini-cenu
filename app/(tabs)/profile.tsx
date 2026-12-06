@@ -230,7 +230,7 @@ function Profile() {
             </View>
           </Row>
           <Row label={tr('profile.haptics')}>
-            <Switch value={haptics} onValueChange={(v) => { void toggleHaptics(v); }} trackColor={{ true: t.accent.blue, false: t.soft }} />
+            <Switch value={haptics} onValueChange={(v) => { void toggleHaptics(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
           </Row>
           <Row label={tr('profile.replay_onboarding')} onPress={() => { void replayOnboarding(); }} />
         </Card>
