@@ -15,6 +15,7 @@ import { useReduceMotion } from './motion';
 interface Props {
   children?: ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;
   fill?: string;
   outline?: string | null;
   shadow?: keyof ReturnType<typeof useT>['shadowOffset'];
@@ -31,7 +32,7 @@ interface Props {
 }
 
 export function StickerButton({
-  children, onPress, fill, outline, shadow = 'md', radius = 'button', tilt = 0, pad,
+  children, onPress, onLongPress, fill, outline, shadow = 'md', radius = 'button', tilt = 0, pad,
   disabled, accessibilityRole = 'button', accessibilityLabel, accessibilityState, press = 'key', style,
 }: Props) {
   const t = useT();
@@ -64,6 +65,7 @@ export function StickerButton({
       onPressIn={() => { if (disabled) return; set(1); if (press) void haptic[press](); void playSound('press'); }}
       onPressOut={() => set(0)}
       onPress={() => { if (!disabled) onPress?.(); }}
+      onLongPress={onLongPress ? () => { if (!disabled) onLongPress(); } : undefined}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
@@ -73,7 +75,7 @@ export function StickerButton({
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: line ?? 'transparent', borderRadius: r }, shadowStyle]} />
       <Animated.View
         style={[
-          { backgroundColor: bg, borderRadius: r, alignSelf: 'stretch' },
+          { backgroundColor: bg, borderRadius: r, flex: 1, alignSelf: 'stretch' },
           line ? { borderWidth: t.border.default, borderColor: line } : null,
           pad != null ? { padding: pad } : null,
           face,
@@ -94,6 +96,7 @@ export function StickerButton({
  */
 const LAYOUT = new Set<string>([
   'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
+  'width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
   'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical', 'marginStart', 'marginEnd',
   'position', 'top', 'left', 'right', 'bottom', 'zIndex',
 ]);

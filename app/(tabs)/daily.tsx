@@ -1,8 +1,10 @@
-/** Daily tab: intro or status (docs/11 §2.7). The full intro lives in daily/index. */
+/** Daily tab (screen 06-adjacent): today's challenge + status, and the streak stalls. */
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { getDaily } from '../../src/api/rpc';
 import { useAuth } from '../../src/auth/store';
@@ -13,15 +15,21 @@ import { type CategoryFilter } from '../../src/api/types';
 import { formatDay, rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
 import { screenView, track } from '../../src/analytics';
-import { Button, CountdownText, Screen, Skeleton } from '../../src/ui/components';
-import { colors, radius, spacing, type } from '../../src/ui/theme';
+import { CountdownText } from '../../src/ui/components';
+import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
+import { TText } from '../../src/ui/tirgus/TText';
+import { StickerCard } from '../../src/ui/tirgus/StickerCard';
+import { StickerButton } from '../../src/ui/tirgus/StickerButton';
+import { StallIcon } from '../../src/ui/tirgus/home/icons';
 
-export default function DailyTab() {
-  const { t } = useTranslation();
+const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
+const STREAK_CATS: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
+const WORLD: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
+
+function Daily() {
+  const t = useT();
+  const { t: tr } = useTranslation();
   const lang = currentLang();
-  // get_daily is server truth per user (`already_played` / `result`): the query
-  // is keyed by the auth user id so a link / restore / sign-out never shows the
-  // previous account's result, and it is re-fetched on every focus.
   const uid = useAuth((a) => a.session?.user.id ?? null);
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000, retry: 2 });
   const [local, setLocal] = useState<DailyLocalResult | null>(null);
@@ -32,114 +40,100 @@ export default function DailyTab() {
   useFocusEffect(useCallback(() => {
     screenView('daily_tab');
     void daily.refetch();
-    // Per-user local state: drop the previous values, then read them for the current uid.
-    setLocal(null); setResume(null); setStreakDays(0);
+    setLocal(null); setResume(null); setStreakDays(0); setBests({});
     void getDailyLocalResult().then(setLocal);
     void getDailyProgress().then((p) => setResume(p && p.day === daily.data?.day ? p.outcomes.length + 1 : null));
     void getDailyStreak().then((s) => setStreakDays(s?.days ?? 0));
-    setBests({});
     void getStreakBests().then(setBests);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, daily.data?.day]));
 
-  const startStreak = (c: CategoryFilter) => {
-    track('home_mode_tap', { mode: 'streak', category: c });
-    router.push(`/play/${encodeSessionId('streak', c)}`);
-  };
+  const start = () => { track('daily_start', { daily_no: set?.number, resume: resume != null }); router.push('/play/daily'); };
+  const startStreak = (c: CategoryFilter) => { track('home_mode_tap', { mode: 'streak', category: c }); router.push(`/play/${encodeSessionId('streak', c)}`); };
 
   const set = daily.data;
-  // Server truth first; the local (per-user) result only stands in for an anonymous/offline play of
-  // today's set. It is only ever used when it is for the day shown: the record keeps the last played
-  // day's result until the next one is finished, and must not appear under another day's number.
   const localToday = set && local?.day === set.day ? local : null;
   const result = set?.result ?? localToday;
-  // Offline: get_daily is unknown, so "today" is the Riga day by the device clock.
   const localUnsynced = local && local.day === rigaDay() && !local.synced ? local : null;
   const preparing = daily.isError && String((daily.error as Error)?.message ?? '').includes('daily_not_ready');
 
-  const start = () => {
-    track('daily_start', { daily_no: set?.number, resume: resume != null });
-    router.push('/play/daily');
-  };
-
   return (
-    <Screen scroll>
-      <Text style={styles.eyebrow}>{t('home.daily').toUpperCase()}</Text>
-      {daily.isLoading && isConfigured ? (
-        <>
-          <Skeleton height={36} width="60%" style={{ marginTop: spacing.md }} />
-          <Skeleton height={18} width="40%" style={{ marginTop: spacing.sm }} />
-          <Skeleton height={120} round={radius.xl} style={{ marginTop: spacing.xl }} />
-        </>
-      ) : preparing || (!set && !daily.isError) ? (
-        <View style={styles.card}>
-          <Text style={styles.body}>{t('daily.preparing')}</Text>
-          <Button title={t('common.retry')} variant="secondary" small onPress={() => { void daily.refetch(); }} style={{ marginTop: spacing.md }} />
-        </View>
-      ) : daily.isError ? (
-        <View style={styles.card}>
-          <Text style={styles.body}>{t('common.offline')}</Text>
-          {localUnsynced && <Text style={styles.muted}>{t('daily.pending_sync', { total: localUnsynced.total })}</Text>}
-          <Button title={t('common.retry')} variant="secondary" small onPress={() => { void daily.refetch(); }} style={{ marginTop: spacing.md }} />
-        </View>
-      ) : set ? (
-        <>
-          <Text style={styles.title}>{t('daily.title', { no: set.number })}</Text>
-          <Text style={styles.muted}>{formatDay(set.day, lang)}</Text>
-          <View style={styles.card}>
-            <View style={styles.icons}>
-              {set.rounds.map((r, i) => <Text key={`${r.id}-${i}`} style={styles.icon}>{GLYPH[r.category] ?? '📦'}</Text>)}
-            </View>
-            <Text style={styles.body}>{t('daily.rules')}</Text>
-            {streakDays >= 2 && <Text style={styles.flame}>🔥 {t('daily.streak_days', { count: streakDays })}</Text>}
-            {result ? (
-              <>
-                <Text style={styles.score}>{result.total} / 5 000</Text>
-                <Text style={styles.grid}>{result.grid}</Text>
-                <Button title={t('daily.view_result')} onPress={() => router.push('/daily/result')} style={{ marginTop: spacing.md }} />
-              </>
-            ) : (
-              <Button title={resume ? t('daily.resume', { n: resume }) : t('home.play')} onPress={start} style={{ marginTop: spacing.lg }} />
-            )}
-            <CountdownText template={t('home.next_in', { time: '{time}' })} style={{ marginTop: spacing.md, textAlign: 'center' }} />
-          </View>
-          <Button title={t('leaderboard.title')} variant="ghost" onPress={() => router.push('/leaderboard')} style={{ marginTop: spacing.md }} />
-          <Button title={t('daily.how_scored')} variant="ghost" onPress={() => { track('daily_info_tap'); router.push('/daily/info'); }} />
-        </>
-      ) : null}
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 14 }} showsVerticalScrollIndicator={false}>
+        <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('home.daily').toUpperCase()}</TText>
 
-      {/* Streak (its home: free-play endless run per category) */}
-      <Text style={[styles.eyebrow, { marginTop: spacing.xl }]}>{t('home.streak').toUpperCase()}</Text>
-      <Text style={styles.muted}>{t('streak.sub', { defaultValue: 'Min, cik vari — viena kļūda beidz sēriju.' })}</Text>
-      <View style={styles.streakGrid}>
-        {STREAK_CATS.map((c) => (
-          <Pressable key={c} onPress={() => startStreak(c)} style={styles.streakChip} accessibilityRole="button">
-            <Text style={styles.streakCat}>{t(`category.${c}`)}</Text>
-            <Text style={styles.streakBest}>{t('streak.best', { n: bests[c] ?? 0 })}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </Screen>
+        {daily.isLoading && isConfigured ? (
+          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={20}><View style={{ height: 120 }} /></StickerCard>
+        ) : preparing || (!set && !daily.isError) ? (
+          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={16} style={{ gap: 12, alignItems: 'center' }}>
+            <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('daily.preparing')}</TText>
+            <StickerButton fill={t.soft} outline={t.line} radius="button" shadow="sm" onPress={() => { void daily.refetch(); }} style={{ paddingHorizontal: 20, paddingVertical: 10 }}><TText variant="bodyBold" color={t.ink}>{tr('common.retry')}</TText></StickerButton>
+          </StickerCard>
+        ) : daily.isError ? (
+          <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={16} style={{ gap: 12, alignItems: 'center' }}>
+            <TText variant="body" color={t.ink}>{tr('common.offline')}</TText>
+            {localUnsynced && <TText variant="label" color={t.mute}>{tr('daily.pending_sync', { total: localUnsynced.total })}</TText>}
+            <StickerButton fill={t.soft} outline={t.line} radius="button" shadow="sm" onPress={() => { void daily.refetch(); }} style={{ paddingHorizontal: 20, paddingVertical: 10 }}><TText variant="bodyBold" color={t.ink}>{tr('common.retry')}</TText></StickerButton>
+          </StickerCard>
+        ) : set ? (
+          <>
+            <TText variant="display" color={t.ink} style={{ fontSize: 30 }}>{tr('daily.title', { no: set.number })}</TText>
+            <TText variant="label" color={t.mute}>{formatDay(set.day, lang)}</TText>
+            <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={18} style={{ gap: 10, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {set.rounds.map((r, i) => <TText key={`${r.id}-${i}`} variant="display" color={t.ink} style={{ fontSize: 28 }}>{GLYPH[r.category] ?? '📦'}</TText>)}
+              </View>
+              <TText variant="body" color={t.mute} style={{ textAlign: 'center' }}>{tr('daily.rules')}</TText>
+              {streakDays >= 2 && (
+                <StickerCard fill={t.accent.heat} shadow="sm" radius="pill" outline={t.line} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+                  <TText variant="bodyBold" color={t.accent.inkOnAccent}>🔥 {tr('daily.streak_days', { count: streakDays })}</TText>
+                </StickerCard>
+              )}
+              {result ? (
+                <>
+                  <TText variant="display" color={t.ink} style={{ fontSize: 34 }}>{result.total} / 5 000</TText>
+                  <TText variant="h3" color={t.ink}>{result.grid}</TText>
+                  <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" press="submit" onPress={() => router.push('/daily/result')} style={{ height: 54, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
+                    <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('daily.view_result')}</TText>
+                  </StickerButton>
+                </>
+              ) : (
+                <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="arcade" press="submit" onPress={start} style={{ height: 60, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
+                  <TText variant="display" color={t.accent.onBlue} style={{ fontSize: 20 }}>{resume ? tr('daily.resume', { n: resume }) : tr('home.play')}</TText>
+                </StickerButton>
+              )}
+              <CountdownText template={tr('home.next_in', { time: '{time}' })} style={{ color: t.mute, fontFamily: t.fonts.mono500, textAlign: 'center' }} />
+            </StickerCard>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <StickerButton fill={t.paper} outline={t.line} radius="button" shadow="sm" onPress={() => router.push('/leaderboard')} style={{ flex: 1, paddingVertical: 12, alignItems: 'center' }}><TText variant="bodyBold" color={t.ink}>{tr('leaderboard.title')}</TText></StickerButton>
+              <StickerButton fill={t.paper} outline={t.line} radius="button" shadow="sm" onPress={() => { track('daily_info_tap'); router.push('/daily/info'); }} style={{ flex: 1, paddingVertical: 12, alignItems: 'center' }}><TText variant="bodyBold" color={t.ink}>{tr('daily.how_scored')}</TText></StickerButton>
+            </View>
+          </>
+        ) : null}
+
+        {/* Streak (endless run per category) */}
+        <TText variant="label" color={t.mute} style={{ letterSpacing: 1, marginTop: 10 }}>{tr('home.streak').toUpperCase()}</TText>
+        <TText variant="body" color={t.ink}>{tr('streak.sub', { defaultValue: 'Min, cik vari — viena kļūda beidz sēriju.' })}</TText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
+          {STREAK_CATS.map((c, i) => (
+            <StickerButton key={c} fill={t.category[WORLD[c] ?? 'all']} outline={t.line} radius="card" shadow="md" tilt={[-1.5, 1.5, 1.5, -1.5][i]} onPress={() => startStreak(c)} pad={14} style={{ width: '47%', height: 92, justifyContent: 'space-between' }}>
+              <View style={{ position: 'absolute', top: 8, right: 8, opacity: 0.95 }}><StallIcon category={c} size={40} /></View>
+              <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+                <TText variant="h3" color={t.ink} style={{ fontFamily: t.fonts.display }}>{tr(`category.${c}`)}</TText>
+                <TText variant="label" color={t.ink} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('streak.best', { n: bests[c] ?? 0 })}</TText>
+              </View>
+            </StickerButton>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const STREAK_CATS: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
-
-const GLYPH: Record<string, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
-
-const styles = StyleSheet.create({
-  eyebrow: { ...type.small, color: colors.accent, letterSpacing: 1, fontWeight: '700', marginTop: spacing.lg },
-  title: { ...type.h1, color: colors.text, marginTop: spacing.xs },
-  muted: { ...type.small, color: colors.textMuted, marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, marginTop: spacing.xl, alignItems: 'center' },
-  icons: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
-  icon: { fontSize: 28 },
-  body: { ...type.body, color: colors.textMuted, textAlign: 'center' },
-  flame: { ...type.body, color: colors.accent, marginTop: spacing.sm },
-  score: { ...type.h1, color: colors.text, marginTop: spacing.lg, fontVariant: ['tabular-nums'] },
-  grid: { fontSize: 24, marginTop: 4 },
-  streakGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.md },
-  streakChip: { width: '47.5%', backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, minHeight: 72, justifyContent: 'space-between' },
-  streakCat: { ...type.h3, color: colors.text },
-  streakBest: { ...type.small, color: colors.textMuted, marginTop: spacing.sm },
-});
+export default function DailyTab() {
+  return (
+    <TirgusThemeProvider>
+      <Daily />
+    </TirgusThemeProvider>
+  );
+}
