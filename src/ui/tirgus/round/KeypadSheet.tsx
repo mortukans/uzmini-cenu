@@ -7,7 +7,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { StickerCard } from '../StickerCard';
 import { StickerButton } from '../StickerButton';
 import { TText } from '../TText';
 import { useT } from '../ThemeProvider';
@@ -43,43 +42,46 @@ export function KeypadSheet({ visible, value, category, onApply, onClose }: Prop
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={apply}>
       <Pressable style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' }} onPress={apply}>
-        <Pressable onPress={() => {}} style={{}}>
-          <StickerCard fill={t.paper} shadow="hero" radius="sheet" outline={t.line} pad={18} style={{ paddingBottom: 32 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <TText variant="h3" color={t.ink}>{tr('round.enter_price', { defaultValue: 'Ievadi cenu' })}</TText>
-              <Pressable onPress={() => act({ type: 'clear' })} hitSlop={10}>
-                <TText variant="bodyBold" color={t.accent.pinkDeep}>{tr('round.clear', { defaultValue: 'Notīrīt' })}</TText>
-              </Pressable>
-            </View>
-            {/* read-out */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginBottom: 16 }}>
+        {/* full-width sheet, top corners only, 3pt top border, grab handle */}
+        <Pressable onPress={() => {}} style={{ backgroundColor: t.paper, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderTopWidth: 3, borderColor: t.line, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 32 }}>
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: t.line, opacity: 0.3, marginBottom: 12 }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <TText variant="h3" color={t.ink}>{tr('keypad.title')}</TText>
+            <Pressable onPress={() => act({ type: 'clear' })} hitSlop={10}>
+              <TText variant="bodyBold" color={t.accent.pinkDeep}>{tr('keypad.clear')}</TText>
+            </Pressable>
+          </View>
+          {/* read-out: a pink box holding white digit boxes */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: t.accent.pink, borderWidth: 3, borderColor: t.line, borderRadius: 16, padding: 8, gap: 4 }}>
               {digits.map((d, i) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <View style={{ width: 34, height: 46, borderRadius: 8, borderWidth: 2, borderColor: t.line, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
-                    <TText variant="display" color={dims[i] ? t.mute : t.ink} style={{ fontSize: 26 }}>{d}</TText>
+                  <View style={{ width: 34, height: 54, borderRadius: 10, borderWidth: 2.5, borderColor: t.line, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                    <TText variant="display" color="#17132E" style={{ fontSize: 28, opacity: dims[i] ? 0.3 : 1 }}>{d}</TText>
                   </View>
-                  {i === gapAfter ? <View style={{ width: 8 }} /> : null}
+                  {i === gapAfter ? <View style={{ width: 6 }} /> : null}
                 </View>
               ))}
-              <TText variant="display" color={t.ink} style={{ fontSize: 24, marginLeft: 4 }}>€</TText>
+              <TText variant="display" color={t.accent.inkOnAccent} style={{ fontSize: 24, marginLeft: 4 }}>€</TText>
             </View>
-            {/* 3×4 pad */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-              {KEYS.map((k) => {
-                const disabled = k === '000' && !canTripleZero(v, category);
-                const label = k === 'back' ? '⌫' : String(k);
-                const onPress = () => act(k === 'back' ? { type: 'backspace' } : k === '000' ? { type: 'triple_zero' } : { type: 'digit', digit: k as number });
-                return (
-                  <StickerButton key={String(k)} fill={t.soft} radius="key" shadow="sm" disabled={disabled} onPress={onPress} press="key" style={{ width: 96, height: 54, alignItems: 'center', justifyContent: 'center' }}>
-                    <TText variant="display" color={t.ink} style={{ fontSize: 22 }}>{label}</TText>
-                  </StickerButton>
-                );
-              })}
-            </View>
-            <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" onPress={apply} press="submit" style={{ marginTop: 16, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-              <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display, fontSize: 17 }}>{tr('round.spin_in', { defaultValue: 'Iegriezt automātā' })}</TText>
-            </StickerButton>
-          </StickerCard>
+          </View>
+          {/* 3×4 pad */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            {KEYS.map((k) => {
+              const disabled = k === '000' && !canTripleZero(v, category);
+              const label = k === 'back' ? '⌫' : String(k);
+              const a11y = k === 'back' ? tr('keypad.delete.a11y') : k === '000' ? tr('keypad.000.a11y') : undefined;
+              const onPress = () => act(k === 'back' ? { type: 'backspace' } : k === '000' ? { type: 'triple_zero' } : { type: 'digit', digit: k as number });
+              return (
+                <StickerButton key={String(k)} fill={t.soft} radius="key" shadow="sm" disabled={disabled} onPress={onPress} press="key" accessibilityLabel={a11y} style={{ width: 96, height: 54, alignItems: 'center', justifyContent: 'center' }}>
+                  <TText variant="display" color={t.ink} style={{ fontSize: 22 }}>{label}</TText>
+                </StickerButton>
+              );
+            })}
+          </View>
+          <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" onPress={apply} press="submit" style={{ marginTop: 16, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+            <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display, fontSize: 17 }}>{tr('keypad.done')}</TText>
+          </StickerButton>
         </Pressable>
       </Pressable>
     </Modal>

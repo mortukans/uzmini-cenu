@@ -102,7 +102,7 @@ function Daily() {
                   <TText variant="display" color={t.accent.onBlue} style={{ fontSize: 20 }}>{resume ? tr('daily.resume', { n: resume }) : tr('home.play')}</TText>
                 </StickerButton>
               )}
-              <CountdownText template={tr('home.next_in', { time: '{time}' })} style={{ color: t.mute, fontFamily: t.fonts.mono500, textAlign: 'center' }} />
+              <CountdownText template={tr('home.next_in_template', { time: '{time}' })} style={{ color: t.mute, fontFamily: t.fonts.mono500, textAlign: 'center' }} />
             </StickerCard>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <StickerButton fill={t.paper} outline={t.line} radius="button" shadow="sm" onPress={() => router.push('/leaderboard')} style={{ flex: 1, paddingVertical: 12, alignItems: 'center' }}><TText variant="bodyBold" color={t.ink}>{tr('leaderboard.title')}</TText></StickerButton>

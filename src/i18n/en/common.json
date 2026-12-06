@@ -55,7 +55,8 @@
     },
     "stall": {
       "record": "best {{n}}"
-    }
+    },
+    "next_in_template": "Next in {{time}}"
   },
   "onboarding": {
     "tagline": "Guess what people ask for a flat, a car or a sofa on SS. Three rounds and you get it.",

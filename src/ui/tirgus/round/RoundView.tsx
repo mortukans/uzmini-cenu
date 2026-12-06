@@ -19,6 +19,7 @@ import { band } from '../theme';
 import { useSession } from '../../../game/session';
 import { totalScore, pendingCombo } from '../../../game/machine';
 import { CenuAutomats } from './CenuAutomats';
+import { HintIcon, SkipIcon, KeypadIcon } from './lifelineIcons';
 import { KeypadSheet } from './KeypadSheet';
 import type { CategoryFilter } from '../../../api/types';
 
@@ -104,23 +105,27 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
 
         {/* lifeline row / daily keypad button */}
         {isDaily ? (
-          <StickerButton fill={t.paper} radius="button" shadow="md" onPress={() => setPad(true)} style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
-            <TText variant="title" color={t.ink}>{tr('round.enter_with_digits', { defaultValue: 'Ievadīt ar cipariem' })}</TText>
+          <StickerButton fill={t.paper} radius="button" shadow="md" onPress={() => setPad(true)} style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <KeypadIcon size={18} color={t.ink} />
+            <TText variant="title" color={t.ink}>{tr('round.keypad_long')}</TText>
           </StickerButton>
         ) : (
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
             {cfg.allowHints ? (
-              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onHint} disabled={!onHint} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                <TText variant="bodyBold" color={t.ink}>💡 {tr('round.hint')}{s.hintTokens > 0 ? ` (${s.hintTokens})` : ''}</TText>
+              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onHint} disabled={!onHint} style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                <HintIcon size={18} color={t.ink} />
+                <TText variant="bodyBold" color={t.ink}>{tr('round.hint')} <TText variant="bodyBold" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>({s.hintTokens})</TText></TText>
               </StickerButton>
             ) : null}
             {cfg.allowSkip && s.skipsUsed < 2 ? (
-              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onSkip} disabled={!onSkip} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                <TText variant="bodyBold" color={t.ink}>» {tr('round.skip')} ({2 - s.skipsUsed})</TText>
+              <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={onSkip} disabled={!onSkip} style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                <SkipIcon size={18} color={t.ink} />
+                <TText variant="bodyBold" color={t.ink}>{tr('round.skip')} <TText variant="bodyBold" color={t.ink} style={{ fontFamily: t.fonts.mono700 }}>({2 - s.skipsUsed})</TText></TText>
               </StickerButton>
             ) : null}
-            <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={() => setPad(true)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-              <TText variant="bodyBold" color={t.ink}>{tr('round.digits', { defaultValue: 'Cipari' })}</TText>
+            <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={() => setPad(true)} style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <KeypadIcon size={18} color={t.ink} />
+              <TText variant="bodyBold" color={t.ink}>{tr('round.digits')}</TText>
             </StickerButton>
           </View>
         )}

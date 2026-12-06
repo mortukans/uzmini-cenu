@@ -15,7 +15,7 @@ import { TirgusThemeProvider } from '../../src/ui/tirgus';
 import { HomeView, type DailyState } from '../../src/ui/tirgus/home/HomeView';
 import type { TagState } from '../../src/ui/tirgus/home/Clothesline';
 
-const CATEGORIES: CategoryFilter[] = ['flats', 'houses', 'cars', 'all'];
+const CATEGORIES: CategoryFilter[] = ['cars', 'flats', 'houses', 'all'];
 const CELL_BAND: Record<string, 'good' | 'ok' | 'bad'> = { '🟩': 'good', '🟨': 'ok', '🟥': 'bad' };
 const TITLE_LV: Record<string, string> = { spectator: 'Skatītājs', haggler: 'Kaulētājs', marketWolf: 'Tirgus vilks', oracle: 'Cenu orākuls' };
 
