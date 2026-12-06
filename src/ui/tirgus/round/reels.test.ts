@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { toDigits, fromDigits, setDigit, nudgeDigit, reelCountFor, thousandsGapAfter } from './reels';
 
 describe('reel maths', () => {
-  it('reel count follows category max digits (cars 6, houses/flats/all 7)', () => {
+  it('reel count is a flat 6 in every category (D-1: 999 999 € cap)', () => {
     expect(reelCountFor('cars')).toBe(6);
-    expect(reelCountFor('houses')).toBe(7);
-    expect(reelCountFor('flats')).toBe(7);
-    expect(reelCountFor('all')).toBe(7);
+    expect(reelCountFor('houses')).toBe(6);
+    expect(reelCountFor('flats')).toBe(6);
+    expect(reelCountFor('all')).toBe(6);
   });
   it('toDigits / fromDigits round-trip, most-significant first, padded', () => {
     expect(toDigits(23190, 6)).toEqual([0, 2, 3, 1, 9, 0]);

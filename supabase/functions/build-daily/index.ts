@@ -177,6 +177,7 @@ Deno.serve(async (req) => {
       let q = db.from('listings')
         .select('id, category, region, location, attributes, title_hint, photo_urls, source, source_url, price_eur, quality')
         .eq('category', cat).eq('status', 'active').gte('quality', 0)
+        .gte('price_eur', 1).lte('price_eur', 999999)   // D-1: 999 999 € is the max price in the game
         .lt('first_seen_at', firstSeenBefore);
       if (!ignoreChecked) q = q.gt('checked_at', checkedAfter);
       const { data, error } = await q.limit(5000);

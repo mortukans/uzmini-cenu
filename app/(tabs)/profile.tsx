@@ -11,8 +11,8 @@ import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
 import { isAutoUsername, useAuth } from '../../src/auth/store';
 import { env, isConfigured } from '../../src/env';
-import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, getStreakBests, getXp, setOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
-import { levelFromXp, titleForLevel } from '../../src/game/gameConfig';
+import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, getStreakBests, setOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { useLevel } from '../../src/game/useLevel';
 import { STICKERS } from '../../src/game/stickers';
 import { SUPPORTED, currentLang, setLang } from '../../src/i18n';
 import { analyticsReset, screenView, track } from '../../src/analytics';
@@ -27,7 +27,6 @@ import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 
 const TAKEDOWN_EMAIL = `takedown@${env.UNIVERSAL_LINK_HOST}`;
 const USERNAME_RE = /^[a-z0-9_]{3,16}$/;
-const TITLE_LV: Record<string, string> = { spectator: 'Skatītājs', haggler: 'Kaulētājs', marketWolf: 'Tirgus vilks', oracle: 'Cenu orākuls' };
 
 function Profile() {
   const t = useT();
@@ -45,7 +44,7 @@ function Profile() {
   const [bests, setBests] = useState<StreakBests>({});
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
-  const [xp, setXp] = useState(0);
+  const lv = useLevel();
   const [stickerCount, setStickerCount] = useState(0);
 
   useEffect(() => { setUsername(hasUsername ? profile?.username ?? '' : ''); }, [profile?.username, hasUsername]);
@@ -56,11 +55,8 @@ function Profile() {
     void getStreakBests().then(setBests);
     void getDailyStreak().then((s) => setDailyStreak(s?.days ?? 0));
     void getHintTokens().then(setTokens);
-    void getXp().then(setXp);
     void getStickers().then((b) => setStickerCount(Object.keys(b).length));
   }, []));
-
-  const lv = levelFromXp(xp);
 
   const changeLang = async (l: Lang) => {
     void haptic.step(); setLangState(l); await setLang(l); await setPrefs({ lang: l });
@@ -162,11 +158,11 @@ function Profile() {
           {/* level bar */}
           <View style={{ paddingHorizontal: 12, paddingBottom: 12, paddingTop: 4, gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <TText variant="bodyBold" color={t.ink}>{tr('profile.level')} {lv.level} · {TITLE_LV[titleForLevel(lv.level)] ?? ''}</TText>
+              <TText variant="bodyBold" color={t.ink}>{tr('profile.level')} {lv.level} · {lv.title}</TText>
               <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{lv.intoLevel} / {lv.levelSpan} XP</TText>
             </View>
             <View style={{ height: 12, backgroundColor: t.soft, borderWidth: 2, borderColor: t.line, borderRadius: 7 }}>
-              <View style={{ width: `${Math.round((lv.intoLevel / lv.levelSpan) * 100)}%`, height: '100%', backgroundColor: t.accent.blue, borderRadius: 4 }} />
+              <View style={{ width: `${Math.round(lv.pct * 100)}%`, height: '100%', backgroundColor: t.accent.blue, borderRadius: 4 }} />
             </View>
             <StickerButton fill={t.soft} outline={t.line} radius="button" shadow="sm" press="key" onPress={() => router.push('/album')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, marginTop: 4 }}>
               <TText variant="bodyBold" color={t.ink}>{tr('profile.album')}</TText>
@@ -220,7 +216,7 @@ function Profile() {
               ))}
             </View>
           </Row>
-          <Row label={tr('profile.theme', { defaultValue: 'Tumšais režīms' })}>
+          <Row label={tr('profile.theme', { defaultValue: 'Izskats' })}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {(['light', 'dark', 'system'] as ThemeSetting[]).map((s) => (
                 <StickerButton key={s} fill={themeSetting === s ? t.accent.blue : t.soft} outline={t.line} radius="pill" shadow="sm" press="step" onPress={() => changeTheme(s)} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>

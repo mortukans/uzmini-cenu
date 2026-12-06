@@ -4,7 +4,7 @@ import { earnedStickers, maxGreenRun, comebacksIn, STICKERS, type StickerEvalCtx
 const base: StickerEvalCtx = {
   stats: { roundsPlayed: 1, flatsIn10: 0, carsIn10: 0, housesIn10: 0, comebacks: 0, duelWins: 0 },
   level: 1, mode: 'solo', totalRounds: 10, sessionTotal: 0, dailyRun: 0, streak: 0, maxGreenRun: 0,
-  hadBullseye: false, hadMillionaire: false, hadBargain: false, hintsThisSession: 0,
+  hadBullseye: false, hadTopShelf: false, hadBargain: false, hintsThisSession: 0,
   isDaily: false, finishHour: null, friendsCount: 0,
 };
 
@@ -41,7 +41,7 @@ describe('sticker album', () => {
     expect(earnedStickers({ ...base, level: 10 })).toContain('level10');
     expect(earnedStickers({ ...base, level: 20 })).toEqual(expect.arrayContaining(['level10', 'oracle']));
     expect(earnedStickers({ ...base, stats: { ...base.stats, flatsIn10: 10 } })).toContain('flatsPro');
-    expect(earnedStickers({ ...base, hadMillionaire: true })).toContain('millionaire');
+    expect(earnedStickers({ ...base, hadTopShelf: true })).toContain('topShelf');
     expect(earnedStickers({ ...base, hadBargain: true })).toContain('bargain');
   });
 

@@ -17,7 +17,7 @@ import { maxScore, totalScore } from '../../game/machine';
 import { STREAK_TOLERANCE } from '../../game/scoring';
 import { reviewItemForOutcome } from '../../game/review';
 import { sessionActions, useSession } from '../../game/session';
-import { getXp, setOnboarded } from '../../game/storage';
+import { setOnboarded } from '../../game/storage';
 import { rigaDay } from '../../game/time';
 import { currentLang } from '../../i18n';
 import { screenView, track } from '../../analytics';
@@ -25,7 +25,8 @@ import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvaila
 import { TirgusThemeProvider } from '../tirgus';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
 import { StreakView } from '../tirgus/streak/StreakView';
-import { xpForRound, levelFromXp, titleForLevel } from '../../game/gameConfig';
+import { xpForRound } from '../../game/gameConfig';
+import { useLevel } from '../../game/useLevel';
 import { colors, spacing, type } from '../theme';
 
 /** `Outcome` → the generic review row/sheet item (pure builder in src/game/review, shared with the daily result). */
@@ -48,11 +49,10 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
     : 0;
   const last = s.outcomes[s.outcomes.length - 1];
 
-  // Lifetime level AFTER this session (XP is added before SUMMARY), so the disc matches Home/Profile.
-  const [xp, setXp] = useState<number | null>(null);
-  useEffect(() => { void getXp().then(setXp); }, []);
-  const TITLE_IDX: Record<string, number> = { spectator: 1, haggler: 2, marketWolf: 3, oracle: 4 };
-  const lifetime = xp != null ? (() => { const l = levelFromXp(xp); return { level: l.level, into: l.intoLevel, span: l.levelSpan, title: t(`level.title.${TITLE_IDX[titleForLevel(l.level)]}`) }; })() : undefined;
+  // Lifetime level AFTER this session (XP is added before SUMMARY), from the one
+  // shared source (useLevel), so the disc matches Home / Profile / Album exactly.
+  const lv = useLevel();
+  const lifetime = { level: lv.level, into: lv.intoLevel, span: lv.levelSpan, title: lv.title };
 
   const items = useMemo(() => s.outcomes.map((o) => reviewItemFor(o, t)), [s.outcomes, t]);
   const ids = useMemo(() => items.map((i) => i.id), [items]);

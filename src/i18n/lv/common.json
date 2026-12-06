@@ -356,13 +356,12 @@
     "no_username_card": "Izvēlies lietotājvārdu, lai spēlētu ar draugiem un parādītos līderu tabulā.",
     "level": "Līmenis",
     "album": "Uzlīmju albums",
-    "theme": {
-      "system": "Kā sistēmā"
-    },
+    "theme": "Izskats",
     "theme_light": "Gaišs",
     "theme_dark": "Tumšs",
     "theme_system": "Auto",
-    "dark_mode": "Tumšais režīms"
+    "dark_mode": "Tumšais režīms",
+    "theme_auto": "Auto"
   },
   "rewards": {
     "level_up": "Jauns līmenis!",
@@ -441,5 +440,103 @@
     "available": "Brīvs!",
     "rule": "3–16 simboli: mazie latīņu burti, cipari, _",
     "restore": "vai atjauno esošu kontu"
+  },
+  "sticker": {
+    "bullseye": {
+      "name": "Acs kā lāzers",
+      "how": "Trāpi precīzi (0 %)"
+    },
+    "combo5": {
+      "name": "Kombo",
+      "how": "5 zaļās pēc kārtas"
+    },
+    "week": {
+      "name": "Nedēļa",
+      "how": "7 dienas pēc kārtas"
+    },
+    "strongDay": {
+      "name": "Stiprā diena",
+      "how": "4000+ dienas izaicinājumā"
+    },
+    "inferno": {
+      "name": "Ugunsgrēks",
+      "how": "Sērija 10"
+    },
+    "flatsPro": {
+      "name": "Purvciema eksperts",
+      "how": "10 dzīvokļi ≤10 %"
+    },
+    "duelist": {
+      "name": "Duelants",
+      "how": "Uzvari 5 dueļos"
+    },
+    "month": {
+      "name": "Mēnesis",
+      "how": "30 dienas pēc kārtas"
+    },
+    "perfectDay": {
+      "name": "Ideālā diena",
+      "how": "5000 no 5000"
+    },
+    "carsPro": {
+      "name": "Auto čalis",
+      "how": "10 auto ≤10 %"
+    },
+    "housesPro": {
+      "name": "Mājas sajūta",
+      "how": "10 mājas ≤10 %"
+    },
+    "first": {
+      "name": "Pirmais solis",
+      "how": "Pabeidz pirmo kārtu"
+    },
+    "hundred": {
+      "name": "Simtnieks",
+      "how": "Nospēlē 100 kārtas"
+    },
+    "thousandRounds": {
+      "name": "Tirgus veterāns",
+      "how": "Nospēlē 1000 kārtas"
+    },
+    "topShelf": {
+      "name": "Augšplaukts",
+      "how": "Virs 500 000 € ≤10 %"
+    },
+    "bargain": {
+      "name": "Lētais gals",
+      "how": "Zem 500 € ≤10 %"
+    },
+    "nightOwl": {
+      "name": "Nakts pūce",
+      "how": "Dienas izaicinājums 00:00–01:00"
+    },
+    "earlyBird": {
+      "name": "Agrais putns",
+      "how": "Pabeidz dienas izaicinājumu līdz 07:00"
+    },
+    "noHints": {
+      "name": "Bez padomiem",
+      "how": "10 kārtas bez padomiem, 6000+"
+    },
+    "comeback": {
+      "name": "Atgriešanās",
+      "how": "5× zaļa uzreiz pēc sarkanas"
+    },
+    "social": {
+      "name": "Kompānija",
+      "how": "Pievieno 3 draugus"
+    },
+    "revenge": {
+      "name": "Revanšs",
+      "how": "Uzvari revanšā"
+    },
+    "level10": {
+      "name": "Tirgus vilks",
+      "how": "Sasniedz 10. līmeni"
+    },
+    "oracle": {
+      "name": "Cenu orākuls",
+      "how": "Sasniedz 20. līmeni"
+    }
   }
 }

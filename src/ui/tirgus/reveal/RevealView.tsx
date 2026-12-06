@@ -64,6 +64,8 @@ export function RevealView({ onNext, onOpenListing }: Props) {
   useEffect(() => { if (useSession.getState().phase === 'REVEALING') sessionActions.revealDone(); }, []);
   if (!o || !round) return null;
 
+  const priceStr = formatEur(o.price, lang);
+  const priceSize = priceStr.length >= 9 ? 30 : priceStr.length >= 8 ? 34 : priceStr.length >= 7 ? 39 : 44;
   const b = band(o.err * 100);
   const sc = t.score[b];
   const scoreText = b === 'bad' ? sc.textLight : t.mode === 'dark' ? sc.textDark : sc.textLight;
@@ -100,7 +102,10 @@ export function RevealView({ onNext, onOpenListing }: Props) {
                 <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: t.accent.yellow, borderWidth: 2, borderColor: t.line }} />
                 <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('reveal.asking').toUpperCase()}</TText>
               </View>
-              <TText variant="display" color={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 44, marginTop: 4 }}>{formatEur(o.price, lang)}</TText>
+              {/* Deterministic size by length so the price fits on web too (RN-Web ignores
+                  adjustsFontSizeToFit and would ellipsize "€255,000"); adjustsFontSizeToFit
+                  stays as the on-device backstop. Keeps 84pt clear of the stamp (F-03). */}
+              <TText variant="display" color={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: priceSize, marginTop: 4 }}>{priceStr}</TText>
             </View>
             <View style={{ alignSelf: 'flex-start', marginTop: 8, borderWidth: 2.5, borderColor: sc.fill, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, transform: [{ rotate: '-3deg' }] }}>
               <TText variant="title" color={scoreText} style={{ fontFamily: t.fonts.display }}>{verdict}</TText>

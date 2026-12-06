@@ -7,8 +7,8 @@ import { getDaily } from '../../src/api/rpc';
 import { type CategoryFilter } from '../../src/api/types';
 import { useAuth } from '../../src/auth/store';
 import { encodeSessionId } from '../../src/game/machine';
-import { getDailyLocalResult, getDailyProgress, getHintTokens, getDailyStreak, getPrefs, getStreakBests, getXp, isOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
-import { levelFromXp, titleForLevel } from '../../src/game/gameConfig';
+import { getDailyLocalResult, getDailyProgress, getHintTokens, getDailyStreak, getPrefs, getStreakBests, isOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { useLevel } from '../../src/game/useLevel';
 import { isConfigured } from '../../src/env';
 import { screenView, track } from '../../src/analytics';
 import { TirgusThemeProvider } from '../../src/ui/tirgus';
@@ -17,7 +17,6 @@ import type { TagState } from '../../src/ui/tirgus/home/Clothesline';
 
 const CATEGORIES: CategoryFilter[] = ['cars', 'flats', 'houses', 'all'];
 const CELL_BAND: Record<string, 'good' | 'ok' | 'bad'> = { '🟩': 'good', '🟨': 'ok', '🟥': 'bad' };
-const TITLE_LV: Record<string, string> = { spectator: 'Skatītājs', haggler: 'Kaulētājs', marketWolf: 'Tirgus vilks', oracle: 'Cenu orākuls' };
 
 const tagsFromGrid = (grid: string): TagState[] => Array.from(grid).map((c) => ({ band: CELL_BAND[c] }));
 
@@ -30,7 +29,7 @@ export default function HomeScreen() {
   const [bests, setBests] = useState<StreakBests>({});
   const [local, setLocal] = useState<{ day: string; total: number; grid: string } | null>(null);
   const [progress, setProgress] = useState<{ day: string; cells: string[] } | null>(null);
-  const [xp, setXp] = useState(0);
+  const lv = useLevel();
   const [streakDays, setStreakDays] = useState(0);
   const [hintTokens, setHintTokens] = useState(0);
 
@@ -42,11 +41,10 @@ export default function HomeScreen() {
 
   useFocusEffect(useCallback(() => {
     screenView('home');
-    setBests({}); setLocal(null); setProgress(null); setXp(0); setStreakDays(0); setHintTokens(0);
+    setBests({}); setLocal(null); setProgress(null); setStreakDays(0); setHintTokens(0);
     void getStreakBests().then(setBests);
     void getDailyLocalResult().then(setLocal);
     void getDailyProgress().then((p) => setProgress(p ? { day: p.day, cells: p.outcomes.map((o) => o.cell) } : null));
-    void getXp().then(setXp);
     void getDailyStreak().then((s) => setStreakDays(s?.days ?? 0));
     void getHintTokens().then(setHintTokens);
     void daily.refetch();
@@ -84,8 +82,6 @@ export default function HomeScreen() {
     : progressToday ? tagsFromGrid(progressToday.cells.join(''))
     : [];
 
-  const lv = levelFromXp(xp);
-
   return (
     <TirgusThemeProvider>
       <HomeView
@@ -93,7 +89,7 @@ export default function HomeScreen() {
         level={lv.level}
         intoLevel={lv.intoLevel}
         levelSpan={lv.levelSpan}
-        title={TITLE_LV[titleForLevel(lv.level)] ?? ''}
+        title={lv.title}
         streakDays={streakDays}
         hintTokens={hintTokens}
         dailyNumber={daily.data?.number}

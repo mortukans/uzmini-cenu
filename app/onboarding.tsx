@@ -91,7 +91,7 @@ function Onboard() {
         {/* 1 · welcome */}
         <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18, paddingHorizontal: 28 }}>
           {/* the logo tag (Lottie drops it in on device; still SVG on web / Reduce Motion) */}
-          <Lottie source={LOGO_DROP} autoPlay loop={false} style={{ width: 96, height: 120 }} fallback={<LogoMark size={110} />} />
+          <Lottie source={LOGO_DROP} autoPlay loop={false} style={{ width: 152, height: 190 }} fallback={<LogoMark size={184} />} />
           <TText variant="display" color={t.ink} style={{ fontSize: 34 }}>Uzmini Cenu</TText>
           <TText variant="body" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.tagline')}</TText>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
@@ -183,12 +183,12 @@ function HowToPlay({ photo, guess, points }: { photo: string; guess: string; poi
       </StickerCard>
       <TText variant="h2" color={t.ink}>→</TText>
       <StickerCard fill={t.paper} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
-        <TText variant="h3" color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.mono700 }}>3 200 €</TText>
+        <TText variant="h3" color={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: t.fonts.mono700, fontSize: 15 }}>3 200 €</TText>
         <TText variant="label" color={t.mute} numberOfLines={1}>{guess}</TText>
       </StickerCard>
       <TText variant="h2" color={t.ink}>→</TText>
       <StickerCard fill={t.accent.yellow} shadow="sm" radius="key" outline={t.line} pad={0} style={{ width: 84, height: 96, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 }}>
-        <TText variant="h2" color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.display }}>+675</TText>
+        <TText variant="h2" color={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: t.fonts.display, fontSize: 20 }}>+675</TText>
         <TText variant="label" color={t.ink} numberOfLines={1}>{points}</TText>
       </StickerCard>
     </View>

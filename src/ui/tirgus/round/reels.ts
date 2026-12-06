@@ -2,8 +2,8 @@
  * Reel maths for the Cenu automāts. The guess is an integer EUR value; each reel
  * is one decimal digit. A reel change is modular at its place (the design says a
  * reel "wraps 9↔0", not carry), then the whole value is clamped to the category
- * max. Reel count follows the category's max digits (cars 6, flats/houses/all 7)
- * — that is also the "7th reel for Houses" behaviour, with no special case.
+ * max. Reel count follows the category's max digits, now a flat 6 in every
+ * category (D-1: the game caps guesses at 999 999 €).
  */
 import type { CategoryFilter } from '../../../api/types';
 import { clampValue, maxDigitsFor } from '../../../game/keypad';
