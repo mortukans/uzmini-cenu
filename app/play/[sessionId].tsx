@@ -24,6 +24,9 @@ import { adsAvailable, preloadInterstitial, preloadRewarded, shouldShowInterstit
 import { screenView, track } from '../../src/analytics';
 import { haptic } from '../../src/ui/haptics';
 import { AttributeChips, Button, Keypad, PhotoCarousel, RevealCard, Screen, Skeleton, headerFor } from '../../src/ui/components';
+import { TirgusThemeProvider } from '../../src/ui/tirgus';
+import { RoundView } from '../../src/ui/tirgus/round/RoundView';
+import { RevealView } from '../../src/ui/tirgus/reveal/RevealView';
 import { SessionSummary as Summary } from '../../src/ui/screens/SessionSummary';
 import { colors, gridColor, radius, spacing, type } from '../../src/ui/theme';
 
@@ -181,6 +184,44 @@ export default function PlayScreen() {
   const derived = round && s.lastOutcome ? derivedValue(s.lastOutcome.price, round.category, round.attributes) : null;
   const derivedStr = derived ? (derived.kind === 'per_m2' ? t('keypad.per_m2', { value: formatEur(derived.value, lang) }) : t('keypad.per_ha', { value: formatEur(derived.value, lang) })) : null;
 
+  const hintModal = (
+      <Modal visible={hintSheet} transparent animationType="slide" onRequestClose={() => setHintSheet(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setHintSheet(false)}>
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>{t('hint.sheet_title')}</Text>
+            <Text style={styles.sheetSub}>
+              {s.hintTokens > 0 ? t('hint.cost_token', { n: s.hintTokens }) : adsAvailable() ? t('hint.cost_ad') : t('hint.cost_free')}
+            </Text>
+            {hintOptions.map((h) => (
+              <Button key={h} title={t(`hint.${h}`)} variant="secondary" loading={hintBusy} onPress={() => { void takeHint(h); }} style={{ marginTop: spacing.sm }} />
+            ))}
+            <Button title={t('common.cancel')} variant="ghost" onPress={() => setHintSheet(false)} style={{ marginTop: spacing.sm }} />
+          </View>
+        </Pressable>
+      </Modal>
+  );
+
+  // Tirgus redesign: the market-stall round and the stamp reveal.
+  if (round && (view === 'play' || view === 'reveal')) {
+    return (
+      <TirgusThemeProvider setting="light">
+        {view === 'play' ? (
+          <RoundView
+            guess={guess}
+            onGuessChange={setGuess}
+            onSubmit={onSubmit}
+            onClose={confirmClose}
+            onHint={cfg?.allowHints && hintOptions.length > 0 && s.phase === 'GUESSING' ? () => setHintSheet(true) : undefined}
+            onSkip={cfg?.allowSkip && s.skipsUsed < 2 && s.phase === 'GUESSING' ? () => sessionActions.skip() : undefined}
+          />
+        ) : (
+          <RevealView onNext={() => { void onNext(); }} onOpenListing={openListing} />
+        )}
+        {hintModal}
+      </TirgusThemeProvider>
+    );
+  }
+
   return (
     <Screen padded={false} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
@@ -291,20 +332,7 @@ export default function PlayScreen() {
         </ScrollView>
       )}
 
-      <Modal visible={hintSheet} transparent animationType="slide" onRequestClose={() => setHintSheet(false)}>
-        <Pressable style={styles.sheetBackdrop} onPress={() => setHintSheet(false)}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{t('hint.sheet_title')}</Text>
-            <Text style={styles.sheetSub}>
-              {s.hintTokens > 0 ? t('hint.cost_token', { n: s.hintTokens }) : adsAvailable() ? t('hint.cost_ad') : t('hint.cost_free')}
-            </Text>
-            {hintOptions.map((h) => (
-              <Button key={h} title={t(`hint.${h}`)} variant="secondary" loading={hintBusy} onPress={() => { void takeHint(h); }} style={{ marginTop: spacing.sm }} />
-            ))}
-            <Button title={t('common.cancel')} variant="ghost" onPress={() => setHintSheet(false)} style={{ marginTop: spacing.sm }} />
-          </View>
-        </Pressable>
-      </Modal>
+      {hintModal}
     </Screen>
   );
 }
