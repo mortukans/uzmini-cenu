@@ -4,16 +4,19 @@
  * Depends on: src/auth/{apple,store}, src/api/rpc.joinRoom, i18n social.
  */
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { joinRoom, RpcError } from '../../src/api/rpc';
 import { useRequireSignIn } from '../../src/auth/apple';
 import { useAuth } from '../../src/auth/store';
 import { go } from '../../src/notifications/linking';
-import { colors, radius, spacing, type } from '../../src/ui/theme';
+import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
+import { TText } from '../../src/ui/tirgus/TText';
+import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 
-export default function RoomLinkScreen() {
+function RoomLink() {
+  const th = useT();
   const { t } = useTranslation('social');
   const { code: raw } = useLocalSearchParams<{ code: string }>();
   const code = (raw ?? '').toUpperCase();
@@ -44,20 +47,28 @@ export default function RoomLinkScreen() {
   }, [ready, code, requireSignIn, t]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.lg }}>
+    <View style={{ flex: 1, backgroundColor: th.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
       {error ? (
         <>
-          <Text style={[type.h2, { color: colors.text, textAlign: 'center' }]}>{error}</Text>
-          <Pressable onPress={() => router.replace('/')} style={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderRadius: radius.pill, backgroundColor: colors.accent }}>
-            <Text style={{ color: colors.accentText, fontWeight: '700' }}>{t('home')}</Text>
-          </Pressable>
+          <TText variant="h2" color={th.ink} style={{ textAlign: 'center' }}>{error}</TText>
+          <StickerButton fill={th.accent.blue} outline={th.line} radius="button" shadow="md" press="submit" onPress={() => router.replace('/')} style={{ paddingHorizontal: 28, paddingVertical: 12 }}>
+            <TText variant="title" color={th.accent.onBlue} style={{ fontFamily: th.fonts.display }}>{t('home')}</TText>
+          </StickerButton>
         </>
       ) : (
         <>
-          <ActivityIndicator color={colors.accent} />
-          <Text style={{ color: colors.textMuted }}>{t('room.joining', { code })}</Text>
+          <ActivityIndicator color={th.ink} />
+          <TText variant="body" color={th.mute}>{t('room.joining', { code })}</TText>
         </>
       )}
     </View>
+  );
+}
+
+export default function RoomLinkScreen() {
+  return (
+    <TirgusThemeProvider>
+      <RoomLink />
+    </TirgusThemeProvider>
   );
 }

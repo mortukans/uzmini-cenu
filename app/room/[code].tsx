@@ -21,22 +21,49 @@ import { go, roomLink } from '../../src/notifications/linking';
 import { deriveRoomPhase, standings } from '../../src/realtime/roomState';
 import { RevealPanel, RoundPanel, type RevealPlayer } from '../../src/realtime/RoundPanel';
 import { useRoomChannel } from '../../src/realtime/useRoomChannel';
-import { Avatar } from '../../src/ui/components/Avatar';
-import { PlayerRow } from '../../src/ui/components/PlayerRow';
-import { StatusChip } from '../../src/ui/components/StatusChip';
-import { colors, radius, spacing, type } from '../../src/ui/theme';
+import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
+import { TText } from '../../src/ui/tirgus/TText';
+import { StickerCard } from '../../src/ui/tirgus/StickerCard';
+import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 
 function Btn({ label, onPress, tone = 'accent', disabled }: { label: string; onPress: () => void; tone?: 'accent' | 'ghost' | 'danger'; disabled?: boolean }) {
-  const bg = tone === 'accent' ? colors.accent : tone === 'danger' ? 'rgba(240,96,96,0.15)' : colors.surfaceAlt;
-  const fg = tone === 'accent' ? colors.accentText : tone === 'danger' ? colors.red : colors.text;
+  const th = useT();
+  const fill = tone === 'accent' ? th.accent.blue : tone === 'danger' ? th.score.bad.fill : th.soft;
+  const fg = tone === 'accent' || tone === 'danger' ? th.accent.onBlue : th.ink;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, backgroundColor: bg, paddingVertical: spacing.md, borderRadius: radius.lg, alignItems: 'center' }}>
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{label}</Text>
-    </Pressable>
+    <StickerButton fill={fill} outline={th.line} radius="button" shadow="md" press={tone === 'accent' ? 'submit' : 'key'} onPress={onPress} disabled={disabled} style={{ height: 54, alignItems: 'center', justifyContent: 'center' }}>
+      <TText variant="title" color={fg} style={{ fontFamily: th.fonts.display }}>{label}</TText>
+    </StickerButton>
   );
 }
 
-export default function RoomScreen() {
+function RChip({ label, tone }: { label: string; tone?: 'accent' | 'good' }) {
+  const th = useT();
+  const fill = tone === 'accent' ? th.accent.yellow : tone === 'good' ? th.score.good.fill : th.paper;
+  return (
+    <StickerCard fill={fill} shadow="sm" radius="pill" outline={th.line} pad={0} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+      <TText variant="label" color={tone === 'good' ? th.accent.inkOnAccent : th.ink} style={{ fontFamily: th.fonts.text700 }}>{label}</TText>
+    </StickerCard>
+  );
+}
+
+function RPlayerRow({ name, online, me, subtitle, right }: { name?: string | null; online?: boolean; me?: boolean; subtitle?: string; right?: React.ReactNode }) {
+  const th = useT();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 8 }}>
+      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: me ? th.accent.pink : th.soft, borderWidth: 2, borderColor: th.line, alignItems: 'center', justifyContent: 'center' }}>
+        <TText variant="bodyBold" color={me ? th.accent.inkOnAccent : th.ink} style={{ fontFamily: th.fonts.display }}>{(name ?? '?').slice(0, 1).toUpperCase()}</TText>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <TText variant="bodyBold" color={online ? th.score.good.textLight : th.ink} numberOfLines={1}>{name}</TText>
+        {subtitle ? <TText variant="label" color={th.mute}>{subtitle}</TText> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
+function RoomInner() {
   const { t } = useTranslation('social');
   const lang = currentLang();
   const { code: raw } = useLocalSearchParams<{ code: string }>();
@@ -178,56 +205,57 @@ export default function RoomScreen() {
     }));
   };
 
+  const th = useT();
   const banner = connection === 'reconnecting' ? (
-    <View style={{ backgroundColor: colors.surfaceAlt, padding: spacing.xs, alignItems: 'center' }}>
-      <Text style={[type.small, { color: colors.yellow }]}>{t('reconnecting')}</Text>
+    <View style={{ backgroundColor: th.soft, padding: 4, alignItems: 'center' }}>
+      <TText variant="label" color={th.score.ok.textLight}>{t('reconnecting')}</TText>
     </View>
   ) : null;
   const reactionLayer = reactions.length ? (
-    <View pointerEvents="none" style={{ position: 'absolute', bottom: 120, right: spacing.lg, gap: 4 }}>
-      {reactions.map((r) => <Text key={r.id} style={{ fontSize: 28 }}>{r.emoji}</Text>)}
+    <View pointerEvents="none" style={{ position: 'absolute', bottom: 120, right: 16, gap: 4 }}>
+      {reactions.map((r) => <TText key={r.id} variant="display" color={th.ink} style={{ fontSize: 28 }}>{r.emoji}</TText>)}
     </View>
   ) : null;
 
   if (loadError && !room) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.xl, justifyContent: 'center', gap: spacing.lg }}>
-        <Text style={[type.h2, { color: colors.text, textAlign: 'center' }]}>{t(`room.err.${loadError}`, { defaultValue: t(`err.${loadError}`, { defaultValue: loadError }) })}</Text>
+      <View style={{ flex: 1, backgroundColor: th.bg, padding: 24, justifyContent: 'center', gap: 16 }}>
+        <TText variant="h2" color={th.ink} style={{ textAlign: 'center' }}>{t(`room.err.${loadError}`, { defaultValue: t(`err.${loadError}`, { defaultValue: loadError }) })}</TText>
         <Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} />
       </View>
     );
   }
   if (!gateDone || phase.kind === 'LOADING') {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
+    return <View style={{ flex: 1, backgroundColor: th.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={th.ink} /></View>;
   }
 
   switch (phase.kind) {
     case 'LOBBY':
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.xl, paddingTop: spacing.xxl + spacing.lg, gap: spacing.lg }}>
+        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 36, gap: 16 }}>
           {banner}
-          <Pressable onPress={leave} hitSlop={12} style={{ alignSelf: 'flex-start' }}><Text style={{ color: colors.textMuted, fontSize: 22 }}>✕</Text></Pressable>
-          <Text style={[type.small, { color: colors.textMuted, textAlign: 'center' }]}>{t('room.codeLabel')}</Text>
-          <Pressable onPress={onCopy}><Text style={[type.display, { color: colors.accent, textAlign: 'center', letterSpacing: 8 }]}>{code}</Text></Pressable>
-          <View style={{ flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' }}>
-            <StatusChip label={t(`category.${room!.category}`)} tone="accent" />
-            <StatusChip label={t('room.roundsChip', { n: total })} />
-            <StatusChip label={t('room.online', { n: online.size, total: players.length })} tone="green" />
+          <StickerButton fill={th.paper} radius="pill" shadow="sm" onPress={leave} pad={0} style={{ alignSelf: 'flex-start', width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><TText variant="h3" color={th.ink}>✕</TText></StickerButton>
+          <TText variant="label" color={th.mute} style={{ textAlign: 'center', letterSpacing: 1 }}>{t('room.codeLabel')}</TText>
+          <StickerButton fill="transparent" outline={null} shadow="sm" onPress={onCopy} press="key" pad={0}><TText variant="display" color={th.ink} style={{ textAlign: 'center', letterSpacing: 8, fontSize: 44 }}>{code}</TText></StickerButton>
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <RChip label={t(`category.${room!.category}`)} tone="accent" />
+            <RChip label={t('room.roundsChip', { n: total })} />
+            <RChip label={t('room.online', { n: online.size, total: players.length })} tone="good" />
           </View>
           <Btn tone="ghost" label={t('room.shareLink')} onPress={onShareLink} />
-          {players.length < 2 ? <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('room.inviteHint')}</Text> : null}
+          {players.length < 2 ? <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('room.inviteHint')}</TText> : null}
 
-          <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: spacing.xs }}>
+          <StickerCard fill={th.paper} shadow="md" radius="card" outline={th.line} pad={4} style={{ gap: 2 }}>
             {players.map((p) => (
-              <PlayerRow key={p.user_id} username={p.user_id === me ? t('you') : p.username} avatar={p.avatar} online={online.has(p.user_id)} highlight={p.user_id === me}
-                right={p.user_id === room!.host ? <StatusChip label={t('room.host')} tone="accent" /> : undefined} />
+              <RPlayerRow key={p.user_id} name={p.user_id === me ? t('you') : p.username} online={online.has(p.user_id)} me={p.user_id === me}
+                right={p.user_id === room!.host ? <RChip label={t('room.host')} tone="accent" /> : undefined} />
             ))}
-          </View>
+          </StickerCard>
 
           {isHost ? (
             <Btn label={busy ? '…' : t('room.start')} onPress={onStart} disabled={busy || players.length < 2} />
           ) : (
-            <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('room.waitingHost')}</Text>
+            <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('room.waitingHost')}</TText>
           )}
         </ScrollView>
       );
@@ -235,14 +263,14 @@ export default function RoomScreen() {
     case 'ROUND': {
       const listing = room!.snapshot?.[phase.round - 1];
       const tok = tokens.find((x) => x.round_no === phase.round);
-      if (!listing || !tok) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
+      if (!listing || !tok) return <View style={{ flex: 1, backgroundColor: th.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={th.ink} /></View>;
       const submitted = guessedNow.size + (answered.has(phase.round) ? 1 : 0);
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RoundPanel
             listing={listing} roundNo={phase.round} totalRounds={total} deadline={room!.round_deadline} onDeadline={onDeadline}
-            header={<Text style={[type.small, { color: colors.textMuted, textAlign: 'center' }]}>{t('room.submitted', { n: Math.min(submitted, players.length), total: players.length })}</Text>}
+            header={<TText variant="label" color={th.mute} style={{ textAlign: 'center' }}>{t('room.submitted', { n: Math.min(submitted, players.length), total: players.length })}</TText>}
             submitting={busy} onSubmit={(g) => void onSubmit(phase.round, g)} onClose={leave}
           />
           {reactionLayer}
@@ -252,7 +280,7 @@ export default function RoomScreen() {
 
     case 'ROUND_WAITING':
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RevealPanel
             title={t('round.counter', { n: phase.round, total })}
@@ -260,9 +288,9 @@ export default function RoomScreen() {
             players={revealPlayers(phase.round).map((p) => ({ ...p, guess: p.isMe ? p.guess : guessedNow.has(p.user_id) ? 0 : null }))}
             waitingLabel={t('room.waitingOthers', { n: guessedNow.size + 1, total: players.length })}
             footer={
-              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12 }}>
                 {['🔥', '😂', '😱', '👏'].map((e) => (
-                  <Pressable key={e} onPress={() => void react(e)} style={{ padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.pill }}><Text style={{ fontSize: 22 }}>{e}</Text></Pressable>
+                  <StickerButton key={e} fill={th.paper} outline={th.line} radius="pill" shadow="sm" press="key" onPress={() => void react(e)} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 8 }}><TText variant="h3" color={th.ink}>{e}</TText></StickerButton>
                 ))}
               </View>
             }
@@ -273,13 +301,13 @@ export default function RoomScreen() {
 
     case 'SCOREBOARD':
       return (
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RevealPanel
             title={t('room.scoreboardTitle', { n: phase.round })}
             price={priceOf(phase.round)}
             players={revealPlayers(phase.round)}
-            footer={<Text style={[type.small, { color: colors.textMuted, textAlign: 'center' }]}>{phase.round >= total ? t('room.finishing') : t('room.nextRoundSoon')}</Text>}
+            footer={<TText variant="label" color={th.mute} style={{ textAlign: 'center' }}>{phase.round >= total ? t('room.finishing') : t('room.nextRoundSoon')}</TText>}
           />
           {reactionLayer}
         </View>
@@ -289,35 +317,45 @@ export default function RoomScreen() {
       const top = board.slice(0, 3);
       const myRank = board.find((s) => s.user_id === me)?.rank;
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.xl, paddingTop: spacing.xxl + spacing.lg, gap: spacing.lg }}>
-          <Text style={[type.h1, { color: colors.text, textAlign: 'center' }]}>{myRank === 1 ? t('room.youWon') : t('room.finishedTitle')}</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: spacing.lg }}>
+        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 36, gap: 16 }}>
+          <TText variant="display" color={th.ink} style={{ fontSize: 30, textAlign: 'center' }}>{myRank === 1 ? t('room.youWon') : t('room.finishedTitle')}</TText>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 16 }}>
             {[top[1], top[0], top[2]].map((s, i) => s ? (
-              <View key={s.user_id} style={{ alignItems: 'center', gap: spacing.xs }}>
-                <Avatar avatar={s.avatar} username={s.username} size={i === 1 ? 72 : 56} highlight={s.user_id === me} />
-                <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>{s.user_id === me ? t('you') : s.username}</Text>
-                <Text style={{ color: colors.accent, fontWeight: '800', fontSize: i === 1 ? 22 : 16 }}>{s.total}</Text>
-                <Text style={{ color: colors.textMuted }}>{['🥈', '🥇', '🥉'][i]}</Text>
+              <View key={s.user_id} style={{ alignItems: 'center', gap: 4 }}>
+                <View style={{ width: i === 1 ? 72 : 56, height: i === 1 ? 72 : 56, borderRadius: 36, backgroundColor: s.user_id === me ? th.accent.pink : th.soft, borderWidth: 3, borderColor: th.line, alignItems: 'center', justifyContent: 'center' }}>
+                  <TText variant="display" color={s.user_id === me ? th.accent.inkOnAccent : th.ink} style={{ fontSize: (i === 1 ? 72 : 56) * 0.4 }}>{(s.username ?? '?').slice(0, 1).toUpperCase()}</TText>
+                </View>
+                <TText variant="bodyBold" color={th.ink} numberOfLines={1}>{s.user_id === me ? t('you') : s.username}</TText>
+                <TText variant="h3" color={th.ink} style={{ fontFamily: th.fonts.display, fontSize: i === 1 ? 22 : 16 }}>{s.total}</TText>
+                <TText variant="h3" color={th.ink}>{['🥈', '🥇', '🥉'][i]}</TText>
               </View>
             ) : <View key={i} style={{ width: 56 }} />)}
           </View>
-          <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: spacing.xs }}>
+          <StickerCard fill={th.paper} shadow="md" radius="card" outline={th.line} pad={4} style={{ gap: 2 }}>
             {board.map((s) => (
-              <PlayerRow key={s.user_id} username={s.user_id === me ? t('you') : s.username} avatar={s.avatar} highlight={s.user_id === me} subtitle={`#${s.rank}`}
-                right={<Text style={{ color: colors.text, fontWeight: '700' }}>{s.total}</Text>} />
+              <RPlayerRow key={s.user_id} name={s.user_id === me ? t('you') : s.username} me={s.user_id === me} subtitle={`#${s.rank}`}
+                right={<TText variant="bodyBold" color={th.ink} style={{ fontFamily: th.fonts.mono700 }}>{s.total}</TText>} />
             ))}
-          </View>
-          <View style={{ gap: spacing.xs }}>
+          </StickerCard>
+          <View style={{ gap: 4 }}>
             {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
               const p = priceOf(n);
-              return <Text key={n} style={[type.small, { color: colors.textMuted }]}>{n}. {room!.snapshot?.[n - 1]?.title_hint ?? room!.snapshot?.[n - 1]?.location ?? ''} — {p != null ? formatEur(p, lang) : '—'}</Text>;
+              return <TText key={n} variant="label" color={th.mute}>{n}. {room!.snapshot?.[n - 1]?.title_hint ?? room!.snapshot?.[n - 1]?.location ?? ''} — {p != null ? formatEur(p, lang) : '—'}</TText>;
             })}
           </View>
-          {isHost ? <Btn label={busy ? '…' : t('room.playAgain')} onPress={onPlayAgain} disabled={busy} /> : <Text style={{ color: colors.textMuted, textAlign: 'center' }}>{t('room.waitingHostAgain')}</Text>}
+          {isHost ? <Btn label={busy ? '…' : t('room.playAgain')} onPress={onPlayAgain} disabled={busy} /> : <TText variant="body" color={th.mute} style={{ textAlign: 'center' }}>{t('room.waitingHostAgain')}</TText>}
           <Btn tone="ghost" label={t('share')} onPress={() => void Share.share({ message: t('room.shareResult', { code, list: board.slice(0, 3).map((s) => `${s.rank}. ${s.user_id === me ? t('you') : s.username} ${s.total}`).join(' · ') }) })} />
           <Btn tone="ghost" label={t('home')} onPress={() => router.replace('/')} />
         </ScrollView>
       );
     }
   }
+}
+
+export default function RoomScreen() {
+  return (
+    <TirgusThemeProvider>
+      <RoomInner />
+    </TirgusThemeProvider>
+  );
 }

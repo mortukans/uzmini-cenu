@@ -12,7 +12,9 @@ import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
 import { RewardOverlay } from '../src/ui/tirgus/rewards/RewardOverlay';
 import { useThemeSetting } from '../src/ui/tirgus/themeStore';
-import { colors } from '../src/ui/theme';
+import { neutrals } from '../src/ui/tirgus/theme';
+
+const bg = neutrals.light.bg;
 
 // Tirgus redesign fonts. Keys match src/ui/tirgus/theme.ts `fonts`.
 // Loaded at runtime so the family names are exactly these strings.
@@ -39,17 +41,17 @@ export default function RootLayout() {
 
   if (!ready || !fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.accent} />
+      <View style={{ flex: 1, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={neutrals.light.ink} />
       </View>
     );
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: bg }}>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }}>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bg }, animation: 'fade' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
           {/* Round screens: no iOS swipe-back (a horizontal swipe on the photos popped the screen mid-round). Leaving is only via ✕. */}
