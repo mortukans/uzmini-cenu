@@ -316,7 +316,7 @@
       "friends": { "title": "Draugu tabula vēl tukša", "body": "Pievieno draugu ar lietotājvārdu vai nosūti saiti — redzēsiet, kurš labāk zina cenas." },
       "cta": "Uzaicināt draugus",
       "footnote": "Tabula aug ar katru spēlētāju. Tava vieta tiek saglabāta.",
-      "shareText": "Spēlē ar mani Uzmini Cenu — kurš labāk zina cenas? {{url}}"
+      "shareText": "Spēlē ar mani Uzmini Cenu — kurš labāk zina cenas?"
     }
   },
   "auth": {

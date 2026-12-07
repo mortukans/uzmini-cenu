@@ -10,14 +10,29 @@ import { env } from '../env';
 import type { PushData } from '../api/types';
 
 export const SCHEME = 'uzminicenu';
-export const WEB_BASE = `https://${env.UNIVERSAL_LINK_HOST}`;
+const HOST = (env.UNIVERSAL_LINK_HOST ?? '').trim();
+/** Web (https) links only exist once a domain is configured. Empty host ⇒ off. */
+export const WEB_LINKS_ENABLED = HOST.length > 0;
+export const WEB_BASE = WEB_LINKS_ENABLED ? `https://${HOST}` : '';
 
-export const roomLink = (code: string) => `${WEB_BASE}/r/${code.toUpperCase()}`;
-export const dailyLink = (n: number | string) => `${WEB_BASE}/d/${n}`;
-/** Invite link carrying the inviter's username so the opener can add them back. */
+export const roomLink = (code: string) => (WEB_LINKS_ENABLED ? `${WEB_BASE}/r/${code.toUpperCase()}` : '');
+export const dailyLink = (n: number | string) => (WEB_LINKS_ENABLED ? `${WEB_BASE}/d/${n}` : '');
+/** Invite link carrying the inviter's username so the opener can add them back. '' when web links are off. */
 export const inviteLink = (username?: string | null) =>
-  username ? `${WEB_BASE}/u/${encodeURIComponent(username)}` : WEB_BASE;
+  WEB_LINKS_ENABLED && username ? `${WEB_BASE}/u/${encodeURIComponent(username)}` : '';
 export const duelSchemeUrl = (id: string) => `${SCHEME}://duel/${id}`;
+
+/**
+ * Strip a configured-host (or bare uzminicenu.lv) web link from text, plus any
+ * now-dangling trailing separator/whitespace. Used to sanitise server-built
+ * share text while no domain is owned.
+ */
+export function stripWebLink(s: string | null | undefined): string {
+  if (!s) return '';
+  const hostPart = HOST ? `|${HOST.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` : '';
+  const re = new RegExp(`(https?://)?(www\\.)?(uzminicenu\\.lv${hostPart})(/\\S*)?`, 'gi');
+  return s.replace(re, '').replace(/[ \t·|\-–—]+(?=\n|$)/g, '').replace(/\n{2,}/g, '\n').replace(/\s+$/g, '');
+}
 
 /** Superset of PushData: the send-push function also emits duel_result/duel_async/room_invite/daily (docs/06). */
 type LoosePush = { type?: PushData['type'] | string; duelId?: string; code?: string; url?: string };
