@@ -297,11 +297,20 @@
     "global": "Global",
     "friends": "Friends",
     "you": "You",
-    "empty": "Nobody has played yet. Be the first.",
+    "openSpot": "open spot",
     "no_friends": "Add friends to see their results",
     "add_friends": "Add friends",
     "error": "Could not load the board",
-    "username_banner": "Pick a username to appear on the board"
+    "username_banner": "Pick a username to appear on the board",
+    "period": { "day": "Day", "week": "Week", "all": "All time" },
+    "scope": { "global": "Global", "friends": "Friends" },
+    "empty": {
+      "global": { "title": "Just you in the market so far", "body": "Nobody else has guessed today yet. Invite friends and see who really knows prices." },
+      "friends": { "title": "Your friends board is empty", "body": "Add a friend by username or send a link and see who really knows prices." },
+      "cta": "Invite friends",
+      "footnote": "The board grows with every player. Your place is kept.",
+      "shareText": "Play Uzmini Cenu with me — who knows prices better? {{url}}"
+    }
   },
   "auth": {
     "pick_username": "Pick a username",

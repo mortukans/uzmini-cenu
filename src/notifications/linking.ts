@@ -14,6 +14,9 @@ export const WEB_BASE = `https://${env.UNIVERSAL_LINK_HOST}`;
 
 export const roomLink = (code: string) => `${WEB_BASE}/r/${code.toUpperCase()}`;
 export const dailyLink = (n: number | string) => `${WEB_BASE}/d/${n}`;
+/** Invite link carrying the inviter's username so the opener can add them back. */
+export const inviteLink = (username?: string | null) =>
+  username ? `${WEB_BASE}/u/${encodeURIComponent(username)}` : WEB_BASE;
 export const duelSchemeUrl = (id: string) => `${SCHEME}://duel/${id}`;
 
 /** Superset of PushData: the send-push function also emits duel_result/duel_async/room_invite/daily (docs/06). */
