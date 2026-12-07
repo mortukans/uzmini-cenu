@@ -304,11 +304,20 @@
     "global": "Globāli",
     "friends": "Draugi",
     "you": "Tu",
-    "empty": "Vēl neviens nav spēlējis. Esi pirmais.",
+    "openSpot": "brīva vieta",
     "no_friends": "Pievieno draugus, lai redzētu viņu rezultātus",
     "add_friends": "Pievienot draugus",
     "error": "Nevar ielādēt tabulu",
-    "username_banner": "Izvēlies lietotājvārdu, lai parādītos tabulā"
+    "username_banner": "Izvēlies lietotājvārdu, lai parādītos tabulā",
+    "period": { "day": "Diena", "week": "Nedēļa", "all": "Visu laiku" },
+    "scope": { "global": "Globāli", "friends": "Draugi" },
+    "empty": {
+      "global": { "title": "Pagaidām tirgū tikai tu", "body": "Šodien vēl neviens cits nav minējis. Uzaicini draugus — redzēsiet, kurš labāk zina cenas." },
+      "friends": { "title": "Draugu tabula vēl tukša", "body": "Pievieno draugu ar lietotājvārdu vai nosūti saiti — redzēsiet, kurš labāk zina cenas." },
+      "cta": "Uzaicināt draugus",
+      "footnote": "Tabula aug ar katru spēlētāju. Tava vieta tiek saglabāta.",
+      "shareText": "Spēlē ar mani Uzmini Cenu — kurš labāk zina cenas? {{url}}"
+    }
   },
   "auth": {
     "pick_username": "Izvēlēties lietotājvārdu",
