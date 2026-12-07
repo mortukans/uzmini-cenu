@@ -606,6 +606,23 @@ async function loadDaily(gen: number, config: SessionConfig) {
 
 export const sessionActions = {
   startSession,
+  /**
+   * E-03: start a session and resolve once its first round is ready to play (phase
+   * GUESSING with the photo prefetched), or after `capMs` at most. Lets a caller
+   * navigate into a complete round instead of flashing a loading skeleton. On the
+   * cap it resolves anyway and the round screen shows its on-theme loading state.
+   */
+  async prepareAndWait(o: StartSessionOptions, capMs = 1500): Promise<void> {
+    await startSession(o);
+    const ready = (st: SessionState) => st.rounds.length > 0 && st.phase === 'GUESSING';
+    if (ready(useSession.getState())) return;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; unsub(); clearTimeout(cap); resolve(); };
+      const cap = setTimeout(finish, capMs);
+      const unsub = useSession.subscribe((st) => { if (ready(st)) finish(); });
+    });
+  },
   /** Called by the round screen when the player taps "Uzmini!". */
   submit(guess: number) {
     dispatch({ type: 'SUBMIT', guess, timeMs: Date.now() - guessStartedAt });

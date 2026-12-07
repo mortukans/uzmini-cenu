@@ -54,7 +54,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-secure-store',
     'expo-localization',
-    ['expo-splash-screen', { backgroundColor: '#0F1115', image: './assets/splash-icon.png', imageWidth: 180 }],
+    // E-06: brand splash — yellow (light) / ink (dark) ground with the tag logo, no black
+    // screen and no grey spinner. The native splash stays up until Home's first data
+    // resolves (app/_layout.tsx hides it), so Home is already complete when it fades.
+    ['expo-splash-screen', {
+      backgroundColor: '#FFD534',
+      image: './assets/splash-logo.png',
+      imageWidth: 180,
+      dark: { backgroundColor: '#14112B', image: './assets/splash-logo.png', imageWidth: 180 },
+    }],
     ['expo-notifications', { color: '#F5B840' }],
     'expo-apple-authentication',
     'expo-audio',

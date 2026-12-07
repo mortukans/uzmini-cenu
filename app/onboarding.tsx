@@ -126,13 +126,14 @@ function Onboard() {
         <View style={{ width, flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 28 }}>
           {/* No emoji (D-08): band-sticker dots for the daily, "VS" discs for duels. */}
           <View style={{ flexDirection: 'row', gap: 16 }}>
-            <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} tilt={-3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} tilt={-3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12 }}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
                 {(['good', 'ok', 'bad'] as const).map((b) => <StickerMark key={b} band={b} size={22} />)}
               </View>
-              <TText variant="label" color={t.ink}>{tr('home.daily')}</TText>
+              {/* E-01: centre the label (it wraps to two lines in LV/RU and left-aligned before). */}
+              <TText variant="label" color={t.ink} style={{ textAlign: 'center' }}>{tr('home.daily')}</TText>
             </StickerCard>
-            <StickerCard fill={t.accent.yellow} shadow="md" radius="card" outline={t.line} tilt={3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <StickerCard fill={t.accent.yellow} shadow="md" radius="card" outline={t.line} tilt={3} pad={0} style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                 {['M', 'VS', 'K'].map((s, i) => (
                   <View key={i} style={{ width: s === 'VS' ? 26 : 28, height: 28, borderRadius: 14, backgroundColor: s === 'VS' ? t.accent.lever : t.paper, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -140,7 +141,7 @@ function Onboard() {
                   </View>
                 ))}
               </View>
-              <TText variant="label" color={t.ink}>{tr('home.duel')}</TText>
+              <TText variant="label" color={t.ink} style={{ textAlign: 'center' }}>{tr('home.duel')}</TText>
             </StickerCard>
           </View>
           <TText variant="h1" color={t.ink} style={{ textAlign: 'center' }}>{tr('onboarding.s3_title')}</TText>
