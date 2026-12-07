@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image, type ImageLoadEventData } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { Category } from '../../api/types';
 import { thumbUrl } from '../../game/session';
@@ -22,6 +22,9 @@ import { track } from '../../analytics';
 import { colors, radius, spacing, type } from '../theme';
 
 const GLYPH: Record<Category, string> = { flats: '🏢', houses: '🏠', cars: '🚗', random: '📦', land: '🌲' };
+/** Category "world" tint for the photo loading placeholder (E-03): never black/dark. */
+const TINT: Record<Category, string> = { cars: '#8FD3FF', flats: '#FF9EBB', houses: '#7FE3C0', land: '#7FE3C0', random: '#FF9F1C' };
+export const categoryTint = (c: Category): string => TINT[c] ?? '#FF9F1C';
 const PHOTO_TIMEOUT_MS = 2000;
 /** After the first photo failed, this long without any other photo loading = the round has no photos. */
 const ALL_FAILED_GRACE_MS = 2000;
@@ -124,15 +127,17 @@ export function PhotoCarousel({ urls, category, source, listingId, visibleCount,
     return () => clearTimeout(id);
   }, [allFailed, failed, loaded, listingId, onAllPhotosFailed]);
 
+  const tint = categoryTint(category);
   const placeholder = (withText: boolean) => (
-    <View style={styles.placeholder}>
-      <Text style={styles.glyph}>{GLYPH[category]}</Text>
+    <View style={[styles.placeholder, { backgroundColor: tint }]}>
+      <Text style={[styles.glyph, { opacity: 0.3 }]}>{GLYPH[category]}</Text>
       {withText ? <Text style={styles.placeholderText}>{t('round.photo_unavailable')}</Text> : null}
     </View>
   );
+  const currentLoading = photos.length > 0 && !allFailed && !loaded.has(index) && !failed.has(index);
 
   return (
-    <View style={[styles.frame, { height, width: w }]} accessible accessibilityLabel={allFailed ? t('round.photo_unavailable') : t('photo.a11y', { n: index + 1, total: photos.length })}>
+    <View style={[styles.frame, { height, width: w, backgroundColor: tint }]} accessible accessibilityLabel={allFailed ? t('round.photo_unavailable') : t('photo.a11y', { n: index + 1, total: photos.length })}>
       {allFailed || photos.length === 0 ? (
         placeholder(true)
       ) : (
@@ -160,6 +165,9 @@ export function PhotoCarousel({ urls, category, source, listingId, visibleCount,
           </Animated.View>
         </GestureDetector>
       )}
+      {/* E-03: while the current photo decodes, a category-tinted shimmer + glyph —
+          never the dark/black frame that showed before. */}
+      {currentLoading ? <PhotoLoading tint={tint} glyph={GLYPH[category]} width={w} /> : null}
       {photos.length > 1 && !allFailed && (
         <View style={[styles.dots, dotsPosition === 'top' ? { top: spacing.md } : { bottom: spacing.md }]} pointerEvents="none">
           {photos.map((_, i) => <View key={i} style={[styles.dot, i === index && styles.dotActive]} />)}
@@ -173,11 +181,26 @@ export function PhotoCarousel({ urls, category, source, listingId, visibleCount,
   );
 }
 
+/** Category-tinted loading state with a soft white shimmer sweep + the category glyph (E-03). */
+function PhotoLoading({ tint, glyph, width }: { tint: string; glyph: string; width: number }) {
+  const x = useSharedValue(-0.4);
+  useEffect(() => {
+    x.value = withRepeat(withTiming(1.1, { duration: 1100, easing: Easing.inOut(Easing.ease) }), -1, false);
+  }, [x]);
+  const sweep = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * width }, { skewX: '-18deg' }] }));
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]}>
+      <Text style={{ fontSize: 64, opacity: 0.3 }}>{glyph}</Text>
+      <Animated.View style={[{ position: 'absolute', top: -20, bottom: -20, width: 120, backgroundColor: 'rgba(255,255,255,0.3)' }, sweep]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, alignSelf: 'center' },
   strip: { flexDirection: 'row', height: '100%' },
-  img: { width: '100%', height: '100%', backgroundColor: colors.surfaceAlt },
-  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, gap: spacing.sm },
+  img: { width: '100%', height: '100%', backgroundColor: 'transparent' },
+  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   placeholderText: { ...type.small, color: colors.textMuted },
   glyph: { fontSize: 64 },
   // R-4: page dots — idle are 9pt white dots with a 70% ink outline; the ACTIVE

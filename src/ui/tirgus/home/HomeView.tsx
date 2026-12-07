@@ -42,6 +42,19 @@ interface Props {
   onProfile: () => void;
   onStall: (c: CategoryFilter) => void;
   onLeaderboard: () => void;
+  /** E-03: the stall whose round is being fetched before navigation (pressed + spinner). */
+  busyStall?: CategoryFilter | null;
+}
+
+/** Small spinning ring, shown on a stall while its round loads (E-03). */
+function BusyDot() {
+  const t = useT();
+  const spin = useSharedValue(0);
+  useEffect(() => { spin.value = withRepeat(withTiming(1, { duration: 700 }), -1, false); }, [spin]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value * 360}deg` }] }));
+  return (
+    <Animated.View style={[{ width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: t.line, borderTopColor: 'transparent' }, style]} />
+  );
 }
 
 function LevelRing({ level, pct }: { level: number; pct: number }) {
@@ -167,9 +180,9 @@ export function HomeView(p: Props) {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, gap: 12, justifyContent: 'center' }}>
           {p.stalls.map((st, i) => (
-            <StickerButton key={st.key} fill={t.category[STALL_BG[st.key] ?? 'all']} outline={t.line} radius="card" shadow="md" tilt={STALL_TILT[i % 4]} onPress={() => p.onStall(st.key)} pad={14} style={{ width: (width - 36) / 2, height: 104, justifyContent: 'space-between' }}>
+            <StickerButton key={st.key} fill={t.category[STALL_BG[st.key] ?? 'all']} outline={t.line} radius="card" shadow="md" tilt={STALL_TILT[i % 4]} disabled={Boolean(p.busyStall) && p.busyStall !== st.key} onPress={() => p.onStall(st.key)} pad={14} style={{ width: (width - 36) / 2, height: 104, justifyContent: 'space-between' }}>
               <View style={{ position: 'absolute', top: 8, right: 8, opacity: 0.95 }}>
-                <StallIcon category={st.key} size={46} />
+                {p.busyStall === st.key ? <BusyDot /> : <StallIcon category={st.key} size={46} />}
               </View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <TText variant="h3" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>{st.label}</TText>

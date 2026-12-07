@@ -26,6 +26,7 @@ import { haptic } from '../../src/ui/haptics';
 import { AttributeChips, Button, Keypad, PhotoCarousel, RevealCard, Screen, Skeleton, headerFor } from '../../src/ui/components';
 import { TirgusThemeProvider } from '../../src/ui/tirgus';
 import { RoundView } from '../../src/ui/tirgus/round/RoundView';
+import { RoundLoading } from '../../src/ui/tirgus/round/RoundLoading';
 import { RevealView } from '../../src/ui/tirgus/reveal/RevealView';
 import { SessionSummary as Summary } from '../../src/ui/screens/SessionSummary';
 import { colors, gridColor, radius, spacing, type } from '../../src/ui/theme';
@@ -179,6 +180,13 @@ export default function PlayScreen() {
 
   if (view === 'summary' && mode !== 'daily') {
     return <Summary isOnboarding={isOnboarding} sessionId={sessionId ?? ''} />;
+  }
+
+  // E-03: fetching the round → an on-theme, category-tinted loading screen (not the
+  // old dark skeleton that looked like a broken prescreen). Duel/room never sit in
+  // LOADING here (their rounds are pre-supplied), so this is solo/streak/daily only.
+  if (view === 'skeleton' && mode !== 'duel' && mode !== 'room') {
+    return <RoundLoading category={cfg?.category ?? parsed.category} counter={roundCounter} onClose={leave} />;
   }
 
   const derived = round && s.lastOutcome ? derivedValue(s.lastOutcome.price, round.category, round.attributes) : null;

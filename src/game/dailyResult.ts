@@ -16,11 +16,30 @@
  * Nothing matching → `null`: the screen renders a neutral loading state,
  * never another day's numbers.
  */
-import type { Mode } from '../api/types';
+import type { DailyResultRow, Mode } from '../api/types';
 import type { ReviewItem } from '../ui/components/ListingReviewSheet';
 import type { Outcome, Phase } from './machine';
 import { reviewItemForOutcome, reviewItemForStored, type ReviewT } from './review';
 import type { DailyLocalResult, StoredOutcome } from './storage';
+
+/** A server receipt row (get_daily, E-04) → the StoredOutcome the receipt renders. */
+export const rowToStored = (r: DailyResultRow): StoredOutcome => ({
+  round_no: r.round_no,
+  listing_id: r.listing_id,
+  guess: r.guess,
+  price: r.price,
+  score: r.score,
+  err: r.err,
+  cell: r.cell,
+  hints: [],
+  location: r.location ?? null,
+  title_hint: r.title_hint ?? null,
+  thumb: r.photo_urls?.[0] ?? null,
+  source_url: r.source_url,
+  category: r.category ?? undefined,
+  attributes: r.attributes,
+  photo_urls: r.photo_urls,
+});
 
 /** The slice of the session store the result screen reads. */
 export interface DailySessionSnapshot {
@@ -35,7 +54,7 @@ export interface DailySessionSnapshot {
 export interface DailyToday {
   day: string;
   number: number;
-  result: { total: number; grid: string } | null;
+  result: { total: number; grid: string; rows?: DailyResultRow[] } | null;
 }
 
 export interface DailyResultView {
@@ -95,9 +114,12 @@ function fromLocal(local: DailyLocalResult, number: number): DailyResultView {
 function fromToday(today: DailyToday, local: DailyLocalResult | null): DailyResultView | null {
   const mine = localFor(local, today.day);
   if (today.result) {
+    // Prefer the same-day local outcomes (full fidelity); otherwise use the server
+    // rows (E-04) so the receipt is not empty after a reinstall + sign-in.
+    const stored = mine?.outcomes ?? (today.result.rows ?? []).map(rowToStored);
     return {
       source: 'server', day: today.day, number: today.number, total: today.result.total, grid: today.result.grid,
-      synced: true, pending: false, shareText: null, outcomes: [], stored: mine?.outcomes ?? [],
+      synced: true, pending: false, shareText: null, outcomes: [], stored,
     };
   }
   return mine ? fromLocal(mine, today.number) : null;

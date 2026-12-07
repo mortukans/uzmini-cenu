@@ -1,94 +1,230 @@
 /**
- * The slot-machine lever = the submit button. At rest the RED BALL is at the TOP,
- * on a lilac stick that goes DOWN into a deep-pink base fixed to the cabinet's
- * right side; the yellow "VELC!" tag sits under the base.
+ * The slot-machine lever (E-02) — a real arcade pull, replacing the old scaleY
+ * "shrinking stick" + fade-to-disabled. At rest the RED BALL is at the TOP on a
+ * lilac stick going down into a deep-pink base on the cabinet's right side.
  *
- * D-02: you can DRAG the ball down to pull (the arm follows the finger); release
- * past ~60 % of the travel (or just TAP) plays the pull — a heavy haptic + clunk
- * at the "lock" point, then the arm springs back with an overshoot and the guess
- * is submitted. Release before 60 % springs back without submitting. At value 0
- * the lever does a short "no" wobble + error haptic and never locks. Reduce Motion
- * skips the swing and submits straight away. Further touches are ignored until the
- * screen navigates (no double submits). The provided `lever-pull-1s.json` can be
- * swapped in on device once its progress-drive is verified on hardware.
+ * Motion = a rotateX swing toward the player, drawn in 2D (geometry()): θ=0 up,
+ * 180 down. The ball follows the finger exactly (θ = acos((pivot−ballY)/L)); the
+ * stick runs pivot→ball with NO scaleY; the ball grows (scale 1+0.18·sinθ) and
+ * draws in front of the base past 60°. Drag down and release past 110° (or a
+ * downward fling) commits; release earlier springs back without submitting; a TAP
+ * winds up −8° then swings. At the lock: heavy haptic, the base squashes, the
+ * cabinet shakes, the window flashes, the bulbs flash, and the reels spin to the
+ * chosen digits — THEN (≈0.84 s later) onDone() submits. The guess stays on the
+ * reels the whole time. Value 0 → a "no" wobble + error haptic, never locks.
+ * Reduce Motion: heavy haptic, then submit immediately.
+ *
+ * The lock side effects live on shared values owned by CenuAutomats (shakeX / spin
+ * / flash / bulbs) so the cabinet and reels animate together with the arm.
  */
+import { useCallback } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { TText } from '../TText';
 import { useT } from '../ThemeProvider';
 import { haptic } from '../../haptics';
 import { playSound } from '../sound';
-import { useReduceMotion } from '../motion';
 
-const ARM_TRAVEL = 26; // px the arm drops at a full pull
-const DRAG_LOCK = 72; // finger px (down) to reach the lock
-const RELEASE_AT = 0.6; // fraction of the travel to count as a pull
+const LEVER = {
+  L: 86, PIVOT_Y: 125, BALL: 38,
+  COMMIT_DEG: 110, FLING: 800,
+  T_DOWN_DRAG: 140, T_WIND: 80, T_DOWN_TAP: 260,
+  SPRING: { damping: 9, stiffness: 140, mass: 1 },
+  REEL_BASE: 420, REEL_STAGGER: 60, NAV_AFTER: 120, REELS: 6,
+} as const;
+const TOTAL_SPIN = LEVER.REEL_BASE + (LEVER.REELS - 1) * LEVER.REEL_STAGGER; // 720 ms
+const easeIn = Easing.in(Easing.cubic);
+const easeOut = Easing.out(Easing.cubic);
 
-export function Lever({ disabled, onPull, label = 'VELC!', a11y }: { disabled?: boolean; onPull: () => void; label?: string; a11y?: string }) {
+function geometry(thetaDeg: number) {
+  'worklet';
+  const r = (thetaDeg * Math.PI) / 180;
+  const cy = LEVER.PIVOT_Y - LEVER.L * Math.cos(r);
+  const clamped = Math.max(0, Math.min(Math.PI, r));
+  const scale = 1 + 0.18 * Math.sin(clamped);
+  return { cy, scale, front: thetaDeg > 60 };
+}
+
+interface Props {
+  /** The round is not accepting input (submitting / revealing). The arm is inert. */
+  disabled?: boolean;
+  /** Current guess is 0 → refuse (wobble), never lock. */
+  zero?: boolean;
+  reduce?: boolean;
+  shakeX: SharedValue<number>;
+  spin: SharedValue<number>;
+  flash: SharedValue<number>;
+  bulbs: SharedValue<number>;
+  /** JS side effect at the lock point (e.g. switch the reels into spin mode). */
+  onLock: () => void;
+  /** Submit the guess + navigate to Reveal — called ≈0.84 s after the lock. */
+  onDone: () => void;
+  label?: string;
+  a11y?: string;
+}
+
+export function Lever({ disabled, zero, reduce, shakeX, spin, flash, bulbs, onLock, onDone, label = 'VELC!', a11y }: Props) {
   const t = useT();
-  const reduce = useReduceMotion();
-  const pull = useSharedValue(0); // 0 = rest (up), 1 = fully pulled (down)
-  const wob = useSharedValue(0); // "no" wobble (deg)
-  const busy = useSharedValue(0); // 1 while an animation/submit is running — ignore input
+  const theta = useSharedValue(0); // 0 = up, 180 = down
+  const squash = useSharedValue(1); // base squash
+  const busy = useSharedValue(false); // ignore input while the pull plays
+  const crossed = useSharedValue(false); // commit-line tick guard
+  const nav = useSharedValue(0);
 
-  // JS-thread side effects, reached from the worklets via runOnJS.
-  const lockFx = () => { void haptic.heavy(); void playSound('lever'); onPull(); };
-  const reject = () => { void haptic.error(); };
-  const dragStart = () => { void haptic.key(); };
+  const hHeavy = useCallback(() => { void haptic.heavy(); void playSound('lever'); }, []);
+  const hLight = useCallback(() => { void haptic.key(); }, []);
+  const hError = useCallback(() => { void haptic.error(); }, []);
+
+  const afterLock = () => {
+    'worklet';
+    runOnJS(hHeavy)();
+    runOnJS(onLock)(); // JS: reels → spin mode
+    // base squash + settle
+    squash.value = withSequence(
+      withTiming(0.82, { duration: 90, easing: easeOut }),
+      withSpring(1, { damping: 6, stiffness: 320 }),
+    );
+    // cabinet shake ±2 px (5 × 30 ms)
+    shakeX.value = withSequence(
+      withTiming(2, { duration: 30 }), withTiming(-2, { duration: 30 }),
+      withTiming(1.5, { duration: 30 }), withTiming(-1.5, { duration: 30 }),
+      withTiming(0, { duration: 30 }),
+    );
+    // white flash on the window (0.55 → 0, 180 ms)
+    flash.value = withSequence(withTiming(0.55, { duration: 0 }), withTiming(0, { duration: 180 }));
+    // bulbs alternate for ~700 ms
+    bulbs.value = 0;
+    bulbs.value = withSequence(
+      withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }),
+      withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }),
+      withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }),
+      withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }),
+      withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }),
+    );
+    // reels spin to the chosen digits (0 → 1 over the stagger window)
+    spin.value = 0;
+    spin.value = withTiming(1, { duration: TOTAL_SPIN, easing: Easing.linear });
+    // lever springs back after 60 ms (busy stays true: the screen is leaving)
+    theta.value = withDelay(60, withSpring(0, LEVER.SPRING));
+    // submit ≈ NAV_AFTER after the last reel lands
+    nav.value = 0;
+    nav.value = withDelay(TOTAL_SPIN + LEVER.NAV_AFTER, withTiming(1, { duration: 0 }, (ok) => {
+      if (ok) runOnJS(onDone)();
+    }));
+  };
+
+  const swingDown = (fromTap: boolean) => {
+    'worklet';
+    busy.value = true;
+    if (reduce) { runOnJS(hHeavy)(); runOnJS(onDone)(); return; }
+    if (fromTap) {
+      theta.value = withSequence(
+        withTiming(-8, { duration: LEVER.T_WIND, easing: easeOut }),
+        withTiming(180, { duration: LEVER.T_DOWN_TAP, easing: easeIn }, (ok) => { if (ok) afterLock(); }),
+      );
+    } else {
+      const remaining = Math.max(0.35, (180 - theta.value) / 70);
+      theta.value = withTiming(180, { duration: LEVER.T_DOWN_DRAG * remaining, easing: easeIn }, (ok) => { if (ok) afterLock(); });
+    }
+  };
+
+  const refuse = () => {
+    'worklet';
+    runOnJS(hError)();
+    theta.value = withSequence(
+      withTiming(18, { duration: 90, easing: easeOut }),
+      withSpring(0, { damping: 7, stiffness: 260 }),
+    );
+    shakeX.value = withSequence(
+      withTiming(2, { duration: 30 }), withTiming(-2, { duration: 30 }), withTiming(0, { duration: 30 }),
+    );
+  };
 
   const pan = Gesture.Pan()
     .enabled(!disabled)
-    .onBegin(() => { 'worklet'; if (!busy.value) runOnJS(dragStart)(); })
-    .onChange((e) => { 'worklet'; if (!busy.value) pull.value = Math.max(0, Math.min(1, e.translationY / DRAG_LOCK)); })
+    .minDistance(6)
+    .onStart(() => { 'worklet'; if (!busy.value) crossed.value = false; })
+    .onUpdate((e) => {
+      'worklet';
+      if (busy.value || zero) return;
+      // ball follows the finger: ballY = pivot − L·cosθ ⇒ θ = acos((pivot − ballY)/L)
+      const ballY = LEVER.PIVOT_Y - LEVER.L + Math.max(0, e.translationY);
+      const c = Math.max(-1, Math.min(1, (LEVER.PIVOT_Y - ballY) / LEVER.L));
+      const tt = (Math.acos(c) * 180) / Math.PI;
+      if (!crossed.value && tt >= LEVER.COMMIT_DEG) { crossed.value = true; runOnJS(hLight)(); }
+      else if (crossed.value && tt < LEVER.COMMIT_DEG) { crossed.value = false; }
+      theta.value = tt;
+    })
     .onEnd((e) => {
       'worklet';
       if (busy.value) return;
-      const pulled = pull.value >= RELEASE_AT || e.velocityY > 600;
-      if (!pulled) { pull.value = withTiming(0, { duration: 240, easing: Easing.elastic(1) }); return; }
-      if (reduce) { pull.value = 0; runOnJS(lockFx)(); return; }
-      busy.value = 1;
-      pull.value = withSequence(
-        withTiming(1, { duration: 90 }, (done) => { if (done) runOnJS(lockFx)(); }),
-        withTiming(0, { duration: 500, easing: Easing.elastic(1.1) }, (done) => { if (done) busy.value = 0; }),
-      );
+      if (zero) { refuse(); return; }
+      if (theta.value > LEVER.COMMIT_DEG || e.velocityY > LEVER.FLING) swingDown(false);
+      else theta.value = withSpring(0, { ...LEVER.SPRING, velocity: -e.velocityY / 3 });
     });
 
-  const tap = Gesture.Tap().enabled(!disabled).maxDistance(16).onEnd(() => {
-    'worklet';
-    if (busy.value) return;
-    if (reduce) { runOnJS(lockFx)(); return; }
-    busy.value = 1;
-    pull.value = withSequence(
-      withTiming(1, { duration: 150, easing: Easing.in(Easing.quad) }, (done) => { if (done) runOnJS(lockFx)(); }),
-      withTiming(0, { duration: 500, easing: Easing.elastic(1.1) }, (done) => { if (done) busy.value = 0; }),
-    );
+  const tap = Gesture.Tap()
+    .enabled(!disabled)
+    .maxDistance(16)
+    .onEnd((_e, ok) => {
+      'worklet';
+      if (!ok || busy.value) return;
+      if (zero) { refuse(); return; }
+      swingDown(true);
+    });
+
+  const gesture = Gesture.Race(pan, tap);
+
+  const ballStyle = useAnimatedStyle(() => {
+    const g = geometry(theta.value);
+    return { top: g.cy - LEVER.BALL / 2, transform: [{ scale: g.scale }], zIndex: g.front ? 3 : 2 };
   });
-
-  const nope = Gesture.Tap().enabled(!!disabled).onEnd(() => {
-    'worklet';
-    wob.value = withSequence(withTiming(6, { duration: 70 }), withTiming(-6, { duration: 120 }), withTiming(0, { duration: 140 }));
-    runOnJS(reject)();
+  const stickStyle = useAnimatedStyle(() => {
+    const g = geometry(theta.value);
+    return {
+      top: Math.min(g.cy, LEVER.PIVOT_Y),
+      height: Math.max(6, Math.abs(LEVER.PIVOT_Y - g.cy)),
+      zIndex: g.front ? 2 : 1,
+    };
   });
-
-  const gesture = Gesture.Race(pan, tap, nope);
-
-  const armStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.value * ARM_TRAVEL }, { rotate: `${wob.value}deg` }] }));
+  const baseStyle = useAnimatedStyle(() => ({
+    zIndex: geometry(theta.value).front ? 1 : 2,
+    transform: [{ scaleY: squash.value }, { scaleX: 1 + (1 - squash.value) * 0.33 }],
+  }));
 
   return (
     <GestureDetector gesture={gesture}>
-      <View accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={{ disabled }} style={{ alignItems: 'center', opacity: disabled ? 0.45 : 1 }}>
-        {/* arm: ball on top of the stick */}
-        <Animated.View style={[{ alignItems: 'center', zIndex: 2 }, armStyle]}>
-          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: t.accent.lever, borderWidth: 3, borderColor: t.line, alignItems: 'flex-start', justifyContent: 'flex-start' }}>
-            <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.75)', marginTop: 6, marginLeft: 7 }} />
-          </View>
-          <View style={{ width: 9, height: 40, backgroundColor: t.accent.leverStick, borderWidth: 2.5, borderColor: t.line, borderTopWidth: 0, marginTop: -4 }} />
-        </Animated.View>
+      <View
+        accessibilityRole="button"
+        accessibilityLabel={a11y ?? label}
+        accessibilityState={{ disabled: Boolean(disabled) }}
+        hitSlop={{ top: 12, bottom: 12, left: 14, right: 16 }}
+        style={{ width: 48, height: 200, opacity: disabled ? 0.55 : 1 }}
+      >
         {/* base fixed to the cabinet side */}
-        <View style={{ width: 34, height: 30, backgroundColor: t.accent.pinkDeep, borderWidth: 3, borderLeftWidth: 0, borderColor: t.line, borderTopRightRadius: 10, borderBottomRightRadius: 10, marginTop: -8 }} />
-        {/* VELC! tag */}
-        <View style={{ marginTop: 6, backgroundColor: t.accent.yellow, borderWidth: 2, borderColor: t.line, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: '-4deg' }] }}>
+        <Animated.View style={[{
+          position: 'absolute', left: 2, top: 110, width: 34, height: 30,
+          backgroundColor: t.accent.pinkDeep, borderColor: t.line, borderWidth: 3, borderLeftWidth: 0,
+          borderTopRightRadius: 10, borderBottomRightRadius: 10, transformOrigin: 'left center',
+        }, baseStyle]} />
+        {/* stick (pivot → ball; height animates, no scaleY) */}
+        <Animated.View style={[{
+          position: 'absolute', left: 19.5, width: 9, borderRadius: 5,
+          backgroundColor: t.accent.leverStick, borderColor: t.line, borderWidth: 2.5,
+        }, stickStyle]} />
+        {/* ball */}
+        <Animated.View style={[{
+          position: 'absolute', left: 5, width: LEVER.BALL, height: LEVER.BALL, borderRadius: LEVER.BALL / 2,
+          backgroundColor: t.accent.lever, borderColor: t.line, borderWidth: 3,
+        }, ballStyle]}>
+          <View style={{ position: 'absolute', left: 7, top: 6, width: 10, height: 7, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.7)' }} />
+        </Animated.View>
+        {/* VELC! tag under the base */}
+        <View style={{ position: 'absolute', left: -2, top: 150, backgroundColor: t.accent.yellow, borderWidth: 2, borderColor: t.line, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2, transform: [{ rotate: '-8deg' }] }} pointerEvents="none">
           <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display, fontSize: 11 }}>{label}</TText>
         </View>
       </View>

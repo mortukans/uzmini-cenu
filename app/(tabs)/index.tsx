@@ -7,6 +7,7 @@ import { getDaily } from '../../src/api/rpc';
 import { type CategoryFilter } from '../../src/api/types';
 import { useAuth } from '../../src/auth/store';
 import { encodeSessionId } from '../../src/game/machine';
+import { sessionActions } from '../../src/game/session';
 import { getDailyLocalResult, getDailyProgress, getHintTokens, getDailyStreak, getPrefs, getStreakBests, isOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
 import { useLevel } from '../../src/game/useLevel';
 import { isConfigured } from '../../src/env';
@@ -32,6 +33,7 @@ export default function HomeScreen() {
   const lv = useLevel();
   const [streakDays, setStreakDays] = useState(0);
   const [hintTokens, setHintTokens] = useState(0);
+  const [busyStall, setBusyStall] = useState<CategoryFilter | null>(null); // E-03
 
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000 });
 
@@ -41,7 +43,7 @@ export default function HomeScreen() {
 
   useFocusEffect(useCallback(() => {
     screenView('home');
-    setBests({}); setLocal(null); setProgress(null); setStreakDays(0); setHintTokens(0);
+    setBests({}); setLocal(null); setProgress(null); setStreakDays(0); setHintTokens(0); setBusyStall(null);
     void getStreakBests().then(setBests);
     void getDailyLocalResult().then(setLocal);
     void getDailyProgress().then((p) => setProgress(p ? { day: p.day, cells: p.outcomes.map((o) => o.cell) } : null));
@@ -65,10 +67,18 @@ export default function HomeScreen() {
     router.push('/play/daily');
   };
 
+  // E-03: fetch round 1 + prefetch its photo before navigating, so the round arrives
+  // complete (no dark skeleton). The tile shows a pressed spinner; after 1.5 s at most
+  // we navigate anyway (the round screen then shows its on-theme loading state).
   const onStall = (c: CategoryFilter) => {
+    if (busyStall) return;
     void setPrefs({ category: c });
     track('home_mode_tap', { mode: 'solo', category: c });
-    router.push(`/play/${encodeSessionId('solo', c)}`);
+    const sid = encodeSessionId('solo', c);
+    setBusyStall(c);
+    void sessionActions.prepareAndWait({ mode: 'solo', category: c, sessionId: sid }).finally(() => {
+      router.push(`/play/${sid}`);
+    });
   };
 
   const dailyState: DailyState =
@@ -101,6 +111,7 @@ export default function HomeScreen() {
         onRetryDaily={() => { void daily.refetch(); }}
         onProfile={() => router.push('/profile')}
         onStall={onStall}
+        busyStall={busyStall}
         onLeaderboard={() => { track('home_leaderboard_tap'); router.push('/leaderboard'); }}
       />
     </TirgusThemeProvider>

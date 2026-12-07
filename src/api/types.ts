@@ -87,12 +87,36 @@ export interface DailySet {
   result: DailyResult | null;
 }
 
+/**
+ * One per-round receipt row, rebuilt server-side (get_daily) from the caller's
+ * guesses + the actual prices + the price-free snapshot. Shaped to match the
+ * client StoredOutcome so the daily receipt can render it when the local copy is
+ * gone (e.g. after a reinstall + sign-in). E-04.
+ */
+export interface DailyResultRow {
+  round_no: number;
+  listing_id: number;
+  guess: number;
+  price: number;
+  score: number;
+  err: number;
+  cell: string;
+  category?: Category | null;
+  location?: string | null;
+  title_hint?: string | null;
+  source_url: string;
+  attributes?: ListingAttributes;
+  photo_urls?: string[];
+}
+
 export interface DailyResult {
   day: string;
   user_id: string;
   total: number;
   grid: string; // '🟩🟩🟨🟥🟩'
   submitted_at?: string;
+  /** Per-round rows for the receipt (E-04); absent on records from older servers. */
+  rows?: DailyResultRow[];
 }
 
 /** `submit_daily` result. */

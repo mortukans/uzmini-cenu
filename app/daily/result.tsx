@@ -1,6 +1,6 @@
 /** Daily result + share (docs/11 §2.8, share text per docs/02 §3.3). */
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Clipboard from 'expo-clipboard';
@@ -12,6 +12,7 @@ import { dailyReviewItems, pickDailyResult } from '../../src/game/dailyResult';
 import { sessionActions, useSession } from '../../src/game/session';
 import { TirgusThemeProvider } from '../../src/ui/tirgus';
 import { ReceiptView } from '../../src/ui/tirgus/reveal/ReceiptView';
+import { PushPromptSheet } from '../../src/ui/tirgus/PushPromptSheet';
 import { getDailyLocalResult, getDailyStreak, wasPushAsked, setPushAsked, type DailyLocalResult } from '../../src/game/storage';
 import { registerPushIfPossible } from '../../src/notifications/usePush';
 import { rigaDay } from '../../src/game/time';
@@ -38,11 +39,12 @@ export default function DailyResult() {
   const [local, setLocal] = useState<DailyLocalResult | null | undefined>(undefined);
   const [streakDays, setStreakDays] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [pushPrompt, setPushPrompt] = useState(false); // E-05: Tirgus notify card
   // Today's set for THIS user (same cache entry as Home / the Daily tab): tells which daily the screen is about.
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000 });
 
   // Ask about notifications once, here — after the player has finished a daily (D-05),
-  // never on launch. An in-app Jā/Vēlāk card gates the single system prompt.
+  // never on launch. An in-app Tirgus card (E-05) gates the single system prompt.
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let cancelled = false;
@@ -50,14 +52,11 @@ export default function DailyResult() {
       void (async () => {
         if (cancelled || (await wasPushAsked())) return;
         await setPushAsked();
-        Alert.alert(t('push.ask_title'), t('push.ask_body'), [
-          { text: t('push.ask_later'), style: 'cancel' },
-          { text: t('push.ask_yes'), onPress: () => { void registerPushIfPossible({ prompt: true }); } },
-        ]);
+        if (!cancelled) setPushPrompt(true);
       })();
     }, 900);
     return () => { cancelled = true; clearTimeout(id); };
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     screenView('daily_result');
@@ -170,6 +169,11 @@ export default function DailyResult() {
         onRow={review}
       />
       <ListingReviewSheet item={selected} availability={selected ? availability[selected.id] : undefined} onClose={() => setSelected(null)} />
+      <PushPromptSheet
+        visible={pushPrompt}
+        onYes={() => { setPushPrompt(false); void registerPushIfPossible({ prompt: true }); }}
+        onLater={() => setPushPrompt(false)}
+      />
     </TirgusThemeProvider>
   );
 }

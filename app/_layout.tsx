@@ -5,16 +5,25 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { View, ActivityIndicator } from 'react-native';
+import { View } from 'react-native';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from '../src/auth/store';
 import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
 import { RewardOverlay } from '../src/ui/tirgus/rewards/RewardOverlay';
 import { useThemeSetting } from '../src/ui/tirgus/themeStore';
 import { neutrals } from '../src/ui/tirgus/theme';
+import { getDaily } from '../src/api/rpc';
+import { isConfigured } from '../src/env';
 
 const bg = neutrals.light.bg;
+
+// E-06: keep the native brand splash (yellow / ink + logo) up instead of flashing a
+// black screen then a grey spinner. We hide it only once fonts + auth are ready AND
+// Home's first data (today's daily) has resolved, or after 2.5 s at most — so Home is
+// already painted when the splash fades. No ActivityIndicator screen in between.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Tirgus redesign fonts. Keys match src/ui/tirgus/theme.ts `fonts`.
 // Loaded at runtime so the family names are exactly these strings.
@@ -33,18 +42,31 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const { ready, bootstrap } = useAuth();
+  const uid = useAuth((s) => s.session?.user.id ?? null);
   const [fontsLoaded] = useFonts(TIRGUS_FONTS);
   const loadTheme = useThemeSetting((s) => s.load);
   useEffect(() => { void bootstrap(); void loadTheme(); }, [bootstrap, loadTheme]);
   usePushNotifications();
   useAnalyticsBootstrap();
 
+  // Hide the native splash once everything Home needs for its first paint is ready
+  // (fonts, auth, today's daily — same ['daily', uid] query Home reads), capped at 2.5 s.
+  useEffect(() => {
+    if (!ready || !fontsLoaded) return;
+    let hidden = false;
+    const hide = () => { if (hidden) return; hidden = true; void SplashScreen.hideAsync().catch(() => undefined); };
+    const warm = isConfigured
+      ? queryClient.prefetchQuery({ queryKey: ['daily', uid], queryFn: getDaily }).catch(() => undefined)
+      : Promise.resolve();
+    void warm.then(hide);
+    const cap = setTimeout(hide, 2500);
+    return () => clearTimeout(cap);
+  }, [ready, fontsLoaded, uid]);
+
+  // While not ready, keep the native splash on screen (return a bare ground-coloured
+  // view, never a spinner — the splash is still covering it).
   if (!ready || !fontsLoaded) {
-    return (
-      <View style={{ flex: 1, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={neutrals.light.ink} />
-      </View>
-    );
+    return <View style={{ flex: 1, backgroundColor: bg }} />;
   }
 
   return (
