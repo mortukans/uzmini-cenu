@@ -17,7 +17,8 @@ jobs:
       # Public app config (safe to inline: anon key is the publishable key)
       EXPO_PUBLIC_SUPABASE_URL: https://szlqqshbuswezepvnzsb.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_y712wSYSHQbGuVNEEf136Q_h4YWsYZf
-      EXPO_PUBLIC_UNIVERSAL_LINK_HOST: uzminicenu.lv
+      # Empty until the uzminicenu.lv domain is owned — keeps web links off in the build.
+      EXPO_PUBLIC_UNIVERSAL_LINK_HOST: ''
       EXPO_PUBLIC_ADS_ENABLED: 'false'
       EAS_PROJECT_ID: c5390816-5979-4f90-81b8-d15b5e63f401
       # Google Sign-In (GitHub secrets; leave them unset to ship without the Google button —

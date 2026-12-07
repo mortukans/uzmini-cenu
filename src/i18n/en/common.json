@@ -309,7 +309,7 @@
       "friends": { "title": "Your friends board is empty", "body": "Add a friend by username or send a link and see who really knows prices." },
       "cta": "Invite friends",
       "footnote": "The board grows with every player. Your place is kept.",
-      "shareText": "Play Uzmini Cenu with me — who knows prices better? {{url}}"
+      "shareText": "Play Uzmini Cenu with me — who knows prices better?"
     }
   },
   "auth": {

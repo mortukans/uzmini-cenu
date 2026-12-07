@@ -183,7 +183,11 @@ function RoomInner() {
       Alert.alert(t('error'), t(`err.${e instanceof RpcError ? e.code : 'unknown'}`, { defaultValue: t('err.unknown') }));
     } finally { setBusy(false); }
   };
-  const onShareLink = () => void Share.share({ message: t('room.shareText', { code, url: roomLink(code) }), url: roomLink(code) });
+  const onShareLink = () => {
+    const link = roomLink(code); // '' until a domain is owned
+    const msg = t('room.shareText', { code }) + (link ? `\n${link}` : '');
+    void Share.share(link ? { message: msg, url: link } : { message: msg });
+  };
   const onCopy = () => void Share.share({ message: code }); // iOS share sheet includes "Copy"
   const leave = () => Alert.alert(t('room.leaveTitle'), t('room.leaveBody'), [
     { text: t('cancel'), style: 'cancel' },

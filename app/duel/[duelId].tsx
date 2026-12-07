@@ -18,7 +18,7 @@ import { useRequireSignIn } from '../../src/auth/apple';
 import { useAuth } from '../../src/auth/store';
 import { formatEur } from '../../src/game/format';
 import { currentLang } from '../../src/i18n';
-import { go, WEB_BASE } from '../../src/notifications/linking';
+import { go, WEB_BASE, WEB_LINKS_ENABLED } from '../../src/notifications/linking';
 import { deriveDuelState, duelOutcome, emptyLocal, opponentOf, roleOf, roundsOf, totalFromResults, type DuelLocal } from '../../src/realtime/duelState';
 import { RevealPanel, RoundPanel, type RevealPlayer } from '../../src/realtime/RoundPanel';
 import { useDuelChannel } from '../../src/realtime/useDuelChannel';
@@ -193,7 +193,8 @@ function DuelInner() {
     if (!duel) return;
     const mine = duel.scores?.[me] ?? totalFromResults(duel.results, me);
     const theirs = duel.scores?.[opp] ?? totalFromResults(duel.results, opp);
-    void Share.share({ message: t('duel.shareText', { me: profile?.username ?? t('you'), mine, opp: oppName, theirs, url: WEB_BASE }) });
+    const msg = t('duel.shareText', { me: profile?.username ?? t('you'), mine, opp: oppName, theirs });
+    void Share.share({ message: WEB_LINKS_ENABLED ? `${msg} · ${WEB_BASE}` : msg });
   };
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));

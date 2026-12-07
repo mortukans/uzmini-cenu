@@ -6,7 +6,10 @@ import versionJson from './src/version.json';
 
 const BUNDLE_ID = 'lv.uzminicenu.app';
 const APP_VERSION = versionJson.version;
-const LINK_HOST = process.env.EXPO_PUBLIC_UNIVERSAL_LINK_HOST ?? 'uzminicenu.lv';
+// Empty until the uzminicenu.lv domain is owned. No host ⇒ no associated domains /
+// app-link intent filters are registered (web deep links stay off).
+const LINK_HOST = (process.env.EXPO_PUBLIC_UNIVERSAL_LINK_HOST ?? '').trim();
+const WEB_LINKS = LINK_HOST.length > 0;
 // Reversed Google iOS client id. Empty → the Google Sign-In plugin is omitted (it throws on a missing scheme).
 const GOOGLE_IOS_URL_SCHEME = (process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME ?? '').trim();
 
@@ -23,7 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: false,
     usesAppleSignIn: true,
-    associatedDomains: [`applinks:${LINK_HOST}`],
+    ...(WEB_LINKS ? { associatedDomains: [`applinks:${LINK_HOST}`] } : {}),
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       UIBackgroundModes: ['remote-notification'],
@@ -40,14 +43,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
-    intentFilters: [
-      {
-        action: 'VIEW',
-        autoVerify: true,
-        data: [{ scheme: 'https', host: LINK_HOST, pathPrefix: '/r' }, { scheme: 'https', host: LINK_HOST, pathPrefix: '/d' }],
-        category: ['BROWSABLE', 'DEFAULT'],
-      },
-    ],
+    ...(WEB_LINKS ? {
+      intentFilters: [
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [{ scheme: 'https', host: LINK_HOST, pathPrefix: '/r' }, { scheme: 'https', host: LINK_HOST, pathPrefix: '/d' }],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
+    } : {}),
   },
   web: { favicon: './assets/favicon.png', bundler: 'metro' },
   plugins: [

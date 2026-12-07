@@ -13,7 +13,9 @@ const schema = z.object({
   ADMOB_INTERSTITIAL_ID: z.string().optional(),
   ADMOB_REWARDED_ID: z.string().optional(),
   ADS_ENABLED: z.coerce.boolean().default(false),
-  UNIVERSAL_LINK_HOST: z.string().default('uzminicenu.lv'),
+  // Empty until the uzminicenu.lv domain is actually owned. Empty ⇒ web links are
+  // disabled everywhere (no https links in share text, no associated domains).
+  UNIVERSAL_LINK_HOST: z.string().default(''),
   /** Google Sign-In (optional; the Google button is hidden when WEB_CLIENT_ID is missing). */
   GOOGLE_WEB_CLIENT_ID: z.string().optional(),
   GOOGLE_IOS_CLIENT_ID: z.string().optional(),

@@ -32,5 +32,5 @@ export const streakSurvives = (guess: number, price: number) => relativeError(gu
 export function shareText(number: number, total: number, grid: string, locale: 'lv' | 'ru' | 'en' = 'lv'): string {
   const title = locale === 'en' ? 'Guess the Price' : 'Uzmini Cenu';
   const totalStr = total.toLocaleString(locale === 'en' ? 'en-US' : 'lv-LV').replace(/ /g, ' ');
-  return `${title} #${number}  ${totalStr} / 5 000\n${grid}\nhttps://uzminicenu.lv/d/${number}`;
+  return `${title} #${number}  ${totalStr} / 5 000\n${grid}`;
 }

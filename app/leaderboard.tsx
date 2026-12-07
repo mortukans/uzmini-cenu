@@ -201,9 +201,10 @@ function Board() {
   const pinned = full && showPinnedRank({ hasUsername, boardLoaded: board.isSuccess && rows.length > 0, meInList, rank: rank.isSuccess ? rank.data : null });
 
   const onInvite = () => {
-    const url = inviteLink(username);
+    const url = inviteLink(username); // '' until a domain is owned
     track('leaderboard_invite', { scope });
-    void Share.share({ message: tr('leaderboard.empty.shareText', { url }), url });
+    const message = tr('leaderboard.empty.shareText') + (url ? `\n${url}` : '');
+    void Share.share(url ? { message, url } : { message });
   };
 
   return (

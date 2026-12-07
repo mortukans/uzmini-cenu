@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getDaily, myRank } from '../../src/api/rpc';
 import { useAuth } from '../../src/auth/store';
 import { env, isConfigured } from '../../src/env';
+import { WEB_LINKS_ENABLED, stripWebLink } from '../../src/notifications/linking';
 import { dailyReviewItems, pickDailyResult } from '../../src/game/dailyResult';
 import { sessionActions, useSession } from '../../src/game/session';
 import { TirgusThemeProvider } from '../../src/ui/tirgus';
@@ -26,7 +27,8 @@ import { colors, radius, spacing, type } from '../../src/ui/theme';
 export function buildShareText(number: number, total: number, grid: string, lang: 'lv' | 'ru' | 'en', streakDays: number, host = env.UNIVERSAL_LINK_HOST): string {
   const fmt = (n: number) => (lang === 'en' ? n.toLocaleString('en-US') : n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
   const streak = streakDays >= 2 ? ` · 🔥${streakDays}` : '';
-  return `Uzmini Cenu #${number} · ${fmt(total)} / ${fmt(5000)}${streak}\n${grid}\n${host}/d/${number}`;
+  const link = host && host.trim() ? `\n${host}/d/${number}` : ''; // no web link until a domain is owned
+  return `Uzmini Cenu #${number} · ${fmt(total)} / ${fmt(5000)}${streak}\n${grid}${link}`;
 }
 
 export default function DailyResult() {
@@ -96,7 +98,11 @@ export default function DailyResult() {
   const globalRank = useQuery({ queryKey: ['myRank', 'global', 'day'], queryFn: () => myRank('global', 'day'), enabled: isConfigured && hasUsername && synced });
   const friendsRank = useQuery({ queryKey: ['myRank', 'friends', 'day'], queryFn: () => myRank('friends', 'day'), enabled: isConfigured && hasUsername && synced });
 
-  const text = view ? view.shareText ?? buildShareText(view.number, view.total, view.grid, lang, streakDays) : '';
+  const text = view
+    ? (view.shareText != null
+        ? (WEB_LINKS_ENABLED ? view.shareText : stripWebLink(view.shareText))
+        : buildShareText(view.number, view.total, view.grid, lang, streakDays))
+    : '';
 
   const share = async () => {
     track('daily_share_tap', { method: 'sheet' });
