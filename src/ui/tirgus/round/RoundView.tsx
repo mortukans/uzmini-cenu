@@ -1,5 +1,5 @@
 /**
- * Tirgus round screen (free play / streak / daily) — the market-stall guessing
+ * Tirgus round screen (free play / daily) — the market-stall guessing
  * view. Background is the category's world colour. Photo card with tape + title
  * ribbon, a scrolling chip row, the Cenu automāts and the lifeline row (daily
  * shows a single "Ievadīt ar cipariem" button and no hint/skip). Reads the
@@ -49,7 +49,7 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
   // handoff (R-3 — Mārtiņš can switch this back to the world colour if he prefers).
   const bg = t.mode === 'dark' ? t.bg : t.category[worldKey];
   const isDaily = cfg.mode === 'daily';
-  const total = cfg.totalRounds ?? (cfg.mode === 'streak' ? Math.max(s.roundNo, 1) : 10);
+  const total = cfg.totalRounds ?? 10;
   const disabled = s.phase !== 'GUESSING';
   const head = headerFor(round, tr);
   const chips = attributeChips(round, false, tr);

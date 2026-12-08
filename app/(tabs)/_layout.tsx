@@ -1,4 +1,7 @@
-/** Tab bar (screen 01, "Common pieces"): a floating ink pill with a yellow block behind the selected tab. */
+/**
+ * Tab bar (screen 01, "Common pieces"): a floating ink pill with a yellow block behind the selected tab.
+ * v0.4.9: Sākums · Rezultāti · Draugi · Profils — the Diena tab merged into Home, the leaderboard became a tab.
+ */
 import { Tabs } from 'expo-router';
 import { Pressable, View, useColorScheme } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +13,8 @@ import { TText } from '../../src/ui/tirgus/TText';
 
 const ICON: Record<string, string> = {
   index: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 6v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="8.5" r="1.4"/><path d="M10 14.5a2 2 0 1 1 2.6 1.9V18"/></svg>',
-  daily: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>',
+  // podium: three steps with a small star (design-source <nav>)
+  results: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21h18M5 21v-6h4.5v6M9.5 21V10h5v11M14.5 21v-8H19v8"/><path d="M12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="currentColor" stroke-width="1.2"/></svg>',
   friends: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/></svg>',
   profile: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5q3.5 3 7 0"/></svg>',
 };
@@ -62,7 +66,7 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={(props) => <TirgusTabBar {...(props as unknown as TabBarProps)} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: neutrals.light.bg } }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.play') }} />
-      <Tabs.Screen name="daily" options={{ title: t('tabs.daily') }} />
+      <Tabs.Screen name="results" options={{ title: t('tabs.results') }} />
       <Tabs.Screen name="friends" options={{ title: t('tabs.friends') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>

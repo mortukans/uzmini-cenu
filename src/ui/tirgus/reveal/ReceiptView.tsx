@@ -15,6 +15,7 @@ import { useT } from '../ThemeProvider';
 import { formatEur } from '../../../game/format';
 import { currentLang } from '../../../i18n';
 import type { ReviewItem } from '../../components/ListingReviewSheet';
+import { JACKPOT } from './Jackpot';
 
 const CELL = { '🟩': { band: 'good', mark: '✓' }, '🟨': { band: 'ok', mark: '−' }, '🟥': { band: 'bad', mark: '✕' } } as const;
 
@@ -95,6 +96,8 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
                     <TText variant="bodyBold" color={t.ink} numberOfLines={1}>{it.subtitle ? `${it.title} · ${it.subtitle}` : it.title}</TText>
                     <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{tr('receipt.row.guess', { real: formatEur(it.price, lang), guess: formatEur(it.guess, lang) })}</TText>
                   </View>
+                  {/* v0.4.8 C-1: a jackpot (1000) row gets a small gold star next to the points */}
+                  {it.score >= 1000 ? <TText variant="monoBold" color={JACKPOT.ring} style={{ marginRight: 3 }}>★</TText> : null}
                   <TText variant="monoBold" color={t.ink} style={{ marginRight: 8 }}>{it.score}</TText>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.score[c.band].fill, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
                     <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>{c.mark}</TText>
@@ -115,7 +118,8 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
               <TText variant="label" color={t.mute} style={{ fontFamily: t.fonts.mono500 }}>{friendsRank != null ? tr('receipt.rank.friends', { n: friendsRank }) : tr('receipt.rank.friends_none')}</TText>
             </View>
             <Barcode color={t.line} />
-            <TText variant="label" color={t.mute} style={{ textAlign: 'center', fontFamily: t.fonts.mono500 }}>{host}/d/{number} · {tr('receipt.thanks')}</TText>
+            {/* No domain yet → no "/d/342" fragment (0.4.9 showed a dangling path); fall back to the number. */}
+            <TText variant="label" color={t.mute} style={{ textAlign: 'center', fontFamily: t.fonts.mono500 }}>{host && host.trim() ? `${host}/d/${number}` : `#${number}`} · {tr('receipt.thanks')}</TText>
           </View>
           <Serration color={t.paper} down />
         </View>
@@ -125,7 +129,7 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 6, minHeight: 44 }}>
         {nextIn ?? <View />}
         <StickerButton fill={'transparent'} outline={null} shadow="sm" onPress={onLeaderboard} pad={0} press={null} style={{ paddingVertical: 10 }}>
-          <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('leaderboard.title')} →</TText>
+          <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('results.title')} →</TText>
         </StickerButton>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12 }}>

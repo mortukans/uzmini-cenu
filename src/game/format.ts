@@ -9,6 +9,13 @@ export function formatEur(n: number | null | undefined, lang: Lang = 'lv'): stri
   return `${grouped} €`;
 }
 
+/** Points / scores: `3 001` in lv/ru (thin space), `3,001` in en — matches the "/ 5 000" vs "/ 5,000" strings. */
+export function formatInt(n: number, lang: Lang = 'lv'): string {
+  const abs = Math.round(n);
+  if (lang === 'en') return abs.toLocaleString('en-US');
+  return String(abs).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
 /** `1,2 M €` for summaries. */
 export function formatEurShort(n: number, lang: Lang = 'lv'): string {
   if (n >= 1_000_000) {

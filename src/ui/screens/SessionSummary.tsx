@@ -1,5 +1,5 @@
 /**
- * End-of-session summary for free play, streak and onboarding practice.
+ * End-of-session summary for free play and onboarding practice.
  * Extracted from app/play/[sessionId].tsx so the session review can grow
  * without touching the round screen. Rendered by the play route when the
  * session phase is SUMMARY (mode !== daily).
@@ -14,7 +14,6 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { maxScore, totalScore } from '../../game/machine';
-import { STREAK_TOLERANCE } from '../../game/scoring';
 import { reviewItemForOutcome } from '../../game/review';
 import { sessionActions, useSession } from '../../game/session';
 import { setOnboarded } from '../../game/storage';
@@ -25,8 +24,7 @@ import { Button, ListingReviewSheet, Screen, SessionReviewList, useListingAvaila
 import { TirgusThemeProvider } from '../tirgus';
 import { OnboardingDoneView } from '../tirgus/reveal/OnboardingDoneView';
 import { SummaryView } from '../tirgus/reveal/SummaryView';
-import { StreakView } from '../tirgus/streak/StreakView';
-import { xpForRound } from '../../game/gameConfig';
+import { xpForRound, XP_BONUS } from '../../game/gameConfig';
 import { useLevel } from '../../game/useLevel';
 import { colors, spacing, type } from '../theme';
 
@@ -48,8 +46,6 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
   const bias = guessed.length
     ? Math.round((Math.exp(guessed.reduce((a, o) => a + Math.log(o.guess / o.price), 0) / guessed.length) - 1) * 100)
     : 0;
-  const last = s.outcomes[s.outcomes.length - 1];
-
   // Lifetime level AFTER this session (XP is added before SUMMARY), from the one
   // shared source (useLevel), so the disc matches Home / Profile / Album exactly.
   const lv = useLevel();
@@ -61,7 +57,7 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
   const availability = useListingAvailability(isOnboarding ? [] : ids);
   const [selected, setSelected] = useState<ReviewItem | null>(null);
 
-  useEffect(() => { screenView(isOnboarding ? 'onboarding_summary' : cfg?.mode === 'streak' ? 'streak_over' : 'session_summary'); }, [isOnboarding, cfg?.mode]);
+  useEffect(() => { screenView(isOnboarding ? 'onboarding_summary' : 'session_summary'); }, [isOnboarding]);
 
   const finishOnboarding = async () => {
     await setOnboarded(true);
@@ -94,33 +90,15 @@ export function SessionSummary({ isOnboarding, sessionId }: { isOnboarding: bool
     );
   }
 
-  const summaryMode = cfg?.mode === 'streak' ? 'streak' : 'solo';
-  if (summaryMode === 'streak') {
-    return (
-      <TirgusThemeProvider>
-        <StreakView
-          streak={s.streak}
-          best={s.streakBest}
-          over={s.streakOver}
-          marginPct={Math.round(STREAK_TOLERANCE * 100)}
-          last={last ? { guess: last.guess, price: last.price } : null}
-          onPlayAgain={playAgain}
-          onHome={home}
-        />
-      </TirgusThemeProvider>
-    );
-  }
   return (
     <TirgusThemeProvider>
       <SummaryView
-        mode={summaryMode}
         total={total}
         max={max}
         avg={avg}
         bias={bias}
-        streak={s.streak}
-        streakBest={s.streakBest}
-        earnedXp={s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0)}
+        // includes the +100 "new free-play record" bonus when this session set one
+        earnedXp={s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0) + (s.newRecord ? XP_BONUS.newFreePlayRecord : 0)}
         lifetime={lifetime}
         items={items}
         availability={availability}

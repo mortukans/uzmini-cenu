@@ -1,7 +1,7 @@
 /**
  * Tirgus session summary (screen 05): total / max, a bias meter, the level + XP
- * row, and the "Tavi sludinājumi" list. Streak variant swaps the total for the
- * streak count. Presentational — the screen passes the data and handlers.
+ * row, and the "Tavi sludinājumi" list. Presentational — the screen passes the
+ * data and handlers. (The streak variant went with streak mode in 0.5.0.)
  * (The level disc shows the XP earned this session; lifetime level is wired in
  * the game-layer milestone.)
  */
@@ -23,13 +23,10 @@ const CELL_BAND: Record<string, 'good' | 'ok' | 'bad'> = { '🟩': 'good', '🟨
 const TITLE_LV: Record<string, string> = { spectator: 'Skatītājs', haggler: 'Kaulētājs', marketWolf: 'Tirgus vilks', oracle: 'Cenu orākuls' };
 
 interface Props {
-  mode: 'solo' | 'streak';
   total: number;
   max: number | null;
   avg: number;
   bias: number; // signed %, + = overprice
-  streak?: number;
-  streakBest?: number;
   /** Lifetime-accurate session XP (includes combo); falls back to a per-item estimate. */
   earnedXp?: number;
   /** The player's lifetime level AFTER this session (so the disc matches Home/Profile). */
@@ -41,7 +38,7 @@ interface Props {
   onHome: () => void;
 }
 
-export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBest = 0, earnedXp: earnedXpProp, lifetime, items, availability, onReview, onPlayAgain, onHome }: Props) {
+export function SummaryView({ total, max, avg, bias, earnedXp: earnedXpProp, lifetime, items, availability, onReview, onPlayAgain, onHome }: Props) {
   const t = useT();
   const { t: tr } = useTranslation();
   const lang = currentLang();
@@ -58,25 +55,16 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
     <SafeAreaView style={{ flex: 1, backgroundColor: t.accent.yellow }} edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20, gap: 14 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', marginTop: 10 }}>
-          <TText variant="label" color={t.mute} style={{ letterSpacing: 1.5 }}>{(mode === 'streak' ? tr('streak.over') : tr('summary.title')).toUpperCase()}</TText>
-          {mode === 'streak' ? (
-            <>
-              <TText variant="display" color={t.ink} style={{ fontSize: 52 }}>{streak}</TText>
-              <TText variant="body" color={t.mute}>{tr('streak.best', { n: Math.max(streakBest, streak) })}</TText>
-            </>
-          ) : (
-            <>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                <TText variant="display" color={t.ink} style={{ fontSize: 52 }}>{total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')}</TText>
-                {max ? <TText variant="h3" color={t.mute} style={{ marginBottom: 8 }}>{' / '}{max.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')}</TText> : null}
-              </View>
-              <TText variant="body" color={t.mute}>{tr('summary.avg', { count: avg })}</TText>
-            </>
-          )}
+          <TText variant="label" color={t.mute} style={{ letterSpacing: 1.5 }}>{tr('summary.title').toUpperCase()}</TText>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <TText variant="display" color={t.ink} style={{ fontSize: 52 }}>{total.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')}</TText>
+            {max ? <TText variant="h3" color={t.mute} style={{ marginBottom: 8 }}>{' / '}{max.toLocaleString(lang === 'en' ? 'en-US' : 'lv-LV')}</TText> : null}
+          </View>
+          <TText variant="body" color={t.mute}>{tr('summary.avg', { count: avg })}</TText>
         </View>
 
         {/* bias meter */}
-        {mode === 'solo' && items.length > 0 ? (
+        {items.length > 0 ? (
           <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
               <TText variant="bodyBold" color={t.ink}>{biasAbs < 3 ? tr('summary.bias.spot') : bias > 0 ? tr('summary.bias.over', { p: biasAbs }) : tr('summary.bias.under', { p: biasAbs })}</TText>
@@ -142,7 +130,7 @@ export function SummaryView({ mode, total, max, avg, bias, streak = 0, streakBes
           <TText variant="title" color={t.ink}>{tr('common.home')}</TText>
         </StickerButton>
         <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="md" onPress={onPlayAgain} press="submit" style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-          <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{mode === 'streak' ? tr('streak.try_again') : tr('summary.play_again')}</TText>
+          <TText variant="title" color={t.accent.onBlue} style={{ fontFamily: t.fonts.display }}>{tr('summary.play_again')}</TText>
         </StickerButton>
       </View>
     </SafeAreaView>

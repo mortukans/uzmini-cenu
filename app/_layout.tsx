@@ -12,9 +12,12 @@ import { useAuth } from '../src/auth/store';
 import { usePushNotifications } from '../src/notifications/usePush';
 import { useAnalyticsBootstrap } from '../src/analytics';
 import { RewardOverlay } from '../src/ui/tirgus/rewards/RewardOverlay';
+import { FeedbackSheet } from '../src/ui/tirgus/feedback/FeedbackSheet';
+import { useShakePref, useShakeToReport } from '../src/feedback/useShakeToReport';
 import { useThemeSetting } from '../src/ui/tirgus/themeStore';
 import { neutrals } from '../src/ui/tirgus/theme';
 import { getDaily } from '../src/api/rpc';
+import { getPrefs } from '../src/game/storage';
 import { isConfigured } from '../src/env';
 
 const bg = neutrals.light.bg;
@@ -46,8 +49,11 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts(TIRGUS_FONTS);
   const loadTheme = useThemeSetting((s) => s.load);
   useEffect(() => { void bootstrap(); void loadTheme(); }, [bootstrap, loadTheme]);
+  // v0.4.8 C-3: shake-to-report follows the Profile setting (default on).
+  useEffect(() => { void getPrefs().then((p) => useShakePref.getState().set(p.shakeToReport)); }, []);
   usePushNotifications();
   useAnalyticsBootstrap();
+  useShakeToReport();
 
   // Hide the native splash once everything Home needs for its first paint is ready
   // (fonts, auth, today's daily — same ['daily', uid] query Home reads), capped at 2.5 s.
@@ -82,7 +88,6 @@ export default function RootLayout() {
           <Stack.Screen name="play/[sessionId]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="daily/info" options={{ presentation: 'modal' }} />
           <Stack.Screen name="daily/result" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="leaderboard" options={{ presentation: 'modal' }} />
           <Stack.Screen name="album" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
           <Stack.Screen name="duel/[duelId]" options={{ gestureEnabled: false }} />
@@ -91,6 +96,8 @@ export default function RootLayout() {
           <Stack.Screen name="d/[number]" />
         </Stack>
         <RewardOverlay />
+        {/* Report a problem / Suggest an idea — opened from Profile or by shaking the phone */}
+        <FeedbackSheet />
       </QueryClientProvider>
     </GestureHandlerRootView>
   );

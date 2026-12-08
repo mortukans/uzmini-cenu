@@ -5,8 +5,8 @@
  */
 import { supabase } from './supabase';
 import type {
-  CategoryFilter, CategoryMeta, DailySet, DailySubmitResult, Duel, GuessResult, LeaderboardRow,
-  ListingAvailability, Profile, Region, Room, RoomPlayer, Round, RoundToken, RpcErrorCode,
+  CategoryFilter, CategoryMeta, DailySet, DailySubmitResult, Duel, FeedbackInput, GuessResult, LeaderboardRow,
+  ListingAvailability, Profile, Region, Room, RoomPlayer, Round, RoundToken, RpcErrorCode, Standing,
 } from './types';
 
 export class RpcError extends Error {
@@ -25,7 +25,7 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-// ─── solo / streak ───────────────────────────────────────────────────────────
+// ─── free play ───────────────────────────────────────────────────────────────
 
 export const getRounds = (category: CategoryFilter = 'all', region: Region | null = null, n = 10) =>
   call<Round[]>('get_rounds', { p_category: category, p_region: region, p_n: n });
@@ -48,6 +48,25 @@ export const leaderboard = (scope: 'global' | 'friends' = 'global', period: 'day
   call<LeaderboardRow[]>('leaderboard', { p_scope: scope, p_period: period });
 export const myRank = (scope: 'global' | 'friends' = 'global', period: 'day' | 'week' | 'all' = 'day') =>
   call<number | null>('my_rank', { p_scope: scope, p_period: period });
+/** Place + how many players + own total on a board, in one call (migration 30). rank/total null = not on it. */
+export async function myStanding(scope: 'global' | 'friends' = 'global', period: 'day' | 'week' | 'all' = 'day'): Promise<Standing> {
+  const rows = await call<Standing[] | Standing>('my_standing', { p_scope: scope, p_period: period });
+  const r = Array.isArray(rows) ? rows[0] : rows;
+  return { rank: r?.rank ?? null, players: r?.players ?? 0, total: r?.total != null ? Number(r.total) : null };
+}
+
+// ─── feedback (v0.4.8 C-3) ───────────────────────────────────────────────────
+
+/** Errors: too_short, rate_limited (5 / hour), bad_input (hint names the field), not_authenticated. */
+export async function submitFeedback(f: FeedbackInput): Promise<{ ticketId: number; ticket: string }> {
+  const rows = await call<Array<{ ticket_id: number; ticket: string }>>('submit_feedback', {
+    p_kind: f.kind, p_area: f.area, p_text: f.text, p_screenshot: f.screenshotPath,
+    p_device: f.device, p_screen: f.screen, p_events: f.events, p_reply: f.reply,
+  });
+  const r = rows[0];
+  if (!r) throw new RpcError('network');
+  return { ticketId: r.ticket_id, ticket: r.ticket };
+}
 
 // ─── duels ───────────────────────────────────────────────────────────────────
 

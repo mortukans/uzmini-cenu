@@ -10,4 +10,4 @@ export async function preloadInterstitial(): Promise<void> {}
 export async function shouldShowInterstitial(_roundNo: number, _isPremium: boolean, _isFirstSession: boolean): Promise<boolean> { return false; }
 export function showInterstitial(): Promise<boolean> { return Promise.resolve(false); }
 export async function preloadRewarded(): Promise<void> {}
-export function showRewarded(_placement: 'hint_rewarded' | 'streak_continue_rewarded' = 'hint_rewarded'): Promise<boolean> { return Promise.resolve(false); }
+export function showRewarded(_placement: 'hint_rewarded' = 'hint_rewarded'): Promise<boolean> { return Promise.resolve(false); }

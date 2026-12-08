@@ -1,19 +1,28 @@
-/** Profile / settings (screen 09): identity, level bar, album link, stats, settings (incl. dark mode). */
+/**
+ * Profile / settings (screen 09): identity, level bar, album link, stats, settings (incl. dark mode).
+ * v0.4.9: stats are two tiles + "Rekordi brīvajā spēlē · no 10 000" (the best 10-round
+ * free-play total per category; replaced "Labākā sērija"). v0.4.8 C-3: new "Atsauksmes"
+ * section (report a problem / suggest an idea) and the "Krati, lai ziņotu" switch.
+ */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Linking, Switch, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import versionJson from '../../src/version.json';
 import { deleteMe, setUsername as saveUsernameRpc, updateProfile, RpcError } from '../../src/api/rpc';
 import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
 import { isAutoUsername, useAuth } from '../../src/auth/store';
-import { env, isConfigured } from '../../src/env';
-import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, getStreakBests, setOnboarded, setPrefs, type StreakBests } from '../../src/game/storage';
+import { isConfigured } from '../../src/env';
+import { clearAll, getDailyStreak, getHintTokens, getPrefs, getSoloBests, getStickers, setOnboarded, setPrefs, type SoloBests } from '../../src/game/storage';
 import { useLevel } from '../../src/game/useLevel';
-import { STICKERS } from '../../src/game/stickers';
+import { formatInt } from '../../src/game/format';
+import { STICKERS, countOwned } from '../../src/game/stickers';
+import { openFeedback } from '../../src/feedback/feedback';
+import { useShakePref } from '../../src/feedback/useShakeToReport';
 import { SUPPORTED, currentLang, setLang } from '../../src/i18n';
 import { analyticsReset, screenView, track } from '../../src/analytics';
 import { haptic, setHapticsEnabled } from '../../src/ui/haptics';
@@ -25,8 +34,16 @@ import { TText } from '../../src/ui/tirgus/TText';
 import { StickerCard } from '../../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 
-const TAKEDOWN_EMAIL = `takedown@${env.UNIVERSAL_LINK_HOST}`;
+// The legal site is GitHub Pages (docs/14). These used `env.UNIVERSAL_LINK_HOST`, which
+// pointed at a domain that was never owned and, since 0.4.9, is empty ("https:///privacy").
+const SITE = 'https://mortukans.github.io/uzmini-cenu';
+const CONTACT_EMAIL = 'mortukans@gmail.com';
 const USERNAME_RE = /^[a-z0-9_]{3,16}$/;
+/** Records card order (design 09): Dzīvokļi · Mājas · Auto · Visi. */
+const RECORD_CATS = ['flats', 'houses', 'cars', 'all'] as const;
+const fmt = (n: number) => formatInt(n, currentLang());
+const BUG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9 8a3 3 0 0 1 6 0M12 12v8M7 13H3M21 13h-4M7 17l-3 2M17 17l3 2M7.5 9.5 5 7M16.5 9.5 19 7"/></svg>';
+const BULB_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>';
 
 function Profile() {
   const t = useT();
@@ -41,22 +58,25 @@ function Profile() {
   const [editing, setEditing] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [bests, setBests] = useState<StreakBests>({});
+  const [bests, setBests] = useState<SoloBests>({});
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
   const lv = useLevel();
   const [stickerCount, setStickerCount] = useState(0);
+  const shakeOn = useShakePref((s) => s.enabled);
+  const setShakeOn = useShakePref((s) => s.set);
 
   useEffect(() => { setUsername(hasUsername ? profile?.username ?? '' : ''); }, [profile?.username, hasUsername]);
 
   useFocusEffect(useCallback(() => {
     screenView('profile'); track('profile_view');
-    void getPrefs().then((p) => { setHaptics(p.haptics); setHapticsEnabled(p.haptics); });
-    void getStreakBests().then(setBests);
+    void getPrefs().then((p) => { setHaptics(p.haptics); setHapticsEnabled(p.haptics); setShakeOn(p.shakeToReport); });
+    void getSoloBests().then(setBests);
     void getDailyStreak().then((s) => setDailyStreak(s?.days ?? 0));
     void getHintTokens().then(setTokens);
-    void getStickers().then((b) => setStickerCount(Object.keys(b).length));
-  }, []));
+    // A retired sticker (e.g. 'inferno', removed with streak mode) is not counted.
+    void getStickers().then((b) => setStickerCount(countOwned(b)));
+  }, [setShakeOn]));
 
   const changeLang = async (l: Lang) => {
     void haptic.step(); setLangState(l); await setLang(l); await setPrefs({ lang: l });
@@ -66,6 +86,10 @@ function Profile() {
   const toggleHaptics = async (v: boolean) => {
     setHaptics(v); setHapticsEnabled(v); await setPrefs({ haptics: v });
     track('setting_changed', { key: 'haptics', value: v });
+  };
+  const toggleShake = async (v: boolean) => {
+    setShakeOn(v); await setPrefs({ shakeToReport: v });
+    track('setting_changed', { key: 'shake_to_report', value: v });
   };
   const changeTheme = (s: ThemeSetting) => { void haptic.step(); setThemeSetting(s); track('setting_changed', { key: 'theme', value: s }); };
 
@@ -194,15 +218,29 @@ function Profile() {
           </>
         )}
 
-        {/* Stats */}
+        {/* Stats (design 09): two tiles + the free-play records card */}
         <Section title={tr('profile.stats')} />
-        <Card>
-          <Row label={tr('profile.daily_streak')} value={String(dailyStreak)} />
-          <Row label={tr('profile.hint_tokens')} value={String(tokens)} />
-          {(['flats', 'houses', 'cars', 'all'] as const).map((c) => (
-            <Row key={c} label={tr('profile.best_streak_in', { category: tr(`category.${c}`) })} value={String(bests[c] ?? 0)} />
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+          {[{ n: dailyStreak, label: tr('profile.daily_streak') }, { n: tokens, label: tr('profile.hint_tokens') }].map((tile) => (
+            <View key={tile.label} style={{ flex: 1 }}>
+              <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ minHeight: 96 }}>
+                <TText color={t.ink} style={{ fontFamily: t.fonts.display, fontSize: 30 }}>{tile.n}</TText>
+                <TText variant="body" color={t.ink} style={{ marginTop: 4 }}>{tile.label}</TText>
+              </StickerCard>
+            </View>
           ))}
-        </Card>
+        </View>
+        <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ marginTop: 12 }}>
+          <TText variant="bodyBold" color={t.ink}>{tr('profile.records.title')} <TText variant="body" color={t.mute}>· {tr('profile.records.outOf')}</TText></TText>
+          <View style={{ flexDirection: 'row', marginTop: 10 }}>
+            {RECORD_CATS.map((c) => (
+              <View key={c} style={{ flex: 1, alignItems: 'center' }}>
+                <TText color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.display, fontSize: 19 }}>{fmt(bests[c] ?? 0)}</TText>
+                <TText variant="label" color={t.mute}>{tr(`category.${c}`)}</TText>
+              </View>
+            ))}
+          </View>
+        </StickerCard>
 
         {/* Settings */}
         <Section title={tr('profile.settings')} />
@@ -228,15 +266,41 @@ function Profile() {
           <Row label={tr('profile.haptics')}>
             <Switch value={haptics} onValueChange={(v) => { void toggleHaptics(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
           </Row>
+          <Row label={tr('settings.feedback.shake')}>
+            <Switch value={shakeOn} onValueChange={(v) => { void toggleShake(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
+          </Row>
           <Row label={tr('profile.replay_onboarding')} onPress={() => { void replayOnboarding(); }} />
+        </Card>
+
+        {/* Feedback (v0.4.8 C-3) — between Settings and Legal */}
+        <Section title={tr('settings.feedback.section')} />
+        <Card>
+          {([
+            { kind: 'bug' as const, svg: BUG_SVG, fill: '#FF4D5E', title: tr('settings.feedback.bug'), sub: tr('settings.feedback.bugSub') },
+            { kind: 'idea' as const, svg: BULB_SVG, fill: '#FFD534', title: tr('settings.feedback.idea'), sub: tr('settings.feedback.ideaSub') },
+          ]).map((r) => (
+            <StickerButton key={r.kind} fill="transparent" outline={null} radius="card" shadow="sm" press="key" pad={0}
+              onPress={() => { track('feedback_row_tap', { kind: r.kind }); openFeedback(r.kind); }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12 }}>
+                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: r.fill, borderWidth: 2.5, borderColor: '#17132E', alignItems: 'center', justifyContent: 'center' }}>
+                  <SvgXml xml={r.svg} width={24} height={24} color="#17132E" />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <TText variant="bodyBold" color={t.ink}>{r.title}</TText>
+                  <TText variant="label" color={t.mute} numberOfLines={1}>{r.sub}</TText>
+                </View>
+                <TText variant="h3" color={t.mute}>›</TText>
+              </View>
+            </StickerButton>
+          ))}
         </Card>
 
         {/* Legal */}
         <Section title={tr('profile.legal')} />
         <Card>
-          <Row label={tr('profile.privacy')} onPress={() => { void Linking.openURL(`https://${env.UNIVERSAL_LINK_HOST}/privacy`); }} />
-          <Row label={tr('profile.terms')} onPress={() => { void Linking.openURL(`https://${env.UNIVERSAL_LINK_HOST}/terms`); }} />
-          <Row label={tr('profile.takedown')} onPress={() => { void Linking.openURL(`mailto:${TAKEDOWN_EMAIL}`); }} />
+          <Row label={tr('profile.privacy')} onPress={() => { void Linking.openURL(`${SITE}/privacy.html`); }} />
+          <Row label={tr('profile.terms')} onPress={() => { void Linking.openURL(`${SITE}/terms.html`); }} />
+          <Row label={tr('profile.takedown')} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`); }} />
           <Row label={tr('profile.delete_account')} onPress={deleteAccount} danger />
         </Card>
 

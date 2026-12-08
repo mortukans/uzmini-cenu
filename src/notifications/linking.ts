@@ -54,7 +54,7 @@ export function routeForPush(data: unknown): string | null {
       return d.code ? `/room/${d.code}` : null;
     case 'daily_ready':
     case 'daily':
-      return '/(tabs)/daily';
+      return '/(tabs)'; // v0.4.9: the Diena tab is gone — the daily card lives on Home (state A)
     case 'friend_request':
       return '/(tabs)/friends';
     default:

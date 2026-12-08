@@ -1,5 +1,5 @@
 /**
- * Hints (docs/02-game-design.md §5). Available in free play and streak only.
+ * Hints (docs/02-game-design.md §5). Available in free play only (streak mode was removed in 0.5.0).
  * Penalties multiply the round score; grid colour is derived from error so it
  * is never affected.
  */
@@ -20,7 +20,7 @@ export const MAX_REWARDED_HINTS_PER_DAY = 5;
 /** Photos shown before the "extra photo" hint is used. */
 export const PHOTOS_BEFORE_HINT = 3;
 
-export const hintsAllowed = (mode: Mode) => mode === 'solo' || mode === 'streak';
+export const hintsAllowed = (mode: Mode) => mode === 'solo';
 
 export function penaltyMultiplier(hints: readonly HintType[]): number {
   return hints.reduce((acc, h) => acc * HINT_PENALTY[h], 1);

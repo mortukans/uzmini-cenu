@@ -1,9 +1,9 @@
 {
   "tabs": {
     "play": "Sākums",
-    "daily": "Diena",
     "friends": "Draugi",
-    "profile": "Profils"
+    "profile": "Profils",
+    "results": "Rezultāti"
   },
   "common": {
     "offline": "Nav savienojuma",
@@ -34,7 +34,6 @@
     "next_in": "Nākamais pēc",
     "category": "Kategorija",
     "free_play": "Brīvā spēle",
-    "streak": "Sērija",
     "duel": "Duelis",
     "duel_sub": "Izaicini draugu",
     "room": "Istaba",
@@ -54,9 +53,24 @@
       "subtitle": "Brīvā spēle · 10 kārtas"
     },
     "stall": {
-      "record": "rekords {{n}}"
+      "record": "rekords {{score}}"
     },
-    "next_in_template": "Nākamais pēc {{time}}"
+    "next_in_template": "Nākamais pēc {{time}}",
+    "dailyCard": {
+      "badge": "DIENAS TIRGUS #{{n}}",
+      "next": "Nākamais pēc",
+      "play": "SPĒLĒT",
+      "rules": "5 kārtas · bez laika · viens mēģinājums",
+      "yourScore": "Tavs rezultāts",
+      "outOf": "/ 5 000",
+      "rank": "{{rank}}. vieta",
+      "rankOf": "no {{total}} šodien",
+      "rankPending": "vieta tiek skaitīta…",
+      "receipt": "Skatīt čeku",
+      "share": "Dalīties",
+      "a11yDone": "Šodienas dienas tirgus: {{score}} no 5 000, {{rank}}. vieta",
+      "rankNeedsName": "izvēlies vārdu"
+    }
   },
   "onboarding": {
     "tagline": "Uzmini, cik prasa par dzīvokli, auto vai dīvānu SS. Trīs kārtas, un tu saprati.",
@@ -210,19 +224,22 @@
       "perfect": "TRĀPĪTS!",
       "good": "TUVU!",
       "ok": "GANDRĪZ",
-      "bad": "GARĀM"
+      "bad": "GARĀM",
+      "jackpot": "DŽEKPOTS!"
     },
     "quip": {
       "perfect": "Precīzi!",
       "good": "Gandrīz kā pārdevējs pats.",
       "ok": "Nav slikti. Kaulēties vēl var.",
-      "bad": "Garām, bet tāds ir SS."
+      "bad": "Garām, bet tāds ir SS.",
+      "jackpot": "Precīzi līdz eiro. Pārdevējs pats nezināja labāk."
     },
     "xp": "+{{xp}} XP",
     "points": "punkti",
     "more_photos_one": "+{{count}} foto",
     "more_photos_zero": "+{{count}} foto",
-    "more_photos_other": "+{{count}} foto"
+    "more_photos_other": "+{{count}} foto",
+    "pointsMax": "MAKS."
   },
   "hint": {
     "sheet_title": "Padoms",
@@ -251,24 +268,6 @@
       "exact": "precīzi",
       "high": "par augstu"
     }
-  },
-  "streak": {
-    "current": "Sērija: {{n}}",
-    "best": "Labākā sērija: {{n}}",
-    "over": "Sērija pārtrūka",
-    "try_again": "Vēl vienu sēriju",
-    "sub": "Min, cik vari — viena kļūda beidz sēriju.",
-    "tier": {
-      "1": "Dzirksts",
-      "2": "Liesma",
-      "3": "Ugunsgrēks"
-    },
-    "to_record": "Vēl {{n}} līdz jaunam rekordam",
-    "new_record": "Jauns rekords!",
-    "last_guess": "Pēdējais minējums",
-    "limit": "robeža {{p}} %",
-    "again": "Vēl vienu sēriju",
-    "off_by": "{{pct}} % garām"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",
@@ -309,11 +308,24 @@
     "add_friends": "Pievienot draugus",
     "error": "Nevar ielādēt tabulu",
     "username_banner": "Izvēlies lietotājvārdu, lai parādītos tabulā",
-    "period": { "day": "Diena", "week": "Nedēļa", "all": "Visu laiku" },
-    "scope": { "global": "Globāli", "friends": "Draugi" },
+    "period": {
+      "day": "Diena",
+      "week": "Nedēļa",
+      "all": "Visu laiku"
+    },
+    "scope": {
+      "global": "Globāli",
+      "friends": "Draugi"
+    },
     "empty": {
-      "global": { "title": "Pagaidām tirgū tikai tu", "body": "Šodien vēl neviens cits nav minējis. Uzaicini draugus — redzēsiet, kurš labāk zina cenas." },
-      "friends": { "title": "Draugu tabula vēl tukša", "body": "Pievieno draugu ar lietotājvārdu vai nosūti saiti — redzēsiet, kurš labāk zina cenas." },
+      "global": {
+        "title": "Pagaidām tirgū tikai tu",
+        "body": "Šodien vēl neviens cits nav minējis. Uzaicini draugus — redzēsiet, kurš labāk zina cenas."
+      },
+      "friends": {
+        "title": "Draugu tabula vēl tukša",
+        "body": "Pievieno draugu ar lietotājvārdu vai nosūti saiti — redzēsiet, kurš labāk zina cenas."
+      },
       "cta": "Uzaicināt draugus",
       "footnote": "Tabula aug ar katru spēlētāju. Tava vieta tiek saglabāta.",
       "shareText": "Spēlē ar mani Uzmini Cenu — kurš labāk zina cenas?"
@@ -359,7 +371,6 @@
     "stats": "Statistika",
     "daily_streak": "Dienas izaicinājumi pēc kārtas",
     "hint_tokens": "Padoma žetoni",
-    "best_streak_in": "Labākā sērija: {{category}}",
     "settings": "Iestatījumi",
     "language": "Valoda",
     "haptics": "Vibrācija",
@@ -383,7 +394,11 @@
     "theme_dark": "Tumšs",
     "theme_system": "Auto",
     "dark_mode": "Tumšais režīms",
-    "theme_auto": "Auto"
+    "theme_auto": "Auto",
+    "records": {
+      "title": "Rekordi brīvajā spēlē",
+      "outOf": "no 10 000"
+    }
   },
   "rewards": {
     "level_up": "Jauns līmenis!",
@@ -480,10 +495,6 @@
       "name": "Stiprā diena",
       "how": "4000+ dienas izaicinājumā"
     },
-    "inferno": {
-      "name": "Ugunsgrēks",
-      "how": "Sērija 10"
-    },
     "flatsPro": {
       "name": "Purvciema eksperts",
       "how": "10 dzīvokļi ≤10 %"
@@ -559,6 +570,10 @@
     "oracle": {
       "name": "Cenu orākuls",
       "how": "Sasniedz 20. līmeni"
+    },
+    "marketKing": {
+      "name": "Tirgus karalis",
+      "how": "8 000+ brīvajā spēlē"
     }
   },
   "push": {
@@ -566,5 +581,73 @@
     "ask_body": "Paziņot, kad gatavs jauns dienas tirgus?",
     "ask_yes": "Jā",
     "ask_later": "Vēlāk"
+  },
+  "settings": {
+    "feedback": {
+      "section": "Atsauksmes",
+      "bug": "Ziņot par problēmu",
+      "bugSub": "Kaut kas nestrādā vai izskatās greizi",
+      "idea": "Ieteikt ideju",
+      "ideaSub": "Kas padarītu spēli vēl labāku?",
+      "shake": "Krati, lai ziņotu"
+    }
+  },
+  "feedback": {
+    "tab": {
+      "bug": "Problēma",
+      "idea": "Ideja"
+    },
+    "bug": {
+      "where": "Kur tas notika?",
+      "what": "Kas notika?",
+      "placeholder": "Piemēram: nospiežot sviru, nekas nenotiek"
+    },
+    "idea": {
+      "about": "Par ko ir ideja?",
+      "what": "Tava ideja",
+      "placeholder": "Kas padarītu spēli vēl labāku?"
+    },
+    "area": {
+      "round": "Kārta",
+      "reveal": "Atklāšana",
+      "daily": "Dienas tirgus",
+      "friends": "Draugi",
+      "profile": "Profils",
+      "other": "Cits",
+      "game": "Spēle",
+      "categories": "Kategorijas",
+      "social": "Draugi un dueļi",
+      "design": "Dizains",
+      "results": "Rezultāti"
+    },
+    "screenshot": "Ekrānuzņēmums",
+    "deviceInfo": "Pievienot ierīces info",
+    "reply": "Atbildēt man e-pastā",
+    "replySub": "Izmantosim tavu Apple ID e-pastu",
+    "send": "Nosūtīt",
+    "sent": {
+      "bugTitle": "Paldies! Saņēmām.",
+      "bugBody": "Paskatīsimies un salabosim. Ja ieslēdzi atbildi e-pastā, uzrakstīsim, kad būs gatavs.",
+      "ideaTitle": "Paldies par ideju!",
+      "ideaBody": "Visas idejas lasām. Labākās nonāk spēlē, un tu to uzzināsi pirmais.",
+      "ticket": "Nr. {{id}}"
+    },
+    "done": "Gatavs",
+    "error": "Neizdevās nosūtīt. Pamēģini vēlreiz.",
+    "tooShort": "Uzraksti vismaz dažus vārdus",
+    "discard": "Atmest?",
+    "discardBody": "Uzrakstītais teksts netiks saglabāts.",
+    "discardConfirm": "Atmest",
+    "removeScreenshot": "Noņemt ekrānuzņēmumu",
+    "rateLimited": "Pārāk daudz ziņojumu. Pamēģini pēc stundas."
+  },
+  "results": {
+    "title": "Rezultāti",
+    "howScored": "Kā skaita punktus?",
+    "period": {
+      "today": "Šodien",
+      "week": "Nedēļa",
+      "all": "Visu laiku"
+    }
   }
 }
