@@ -30,6 +30,10 @@ import { RoundLoading } from '../../src/ui/tirgus/round/RoundLoading';
 import { RevealView } from '../../src/ui/tirgus/reveal/RevealView';
 import { SessionSummary as Summary } from '../../src/ui/screens/SessionSummary';
 import { colors, gridColor, radius, spacing, type } from '../../src/ui/theme';
+import { ScreenErrorBoundary } from '../../src/ui/tirgus/ScreenError';
+
+/** A render error in a round shows a recover screen instead of crashing the app. */
+export const ErrorBoundary = ScreenErrorBoundary;
 
 export default function PlayScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();

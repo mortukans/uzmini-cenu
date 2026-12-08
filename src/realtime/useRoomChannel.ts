@@ -64,6 +64,9 @@ export function useRoomChannel({ code, me, enabled = true, onRoom, onPlayers, on
 
   useEffect(() => {
     if (!enabled || !code) return;
+    // Load right away, not only on SUBSCRIBED (a channel that never subscribes left the
+    // room on its spinner forever — same bug as the duel, 0.4.9 device test).
+    void refetch();
     const channel = supabase.channel(`room:${code}`, {
       config: { private: true, presence: { key: me.userId }, broadcast: { self: true, ack: false } },
     });

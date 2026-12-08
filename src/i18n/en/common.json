@@ -17,7 +17,9 @@
     "save": "Save",
     "soon": "soon",
     "error": "Something went wrong",
-    "eur": "€"
+    "eur": "€",
+    "screenErrorTitle": "Something went wrong",
+    "screenErrorBody": "This screen ran into a problem. Your game isn't lost — try again."
   },
   "category": {
     "flats": "Flats",

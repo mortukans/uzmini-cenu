@@ -17,7 +17,9 @@
     "save": "Saglabāt",
     "soon": "drīzumā",
     "error": "Kaut kas nogāja greizi",
-    "eur": "€"
+    "eur": "€",
+    "screenErrorTitle": "Kaut kas nogāja greizi",
+    "screenErrorBody": "Šis ekrāns saskārās ar kļūdu. Spēle nav zaudēta — mēģini vēlreiz."
   },
   "category": {
     "flats": "Dzīvokļi",
