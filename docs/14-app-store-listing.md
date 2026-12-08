@@ -6,6 +6,8 @@ with no ads and no in-app purchases. Site is hosted on GitHub Pages at
 
 ## FINAL — paste into App Store Connect
 
+Live listing has only an **en-US** locale (English below ships). 0.5.0 copy (2026-12-09): streak mode and the "random" category are gone; Results tab, jackpot, stickers, in-app feedback added.
+
 ### Name and subtitle (max 30 chars each)
 
 | Locale | Name | Subtitle |
@@ -23,27 +25,27 @@ with no ads and no in-app purchases. Site is hosted on GitHub Pages at
 ### Description — Latvian (primary)
 
 ```
-Cik maksā trīsistabu dzīvoklis Purvciemā? Un 2008. gada Golfs ar 240 tūkstošiem nobraukumā? Un šis dīvāns?
+Cik maksā trīsistabu dzīvoklis Purvciemā? 2008. gada Golfs ar 240 tūkstošiem nobraukumā? Māja pie jūras Jūrmalā?
 
-Uzmini Cenu ir spēle, kurā tu redzi reālu sludinājumu no Latvijas portāliem, mini tā cenu un saņem punktus par precizitāti. Jo tuvāk, jo vairāk punktu. Katra raunda beigās vari atvērt oriģinālo sludinājumu.
+Uzmini Cenu ir spēle, kurā tu redzi reālu sludinājumu no Latvijas portāliem, mini tā cenu un saņem punktus par precizitāti. Jo tuvāk, jo vairāk punktu – un precīzs minējums līdz eiro sit džekpotu. Katra raunda beigās vari atvērt oriģinālo sludinājumu.
 
 DIENAS IZAICINĀJUMS
-Katru dienu visiem vieni un tie paši 5 sludinājumi. Izspēlē, saņem savu rezultātu režģi un padalies ar draugiem. Skaties, kurš Latvijas cenas zina labāk.
+Katru dienu visiem vieni un tie paši 5 sludinājumi – uzreiz sākuma ekrānā. Izspēlē, redzi savu rezultātu un vietu dienas tabulā un padalies ar draugiem.
 
-LĪDERU TABULAS NO JAUNA
-Pavisam jauna tabula ar goda pjedestālu trijniekam un pārskatāmu dienas un nedēļas kārtību – globāli vai starp draugiem. Skaties, kā kāpj tavs rangs.
+REZULTĀTI
+Šodien, šonedēļ un visu laiku – globāli vai tikai starp draugiem, ar goda pjedestālu trijniekam.
 
 BRĪVĀ SPĒLE
-Bezgalīgi raundi ar cenu automāta ruļļiem. Izvēlies kategoriju – dzīvokļi, mājas, auto vai "dažādi" (jā, tur ir arī tas dīvāns).
-
-SĒRIJA
-Vienu reizi kļūdies, un sērija beidzas. Cik tālu tu aiziesi?
+Bezgalīgi raundi ar cenu automāta ruļļiem. Izvēlies kategoriju – dzīvokļi, mājas, auto vai visi – un pārspē savu rekordu no 10 000.
 
 DUELIS
-Izaicini draugu. Viņš saņem paziņojumu, jūs abi spēlējat vienus un tos pašus 5 raundus, un uzvar tas, kurš tuvāk. Var spēlēt reāllaikā vai katrs savā laikā.
+Izaicini draugu. Jūs abi spēlējat vienus un tos pašus 5 raundus, uzvar tas, kurš tuvāk. Reāllaikā vai katrs savā laikā.
+
+UZLĪMES UN LĪMEŅI
+Krāj XP katrā raundā un 24 uzlīmes – no "Acs kā lāzers" par precīzu minējumu līdz "Tirgus karalis" par 8000+ brīvajā spēlē.
 
 BEZ MAKSAS
-Nav reklāmu, nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu un spēlē.
+Nav reklāmu, nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu un spēlē. Kaut kas nestrādā? Ziņo no lietotnes: Profils → Atsauksmes.
 
 Spēlē rāda sludinājumu faktus un fotogrāfijas no publiskiem Latvijas
 portāliem ar norādi uz avotu. Kontaktinformācija un precīzas adreses netiek
@@ -56,27 +58,27 @@ Privātums: https://mortukans.github.io/uzmini-cenu/privacy.html
 ### Description — English (UK)
 
 ```
-How much is a three-room flat in Purvciems? A 2008 Golf with 240,000 km? This sofa?
+How much is a three-room flat in Purvciems? A 2008 Golf with 240,000 km? A house by the sea in Jūrmala?
 
-Uzmini Cenu ("Guess the Price") shows you a real listing from Latvian classifieds portals. You guess the asking price and score points for accuracy. The closer you are, the more you get. Every round ends with a link to the original listing.
+Uzmini Cenu ("Guess the Price") shows you a real listing from Latvian classifieds portals. You guess the asking price and score points for accuracy. The closer you are, the more you get – and a guess spot on to the euro hits the jackpot. Every round ends with a link to the original listing.
 
 DAILY CHALLENGE
-The same 5 listings for everyone, every day. Play, get your result grid and share it with friends. Find out who really knows Latvian prices.
+The same 5 listings for everyone, every day, right on the home screen. Play, see your score and your place for the day, and share it with friends.
 
-LEADERBOARDS, REBUILT
-A brand-new board with a podium for the top three and a clean daily and weekly ranking – global or friends-only. Watch your rank climb.
+RESULTS
+Today, this week and all time – globally or just among friends, with a podium for the top three.
 
 FREE PLAY
-Endless rounds on a slot-machine price reel. Pick a category – flats, houses, cars or "random" (yes, the sofa lives there).
-
-STREAK
-One miss and it's over. How far can you go?
+Endless rounds on a slot-machine price reel. Pick a category – flats, houses, cars or all of them – and beat your record out of 10,000.
 
 DUEL
-Challenge a friend. They get a notification, you both play the same 5 rounds, closest guess wins. Live or whenever each of you has time.
+Challenge a friend. You both play the same 5 rounds, closest guess wins. Live or whenever each of you has time.
+
+STICKERS AND LEVELS
+Earn XP every round and collect 24 stickers – from "Laser eye" for an exact guess to "Market King" for 8,000+ in free play.
 
 FREE
-No ads, no purchases, no sign-up – pick a username and play.
+No ads, no purchases, no sign-up – pick a username and play. Something not working? Report it from the app: Profile → Feedback.
 
 The game shows listing facts and photos from public Latvian portals, always
 credited and linked to the source. Contact details and exact addresses are
@@ -89,27 +91,27 @@ Privacy: https://mortukans.github.io/uzmini-cenu/privacy.html
 ### Description — Russian
 
 ```
-Сколько стоит трёхкомнатная квартира в Пурвциемсе? А Golf 2008 года с пробегом 240 тысяч? А этот диван?
+Сколько стоит трёхкомнатная квартира в Пурвциемсе? Golf 2008 года с пробегом 240 тысяч? Дом у моря в Юрмале?
 
-Uzmini Cenu («Угадай цену») – игра, в которой ты видишь реальное объявление с латвийских порталов, угадываешь его цену и получаешь очки за точность. Чем ближе, тем больше очков. В конце каждого раунда можно открыть оригинальное объявление.
+Uzmini Cenu («Угадай цену») – игра, в которой ты видишь реальное объявление с латвийских порталов, угадываешь его цену и получаешь очки за точность. Чем ближе, тем больше очков – а точная до евро догадка срывает джекпот. В конце каждого раунда можно открыть оригинальное объявление.
 
 ЕЖЕДНЕВНЫЙ ВЫЗОВ
-Каждый день одни и те же 5 объявлений для всех. Сыграй, получи свою сетку результатов и поделись с друзьями. Узнай, кто лучше знает цены в Латвии.
+Каждый день одни и те же 5 объявлений для всех – прямо на главном экране. Сыграй, узнай свой результат и место за день и поделись с друзьями.
 
-ТАБЛИЦА ЛИДЕРОВ, ЗАНОВО
-Совершенно новая таблица с пьедесталом для тройки лучших и понятным дневным и недельным рейтингом – общим или среди друзей. Следи, как растёт твой ранг.
+РЕЗУЛЬТАТЫ
+Сегодня, за неделю и за всё время – среди всех или только среди друзей, с пьедесталом для тройки лучших.
 
 СВОБОДНАЯ ИГРА
-Бесконечные раунды на барабанах ценового автомата. Выбери категорию – квартиры, дома, авто или «разное» (да, диван именно там).
-
-СЕРИЯ
-Одна ошибка – и серия закончена. Как далеко ты зайдёшь?
+Бесконечные раунды на барабанах ценового автомата. Выбери категорию – квартиры, дома, авто или всё сразу – и побей свой рекорд из 10 000.
 
 ДУЭЛЬ
-Вызови друга. Он получит уведомление, вы оба сыграете одни и те же 5 раундов, побеждает тот, кто ближе. В реальном времени или каждый в своё время.
+Вызови друга. Вы оба играете одни и те же 5 раундов, побеждает тот, кто ближе. В реальном времени или каждый в своё время.
+
+НАКЛЕЙКИ И УРОВНИ
+Получай XP за каждый раунд и собирай 24 наклейки – от «Глаз-лазер» за точную догадку до «Король рынка» за 8000+ в свободной игре.
 
 БЕСПЛАТНО
-Без рекламы, без покупок, без регистрации – просто выбери имя и играй.
+Без рекламы, без покупок, без регистрации – просто выбери имя и играй. Что-то не работает? Сообщи из приложения: Профиль → Отзывы.
 
 В игре показаны факты и фотографии объявлений с публичных латвийских
 порталов с указанием источника. Контактные данные и точные адреса не
