@@ -127,12 +127,15 @@ async function pullLever() {
 
 const nice = (n) => (n >= 100_000 ? Math.round(n / 1000) * 1000 : n >= 10_000 ? Math.round(n / 500) * 500 : n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
 
-/** Guess `factor` × real price (falls back to an index-based guess if the price is unknown). */
+/**
+ * Guess `factor` × real price (falls back to an index-based guess if the price is unknown).
+ * factor 1 = the exact price (a JACKPOT reveal); other factors are rounded to look typed.
+ */
 async function guessFor(fallbackIndex, factor) {
   let round = await currentRound();
   if (!round && lastRounds[fallbackIndex]) round = lastRounds[fallbackIndex];
   const price = round ? await priceFor(round.source_url) : null;
-  const guess = price ? nice(price * factor) : 25_000;
+  const guess = price ? (factor === 1 ? Math.round(price) : nice(price * factor)) : 25_000;
   console.log(`  round ${round?.id ?? '?'} ${round?.category ?? ''} price=${price} guess=${guess}`);
   return guess;
 }
@@ -166,13 +169,14 @@ try {
   await stall('Dzīvokļi').click();           // stall tile → 10-round free play
   await roundReady();
   await waitPhotos();
-  await enterGuess(await guessFor(0, 0.96));
+  await enterGuess(await guessFor(0, 1)); // the exact price → a JACKPOT reveal (0.5.0)
   await sleep(300);
   await capture('02-round');
 
-  console.log('3. reveal');
+  console.log('3. reveal (jackpot)');
   await pullLever();
   await waitReveal();
+  await sleep(5000); // gold disc, crown, rays settled; the sticker toast (1.7–4.5 s) gone
   await capture('03-reveal');
 
   console.log('4. daily');
@@ -191,6 +195,10 @@ try {
   }
   await btn('Dalīties').waitFor({ timeout: 30_000 });
   await settle();
+  // Reward toasts queue one after another (first sticker, night owl after midnight, …):
+  // wait until none is on screen.
+  await page.getByText('Jauna uzlīme').first().waitFor({ state: 'hidden', timeout: 20_000 }).catch(() => {});
+  await sleep(600);
   await capture('04-daily');
 
   console.log('5. cars round');
@@ -217,19 +225,24 @@ try {
 
   // The live global board has <3 real players, so return representative demo rows for the
   // screenshot. This only fulfils the read RPC in the browser — nothing is written to the DB.
-  // No my_rank mock: the demo account has no daily results, so real my_rank → null and the
-  // podium + places 4-7 list render with no pinned "Tu" bar (a clean bottom edge).
+  // my_standing is stubbed too: since migration 31 the demo's daily (played before it had a
+  // name) joins the real board when the name is set, which would add a pinned "Tu" bar.
   const demoBoard = [
     ['anna_r', 4820], ['toms88', 4610], ['līga_k', 4475],
     ['edgars_v', 4190], ['kristaps', 3980], ['ieva.m', 3765], ['rolands_b', 3540],
   ].map(([u, total], i) => ({ rank: i + 1, user_id: `demo-${i}`, username: u, avatar: null, total, is_me: false }));
   await page.route('**/rpc/leaderboard**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(demoBoard) }));
-  await page.goto(`${BASE}/leaderboard`, { waitUntil: 'domcontentloaded' });
+  await page.route('**/rpc/my_standing**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ rank: null, players: 7, total: null }]) }));
+  // The leaderboard is the Rezultāti tab since 0.5.0 (the /leaderboard route is gone).
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Rezultāti', exact: true }).last().click();
   await page.getByText('anna_r').first().waitFor({ timeout: 30_000 }); // podium rendered
   await sleep(1800); // let the grow-up / rise-in animations finish
   await capture('06-leaderboard');
   await page.unroute('**/rpc/leaderboard**');
+  await page.unroute('**/rpc/my_standing**');
 
   // Clean up the demo account (delete_me RPC as the browser's anonymous user).
   const token = await page.evaluate(() => {

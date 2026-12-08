@@ -15,10 +15,10 @@ const H = 2796;
 const SLIDES = [
   { raw: '01-home', out: '01-home', title: 'Uzmini, cik maksā', sub: 'Reāli sludinājumi no SS.com' },
   { raw: '02-round', out: '02-round', title: 'Dzīvokļi, mājas, auto', sub: 'un dīvaini priekšmeti' },
-  { raw: '03-reveal', out: '03-reveal', title: 'Punkti par precizitāti', sub: 'Jo tuvāk, jo vairāk' },
+  { raw: '03-reveal', out: '03-reveal', title: 'Trāpi precīzi', sub: 'un sit džekpotu' },
   { raw: '04-daily', out: '04-daily', title: 'Dienas izaicinājums', sub: 'Vieni un tie paši 5 sludinājumi visiem' },
   { raw: '05-cars', out: '05-cars', title: 'Cik maksā šis auto?', sub: 'Uzmini un salīdzini' },
-  { raw: '06-leaderboard', out: '06-leaderboard', title: 'Kurš zina labāk?', sub: 'Dienas un nedēļas līderu tabulas' },
+  { raw: '06-leaderboard', out: '06-leaderboard', title: 'Kurš zina labāk?', sub: 'Rezultāti: šodien, nedēļā, visu laiku' },
 ];
 
 const BG_TOP = '#0F1115';
