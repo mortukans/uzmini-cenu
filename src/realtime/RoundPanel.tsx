@@ -167,9 +167,11 @@ interface RevealPanelProps {
   players: RevealPlayer[];
   waitingLabel?: string;
   footer?: ReactNode;
+  /** Once the price is shown: a link that opens the listing on the source portal. */
+  onOpenListing?: () => void;
 }
 
-function RevealInner({ title, price, players, waitingLabel, footer }: RevealPanelProps) {
+function RevealInner({ title, price, players, waitingLabel, footer, onOpenListing }: RevealPanelProps) {
   const t = useT();
   const { t: tr } = useTranslation('social');
   const lang = currentLang();
@@ -184,6 +186,11 @@ function RevealInner({ title, price, players, waitingLabel, footer }: RevealPane
         <TText variant="label" color={t.mute} style={{ letterSpacing: 1 }}>{tr('reveal.asking').toUpperCase()}</TText>
         <TText variant="display" color={price != null ? t.ink : t.mute} style={{ fontSize: 36 }}>{price != null ? formatEur(price, lang) : '▒▒▒▒▒ €'}</TText>
         {price == null && waitingLabel ? <TText variant="body" color={t.mute}>{waitingLabel}</TText> : null}
+        {price != null && onOpenListing ? (
+          <StickerButton fill="transparent" outline={null} shadow="sm" press={null} pad={0} onPress={onOpenListing} style={{ paddingVertical: 6, paddingHorizontal: 8 }}>
+            <TText variant="bodyBold" color={t.ink} style={{ textDecorationLine: 'underline' }}>{tr('reveal.open_listing', { ns: 'common' })} ↗</TText>
+          </StickerButton>
+        ) : null}
       </StickerCard>
 
       {price != null && Number.isFinite(lo) && (

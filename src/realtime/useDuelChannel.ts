@@ -53,6 +53,10 @@ export function useDuelChannel({ duelId, myId, enabled = true, onRow, onPeer, on
 
   useEffect(() => {
     if (!enabled || !duelId) return;
+    // Load the row right away — not only once the channel reports SUBSCRIBED. If the
+    // private channel never subscribes (network, join timeout, token refresh) the
+    // screen used to spin on LOADING forever: the 0.4.9 "duel hangs at the start".
+    void refetch();
     const channel = supabase.channel(`duel:${duelId}`, { config: { private: true, broadcast: { self: false } } });
     channelRef.current = channel;
 

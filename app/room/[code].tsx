@@ -8,8 +8,10 @@
  * src/auth, src/realtime/*, i18n social. Known gap: no clock-skew correction.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { createRoom, joinRoom, poke, roomTokens, RpcError, startRoom, submitGuess } from '../../src/api/rpc';
 import type { GuessResult, Room, RoomPlayer, RoundToken } from '../../src/api/types';
@@ -25,6 +27,12 @@ import { TirgusThemeProvider, useT } from '../../src/ui/tirgus';
 import { TText } from '../../src/ui/tirgus/TText';
 import { StickerCard } from '../../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../../src/ui/tirgus/StickerButton';
+import { ScreenErrorBoundary } from '../../src/ui/tirgus/ScreenError';
+
+/** A render error in the room shows a recover screen instead of crashing the app. */
+export const ErrorBoundary = ScreenErrorBoundary;
+
+const openListing = (url: string | null | undefined) => { if (url) WebBrowser.openBrowserAsync(url).catch(() => Linking.openURL(url)); };
 
 function Btn({ label, onPress, tone = 'accent', disabled }: { label: string; onPress: () => void; tone?: 'accent' | 'ghost' | 'danger'; disabled?: boolean }) {
   const th = useT();
@@ -236,7 +244,7 @@ function RoomInner() {
   switch (phase.kind) {
     case 'LOBBY':
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 36, gap: 16 }}>
+        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 16 }}>
           {banner}
           <StickerButton fill={th.paper} radius="pill" shadow="sm" onPress={leave} pad={0} style={{ alignSelf: 'flex-start', width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><TText variant="h3" color={th.ink}>✕</TText></StickerButton>
           <TText variant="label" color={th.mute} style={{ textAlign: 'center', letterSpacing: 1 }}>{t('room.codeLabel')}</TText>
@@ -273,6 +281,7 @@ function RoomInner() {
         <View style={{ flex: 1, backgroundColor: th.bg }}>
           {banner}
           <RoundPanel
+            key={`round-${phase.round}`} // fresh lever + reels per round (the lever locks itself after a pull)
             listing={listing} roundNo={phase.round} totalRounds={total} deadline={room!.round_deadline} onDeadline={onDeadline}
             header={<TText variant="label" color={th.mute} style={{ textAlign: 'center' }}>{t('room.submitted', { n: Math.min(submitted, players.length), total: players.length })}</TText>}
             submitting={busy} onSubmit={(g) => void onSubmit(phase.round, g)} onClose={leave}
@@ -311,6 +320,7 @@ function RoomInner() {
             title={t('room.scoreboardTitle', { n: phase.round })}
             price={priceOf(phase.round)}
             players={revealPlayers(phase.round)}
+            onOpenListing={() => openListing(room!.snapshot?.[phase.round - 1]?.source_url)}
             footer={<TText variant="label" color={th.mute} style={{ textAlign: 'center' }}>{phase.round >= total ? t('room.finishing') : t('room.nextRoundSoon')}</TText>}
           />
           {reactionLayer}
@@ -321,7 +331,7 @@ function RoomInner() {
       const top = board.slice(0, 3);
       const myRank = board.find((s) => s.user_id === me)?.rank;
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 36, gap: 16 }}>
+        <ScrollView style={{ flex: 1, backgroundColor: th.bg }} contentContainerStyle={{ padding: 20, paddingTop: 16, gap: 16 }}>
           <TText variant="display" color={th.ink} style={{ fontSize: 30, textAlign: 'center' }}>{myRank === 1 ? t('room.youWon') : t('room.finishedTitle')}</TText>
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 16 }}>
             {[top[1], top[0], top[2]].map((s, i) => s ? (
@@ -356,10 +366,18 @@ function RoomInner() {
   }
 }
 
+/** Safe-area shell: round titles ran under the status bar (no top inset). */
+function Shell({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  return <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'bottom', 'left', 'right']}>{children}</SafeAreaView>;
+}
+
 export default function RoomScreen() {
   return (
     <TirgusThemeProvider>
-      <RoomInner />
+      <Shell>
+        <RoomInner />
+      </Shell>
     </TirgusThemeProvider>
   );
 }
