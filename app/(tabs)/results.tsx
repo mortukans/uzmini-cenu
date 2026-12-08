@@ -13,14 +13,13 @@
  *    the ranked list, rows rising in one by one. The pinned bar shows only when
  *    you are not on the board.
  *  - few (<3 players): you take your real podium column; empty places are dashed
- *    outlines ("brīva vieta"); an invite card replaces the list. No pinned bar.
+ *    outlines ("brīva vieta"); a plain "Uzaicināt draugus" button under it. No pinned bar.
  */
 import { useEffect } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { leaderboard, myStanding } from '../../src/api/rpc';
@@ -39,7 +38,6 @@ import { StickerCard } from '../../src/ui/tirgus/StickerCard';
 import { StickerButton } from '../../src/ui/tirgus/StickerButton';
 import { useReduceMotion } from '../../src/ui/tirgus/motion';
 
-const PEOPLE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 14.4c1.7.6 2.8 2.2 3.1 4.6"/></svg>`;
 /** Clears the floating tab bar (64pt bar + 26pt gap + shadow). */
 const TAB_CLEAR = 110;
 const PERIOD_KEY: Record<ResultsPeriod, string> = { day: 'today', week: 'week', all: 'all' };
@@ -158,28 +156,19 @@ function ListRow({ item, index, reduce, onTap }: { item: LeaderboardRow; index: 
   );
 }
 
-function InviteCard({ scope, reduce, onInvite }: { scope: ResultsScope; reduce: boolean; onInvite: () => void }) {
+/**
+ * Fewer than 3 players: just a plain "Uzaicināt draugus" button under the podium
+ * (owner, 2026-12-09: the "Pagaidām tirgū tikai tu" card + its text + footnote went).
+ */
+function InviteButton({ reduce, onInvite }: { reduce: boolean; onInvite: () => void }) {
   const t = useT();
   const { t: tr } = useTranslation();
   return (
-    <View style={{ borderTopWidth: 2.5, borderColor: t.line, borderStyle: 'solid', paddingTop: 22 }}>
-      <RiseIn delay={350} reduce={reduce}>
-        <StickerCard fill={t.paper} outline={t.line} radius="card" shadow="lg" style={{ paddingTop: 40, paddingHorizontal: 20, paddingBottom: 20, alignItems: 'center' }}>
-          {/* people sticker overlapping the top edge */}
-          <View style={{ position: 'absolute', top: -28, alignSelf: 'center', zIndex: 2 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent.yellow, borderWidth: 2.5, borderColor: '#17132E', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] }}>
-              <SvgXml xml={PEOPLE_SVG} width={30} height={30} color="#17132E" />
-            </View>
-          </View>
-          <TText color={t.ink} style={{ fontFamily: t.fonts.display, fontSize: 19, textAlign: 'center', lineHeight: 23 }}>{tr(`leaderboard.empty.${scope}.title`)}</TText>
-          <TText variant="body" color={t.mute} style={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 }}>{tr(`leaderboard.empty.${scope}.body`)}</TText>
-          <StickerButton onPress={onInvite} fill={t.accent.blue} outline={t.line} radius="key" shadow="md" press="step" pad={0} style={{ width: '100%', height: 52, marginTop: 16, alignItems: 'center', justifyContent: 'center' }}>
-            <TText variant="bodyBold" color={t.accent.onBlue} style={{ fontSize: 16 }}>{tr('leaderboard.empty.cta')}</TText>
-          </StickerButton>
-        </StickerCard>
-      </RiseIn>
-      <TText variant="body" color={t.mute} style={{ fontSize: 12, textAlign: 'center', marginTop: 14 }}>{tr('leaderboard.empty.footnote')}</TText>
-    </View>
+    <RiseIn delay={350} reduce={reduce} style={{ marginTop: 22 }}>
+      <StickerButton onPress={onInvite} fill={t.accent.blue} outline={t.line} radius="key" shadow="md" press="step" pad={0} style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
+        <TText variant="bodyBold" color={t.accent.onBlue} style={{ fontSize: 16 }}>{tr('leaderboard.empty.cta')}</TText>
+      </StickerButton>
+    </RiseIn>
   );
 }
 
@@ -308,9 +297,7 @@ function Board() {
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 0, paddingBottom: TAB_CLEAR }} showsVerticalScrollIndicator={false}>
           <Podium byRank={byRank} reduce={reduce} onTap={onTap} />
-          <View style={{ marginTop: 14 }}>
-            <InviteCard scope={scope} reduce={reduce} onInvite={onInvite} />
-          </View>
+          <InviteButton reduce={reduce} onInvite={onInvite} />
         </ScrollView>
       )}
 
