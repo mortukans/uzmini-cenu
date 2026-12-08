@@ -65,11 +65,11 @@ export function ReceiptView({ number, dateStr, rows, total, todayRank, friendsRa
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.accent.yellow }} edges={['top', 'left', 'right', 'bottom']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
-        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onClose} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onClose} accessibilityLabel={tr('common.close')} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="h3" color={t.ink}>✕</TText>
         </StickerButton>
         <TText variant="title" color={t.ink}>Uzmini Cenu #{number}</TText>
-        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onInfo} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <StickerButton fill={t.paper} radius="pill" shadow="sm" onPress={onInfo} accessibilityLabel={tr('daily.how_scored')} pad={0} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <TText variant="h3" color={t.ink}>?</TText>
         </StickerButton>
       </View>
