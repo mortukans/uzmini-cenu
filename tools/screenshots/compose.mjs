@@ -18,7 +18,7 @@ const SLIDES = [
   { raw: '03-reveal', out: '03-reveal', title: 'Punkti par precizitāti', sub: 'Jo tuvāk, jo vairāk' },
   { raw: '04-daily', out: '04-daily', title: 'Dienas izaicinājums', sub: 'Vieni un tie paši 5 sludinājumi visiem' },
   { raw: '05-cars', out: '05-cars', title: 'Cik maksā šis auto?', sub: 'Uzmini un salīdzini' },
-  { raw: '06-friends', out: '06-friends', title: 'Spēlē ar draugiem', sub: 'Dueļi un līderu tabulas' },
+  { raw: '06-leaderboard', out: '06-leaderboard', title: 'Kurš zina labāk?', sub: 'Dienas un nedēļas līderu tabulas' },
 ];
 
 const BG_TOP = '#0F1115';

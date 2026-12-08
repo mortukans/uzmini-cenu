@@ -23,36 +23,27 @@ with no ads and no in-app purchases. Site is hosted on GitHub Pages at
 ### Description — Latvian (primary)
 
 ```
-Cik maksā trīsistabu dzīvoklis Purvciemā? Un 2008. gada Golfs ar 240 tūkstošiem
-nobraukumā? Un šis dīvāns?
+Cik maksā trīsistabu dzīvoklis Purvciemā? Un 2008. gada Golfs ar 240 tūkstošiem nobraukumā? Un šis dīvāns?
 
-Uzmini Cenu ir spēle, kurā tu redzi reālu sludinājumu no Latvijas portāliem,
-mini tā cenu un saņem punktus par precizitāti. Jo tuvāk, jo vairāk punktu.
-Katra raunda beigās vari atvērt oriģinālo sludinājumu.
+Uzmini Cenu ir spēle, kurā tu redzi reālu sludinājumu no Latvijas portāliem, mini tā cenu un saņem punktus par precizitāti. Jo tuvāk, jo vairāk punktu. Katra raunda beigās vari atvērt oriģinālo sludinājumu.
 
 DIENAS IZAICINĀJUMS
-Katru dienu visiem vieni un tie paši 5 sludinājumi. Izspēlē, saņem savu
-rezultātu režģi un padalies ar draugiem. Skaties, kurš Latvijas cenas zina
-labāk.
+Katru dienu visiem vieni un tie paši 5 sludinājumi. Izspēlē, saņem savu rezultātu režģi un padalies ar draugiem. Skaties, kurš Latvijas cenas zina labāk.
+
+LĪDERU TABULAS NO JAUNA
+Pavisam jauna tabula ar goda pjedestālu trijniekam un pārskatāmu dienas un nedēļas kārtību – globāli vai starp draugiem. Skaties, kā kāpj tavs rangs.
 
 BRĪVĀ SPĒLE
-Bezgalīgi raundi. Izvēlies kategoriju – dzīvokļi, mājas, auto vai "dažādi"
-(jā, tur ir arī tas dīvāns) – un reģionu: Rīga, Pierīga vai visa Latvija.
+Bezgalīgi raundi ar cenu automāta ruļļiem. Izvēlies kategoriju – dzīvokļi, mājas, auto vai "dažādi" (jā, tur ir arī tas dīvāns).
 
 SĒRIJA
 Vienu reizi kļūdies, un sērija beidzas. Cik tālu tu aiziesi?
 
 DUELIS
-Izaicini draugu. Viņš saņem paziņojumu, jūs abi spēlējat vienus un tos pašus
-5 raundus, un uzvar tas, kurš tuvāk. Var spēlēt reāllaikā vai katrs savā
-laikā.
-
-LĪDERU TABULA
-Dienas un nedēļas tabulas – globālās un starp draugiem.
+Izaicini draugu. Viņš saņem paziņojumu, jūs abi spēlējat vienus un tos pašus 5 raundus, un uzvar tas, kurš tuvāk. Var spēlēt reāllaikā vai katrs savā laikā.
 
 BEZ MAKSAS
-Nav reklāmu, nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu
-un spēlē.
+Nav reklāmu, nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu un spēlē.
 
 Spēlē rāda sludinājumu faktus un fotogrāfijas no publiskiem Latvijas
 portāliem ar norādi uz avotu. Kontaktinformācija un precīzas adreses netiek
@@ -65,31 +56,24 @@ Privātums: https://mortukans.github.io/uzmini-cenu/privacy.html
 ### Description — English (UK)
 
 ```
-How much is a three-room flat in Purvciems? A 2008 Golf with 240,000 km? This
-sofa?
+How much is a three-room flat in Purvciems? A 2008 Golf with 240,000 km? This sofa?
 
-Uzmini Cenu ("Guess the Price") shows you a real listing from Latvian
-classifieds portals. You guess the asking price and score points for
-accuracy. The closer you are, the more you get. Every round ends with a link
-to the original listing.
+Uzmini Cenu ("Guess the Price") shows you a real listing from Latvian classifieds portals. You guess the asking price and score points for accuracy. The closer you are, the more you get. Every round ends with a link to the original listing.
 
 DAILY CHALLENGE
-The same 5 listings for everyone, every day. Play, get your result grid and
-share it with friends. Find out who really knows Latvian prices.
+The same 5 listings for everyone, every day. Play, get your result grid and share it with friends. Find out who really knows Latvian prices.
+
+LEADERBOARDS, REBUILT
+A brand-new board with a podium for the top three and a clean daily and weekly ranking – global or friends-only. Watch your rank climb.
 
 FREE PLAY
-Endless rounds. Pick a category – flats, houses, cars or "random" (yes, the
-sofa lives there) – and a region: Riga, Riga region or all of Latvia.
+Endless rounds on a slot-machine price reel. Pick a category – flats, houses, cars or "random" (yes, the sofa lives there).
 
 STREAK
 One miss and it's over. How far can you go?
 
 DUEL
-Challenge a friend. They get a notification, you both play the same 5
-rounds, closest guess wins. Live or whenever each of you has time.
-
-LEADERBOARDS
-Daily and weekly, global and friends-only.
+Challenge a friend. They get a notification, you both play the same 5 rounds, closest guess wins. Live or whenever each of you has time.
 
 FREE
 No ads, no purchases, no sign-up – pick a username and play.
@@ -105,32 +89,24 @@ Privacy: https://mortukans.github.io/uzmini-cenu/privacy.html
 ### Description — Russian
 
 ```
-Сколько стоит трёхкомнатная квартира в Пурвциемсе? А Golf 2008 года с
-пробегом 240 тысяч? А этот диван?
+Сколько стоит трёхкомнатная квартира в Пурвциемсе? А Golf 2008 года с пробегом 240 тысяч? А этот диван?
 
-Uzmini Cenu («Угадай цену») – игра, в которой ты видишь реальное объявление
-с латвийских порталов, угадываешь его цену и получаешь очки за точность. Чем
-ближе, тем больше очков. В конце каждого раунда можно открыть оригинальное
-объявление.
+Uzmini Cenu («Угадай цену») – игра, в которой ты видишь реальное объявление с латвийских порталов, угадываешь его цену и получаешь очки за точность. Чем ближе, тем больше очков. В конце каждого раунда можно открыть оригинальное объявление.
 
 ЕЖЕДНЕВНЫЙ ВЫЗОВ
-Каждый день одни и те же 5 объявлений для всех. Сыграй, получи свою сетку
-результатов и поделись с друзьями. Узнай, кто лучше знает цены в Латвии.
+Каждый день одни и те же 5 объявлений для всех. Сыграй, получи свою сетку результатов и поделись с друзьями. Узнай, кто лучше знает цены в Латвии.
+
+ТАБЛИЦА ЛИДЕРОВ, ЗАНОВО
+Совершенно новая таблица с пьедесталом для тройки лучших и понятным дневным и недельным рейтингом – общим или среди друзей. Следи, как растёт твой ранг.
 
 СВОБОДНАЯ ИГРА
-Бесконечные раунды. Выбери категорию – квартиры, дома, авто или «разное»
-(да, диван именно там) – и регион: Рига, Пририжье или вся Латвия.
+Бесконечные раунды на барабанах ценового автомата. Выбери категорию – квартиры, дома, авто или «разное» (да, диван именно там).
 
 СЕРИЯ
 Одна ошибка – и серия закончена. Как далеко ты зайдёшь?
 
 ДУЭЛЬ
-Вызови друга. Он получит уведомление, вы оба сыграете одни и те же 5
-раундов, побеждает тот, кто ближе. В реальном времени или каждый в своё
-время.
-
-ТАБЛИЦА ЛИДЕРОВ
-Дневные и недельные таблицы – общие и среди друзей.
+Вызови друга. Он получит уведомление, вы оба сыграете одни и те же 5 раундов, побеждает тот, кто ближе. В реальном времени или каждый в своё время.
 
 БЕСПЛАТНО
 Без рекламы, без покупок, без регистрации – просто выбери имя и играй.
