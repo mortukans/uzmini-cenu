@@ -71,8 +71,9 @@ const SHARE_SVG = 'M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6
 export function NeonSign({ text }: { text: string }) {
   const t = useT();
   const reduce = useReduceMotion();
-  // 375pt phones (mini / SE): "DIENAS TIRGUS #342" at 17pt runs into "Nākamais pēc" — size down.
-  const narrow = useWindowDimensions().width < 385;
+  // Below Pro Max widths (375 / 390 / 393 / 402pt) "DIENAS TIRGUS #342" at 17pt runs under
+  // "Nākamais pēc" (and the longer RU "Следующий через") — size it down.
+  const narrow = useWindowDimensions().width < 420;
   const buzz = useSharedValue(1);
   useEffect(() => {
     if (reduce) return;
