@@ -51,8 +51,35 @@ export function useAnalyticsBootstrap() {
   }, [session?.user?.id, isAnonymous, hasUsername]);
 }
 
+// ─── local ring buffer (v0.4.8 C-3) ──────────────────────────────────────────
+// The feedback sheet attaches the current screen and the last 20 events to a
+// problem report. In memory only, never persisted; props are reduced to short
+// scalar values and anything that could identify a person is dropped.
+const RING_MAX = 20;
+const ring: Array<{ e: string; t: string; p?: Record<string, string | number | boolean> }> = [];
+let lastScreen: string | null = null;
+const PERSONAL = /user|name|email|mail|token|text|url|phone|ip/i;
+
+function scrub(props?: Props): Record<string, string | number | boolean> | undefined {
+  if (!props) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(props)) {
+    if (PERSONAL.test(k)) continue;
+    if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string' && v.length <= 40) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The last ≤ 20 tracked events, oldest first (feedback attachment). */
+export const recentEvents = () => ring.slice();
+/** The last screen_view (feedback attachment). */
+export const currentScreen = () => lastScreen;
+
 /** Event names are snake_case per docs/11; properties are merged with the common set. */
 export function track(event: string, props?: Props) {
+  ring.push({ e: event, t: new Date().toISOString(), p: scrub(props) });
+  if (ring.length > RING_MAX) ring.shift();
   const merged = { ...commonProps, ...props };
   if (__DEV__) {
     // eslint-disable-next-line no-console
@@ -64,6 +91,7 @@ export function track(event: string, props?: Props) {
 }
 
 export function screenView(screen: string) {
+  lastScreen = screen;
   track('screen_view', { screen });
 }
 

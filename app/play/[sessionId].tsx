@@ -1,6 +1,6 @@
 /**
  * THE round screen, used by every mode (docs/11 §2.4-2.6). sessionId encodes
- * mode+params (`solo:flats:riga`, `streak:all`, `daily`, `onboarding`) or is
+ * mode+params (`solo:flats`, `daily`, `onboarding`) or is
  * `duel:<id>` / `room:<code>` when the social side has already started the
  * session store.
  */
@@ -16,7 +16,7 @@ import { derivedValue } from '../../src/game/keypad';
 import { isLastRound, maxScore, parseSessionId, totalScore, type Outcome } from '../../src/game/machine';
 import { startPracticeSession } from '../../src/game/onboarding';
 import { sessionActions, useSession } from '../../src/game/session';
-import { getStreakBests, getStreakCurrent, isOnboarded, setOnboarded } from '../../src/game/storage';
+import { isOnboarded, setOnboarded } from '../../src/game/storage';
 import { rigaDay } from '../../src/game/time';
 import { errorKeyFor, playViewFor } from '../../src/game/view';
 import { currentLang } from '../../src/i18n';
@@ -51,7 +51,7 @@ export default function PlayScreen() {
   const cfg = s.config;
   const mode = cfg?.mode ?? parsed.mode;
 
-  // Start (or reuse) the session for solo/streak/daily. Duel/room and onboarding are started elsewhere.
+  // Start (or reuse) the session for solo/daily. Duel/room and onboarding are started elsewhere.
   useEffect(() => {
     screenView('play');
     if (!sessionId) return;
@@ -64,15 +64,8 @@ export default function PlayScreen() {
     if (s.config?.sessionId === sessionId && s.phase !== 'SUMMARY') return;
     if (parsed.mode === 'duel' || parsed.mode === 'room') return;
     void (async () => {
-      let streak = 0;
-      if (parsed.mode === 'streak') {
-        const cur = await getStreakCurrent();
-        if (cur && cur.category === parsed.category) streak = cur.length;
-        const bests = await getStreakBests();
-        useSession.setState({ streakBest: bests[parsed.category] ?? 0 });
-      }
       setFirstSession(!(await isOnboarded()));
-      await sessionActions.startSession({ mode: parsed.mode, category: parsed.category, sessionId, streak });
+      await sessionActions.startSession({ mode: parsed.mode, category: parsed.category, sessionId });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
@@ -82,7 +75,7 @@ export default function PlayScreen() {
 
   // Ads: preload at round 3, show every 5th round after the score has landed.
   useEffect(() => {
-    if (mode !== 'solo' && mode !== 'streak') return;
+    if (mode !== 'solo') return;
     if (s.roundNo === 3 && !isPremium) void preloadInterstitial();
     if (!isPremium && cfg?.allowHints) void preloadRewarded();
   }, [s.roundNo, isPremium, mode, cfg?.allowHints]);
@@ -109,7 +102,7 @@ export default function PlayScreen() {
     sessionActions.submit(guess);
   }, [guess, s.phase]);
 
-  // Dead photos (SS removed them; CDN serves a 1×1 GIF): solo/streak drop the
+  // Dead photos (SS removed them; CDN serves a 1×1 GIF): free play drops the
   // round for free, fixed sets keep it behind the placeholder card.
   const onAllPhotosFailed = useCallback(() => { sessionActions.photosUnavailable(); }, []);
 
@@ -122,7 +115,7 @@ export default function PlayScreen() {
 
   /** Leave the round screen. Onboarding practice is optional: closing it counts as done. */
   const leave = () => {
-    if (mode === 'solo' || mode === 'streak') sessionActions.reset();
+    if (mode === 'solo') sessionActions.reset();
     if (isOnboarding) { void setOnboarded(true); router.replace('/(tabs)'); return; }
     if (router.canGoBack()) router.back(); else router.replace('/(tabs)');
   };
@@ -167,7 +160,6 @@ export default function PlayScreen() {
       if (left === 5) void haptic.heavy();
       return <Text style={[styles.headerScore, { color }]}>{`0:${String(left).padStart(2, '0')}`}</Text>;
     }
-    if (mode === 'streak') return <Text style={styles.headerScore}>{t('streak.current', { n: s.streak })}</Text>;
     return <Text style={styles.headerScore}>{t('round.points_short', { n: totalScore(s) })}</Text>;
   };
 
@@ -184,7 +176,7 @@ export default function PlayScreen() {
 
   // E-03: fetching the round → an on-theme, category-tinted loading screen (not the
   // old dark skeleton that looked like a broken prescreen). Duel/room never sit in
-  // LOADING here (their rounds are pre-supplied), so this is solo/streak/daily only.
+  // LOADING here (their rounds are pre-supplied), so this is solo/daily only.
   if (view === 'skeleton' && mode !== 'duel' && mode !== 'room') {
     return <RoundLoading category={cfg?.category ?? parsed.category} counter={roundCounter} onClose={leave} />;
   }
@@ -326,12 +318,9 @@ export default function PlayScreen() {
                 <AttributeChips listing={round} reveal compact />
                 <Text style={styles.sourceLine}>{t('reveal.source', { source: round.source })}</Text>
               </View>
-              {mode === 'streak' && s.streakOver && (
-                <Text style={styles.streakOver}>{t('streak.over')}</Text>
-              )}
               <Button title={t('reveal.open_listing')} variant="secondary" onPress={() => openListing(s.lastOutcome!.sourceUrl)} />
               <Button
-                title={isLastRound(s) || s.streakOver ? t('reveal.result') : t('reveal.next')}
+                title={isLastRound(s) ? t('reveal.result') : t('reveal.next')}
                 onPress={() => { void onNext(); }}
                 style={{ marginTop: spacing.sm }}
               />
@@ -384,7 +373,6 @@ const styles = StyleSheet.create({
   revealContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   revealMeta: { gap: spacing.sm },
   sourceLine: { ...type.small, color: colors.textMuted },
-  streakOver: { ...type.h2, color: colors.red, textAlign: 'center' },
   sheetBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.xl, paddingBottom: spacing.xxl },
   sheetTitle: { ...type.h2, color: colors.text },

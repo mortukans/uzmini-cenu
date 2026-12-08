@@ -7,8 +7,13 @@
 import type { StickerStats } from './storage';
 
 export type StickerShape = 'disc' | 'square' | 'tag';
+/**
+ * v0.4.9: 'inferno' (Sērija 10) was removed with streak mode and replaced by
+ * 'marketKing' (8 000+ in one 10-round free-play session). A stored 'inferno'
+ * unlock is simply not in STICKERS any more, so the album hides it.
+ */
 export type StickerId =
-  | 'bullseye' | 'combo5' | 'week' | 'strongDay' | 'inferno' | 'flatsPro' | 'duelist' | 'month'
+  | 'bullseye' | 'combo5' | 'week' | 'strongDay' | 'marketKing' | 'flatsPro' | 'duelist' | 'month'
   | 'perfectDay' | 'carsPro' | 'housesPro' | 'first' | 'hundred' | 'thousandRounds' | 'topShelf'
   | 'bargain' | 'nightOwl' | 'earlyBird' | 'noHints' | 'comeback' | 'social' | 'revenge' | 'level10' | 'oracle';
 
@@ -30,7 +35,8 @@ export const STICKERS: StickerDef[] = [
   { id: 'combo5', name: 'Kombo', shape: 'tag', fill: C.heat, mark: '×5' },
   { id: 'week', name: 'Nedēļa', shape: 'square', fill: C.orange, mark: '7' },
   { id: 'strongDay', name: 'Stiprā diena', shape: 'disc', fill: C.blue, mark: '4k+' },
-  { id: 'inferno', name: 'Ugunsgrēks', shape: 'tag', fill: C.pink, mark: '10' },
+  // Design calls it a "star" = border-radius 24 on an 84pt tile, i.e. this rounded square.
+  { id: 'marketKing', name: 'Tirgus karalis', shape: 'square', fill: C.heat, mark: '8k' },
   { id: 'flatsPro', name: 'Purvciema eksperts', shape: 'square', fill: C.pink, mark: 'm²', icon: 'flats' },
   { id: 'duelist', name: 'Duelants', shape: 'disc', fill: C.violet, mark: 'VS' },
   { id: 'month', name: 'Mēnesis', shape: 'square', fill: C.orange, mark: '30' },
@@ -54,13 +60,16 @@ export const STICKERS: StickerDef[] = [
 
 export const stickerById = (id: StickerId): StickerDef => STICKERS.find((s) => s.id === id)!;
 
+/** Collected stickers that are still in the album (a retired id such as 'inferno' never counts). */
+export const countOwned = (book: Record<string, string>): number => STICKERS.filter((s) => book[s.id]).length;
+
 /** How to earn each sticker (LV; the album shows it on locked tiles). From 02-GAME-SYSTEMS. */
 export const STICKER_EARN: Record<StickerId, string> = {
   bullseye: 'Mini precīzi (0 %)',
   combo5: '5 zaļas pēc kārtas',
   week: '7 dienas pēc kārtas',
   strongDay: '4000+ dienas izaicinājumā',
-  inferno: 'Sērija 10',
+  marketKing: '8 000+ brīvajā spēlē',
   flatsPro: '10 dzīvokļi ±10 %',
   duelist: 'Uzvari 5 dueļus',
   month: '30 dienas pēc kārtas',
@@ -85,11 +94,10 @@ export const STICKER_EARN: Record<StickerId, string> = {
 export interface StickerEvalCtx {
   stats: StickerStats; // cumulative, AFTER this session's deltas are applied
   level: number; // level after this session's XP
-  mode: 'solo' | 'streak' | 'daily';
+  mode: 'solo' | 'daily';
   totalRounds: number | null;
   sessionTotal: number;
   dailyRun: number; // consecutive daily days (daily only)
-  streak: number; // final streak (streak mode)
   maxGreenRun: number; // longest run of green rounds this session
   hadBullseye: boolean;
   hadTopShelf: boolean; // a listing over 500 000 € guessed within 10 % (D-1 replaced "millionaire")
@@ -107,7 +115,6 @@ export function earnedStickers(c: StickerEvalCtx): StickerId[] {
 
   add('bullseye', c.hadBullseye);
   add('combo5', c.maxGreenRun >= 5);
-  add('inferno', c.mode === 'streak' && c.streak >= 10);
   add('first', c.stats.roundsPlayed >= 1);
   add('hundred', c.stats.roundsPlayed >= 100);
   add('thousandRounds', c.stats.roundsPlayed >= 1000);
@@ -128,8 +135,9 @@ export function earnedStickers(c: StickerEvalCtx): StickerId[] {
   add('perfectDay', c.isDaily && c.sessionTotal >= 5000);
   add('nightOwl', c.isDaily && c.finishHour != null && c.finishHour < 1);
   add('earlyBird', c.isDaily && c.finishHour != null && c.finishHour < 7);
-  // free play
+  // free play (10-round sessions)
   add('noHints', c.mode === 'solo' && c.totalRounds === 10 && c.hintsThisSession === 0 && c.sessionTotal >= 6000);
+  add('marketKing', c.mode === 'solo' && c.totalRounds === 10 && c.sessionTotal >= 8000);
 
   return out;
 }

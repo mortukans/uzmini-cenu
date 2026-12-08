@@ -27,8 +27,8 @@ vi.mock('../auth/store', () => ({ useAuth: auth.useAuth }));
 
 import {
   NO_USER_SCOPE, bumpDailyStreak, clearAll, clearUser, getDailyLocalResult, getDailyProgress, getDailyStreak, getHintTokens,
-  getInterstitialLastShown, getPrefs, getStreakBests, getStreakCurrent, isOnboarded, recordStreakBest, setDailyLocalResult,
-  setDailyProgress, setHintTokens, setInterstitialLastShown, setOnboarded, setPrefs, setStreakCurrent, storageUid, userKey, userKeysOf,
+  getInterstitialLastShown, getPrefs, getSoloBests, isOnboarded, recordSoloBest, setDailyLocalResult,
+  setDailyProgress, setHintTokens, setInterstitialLastShown, setOnboarded, setPrefs, storageUid, userKey, userKeysOf,
 } from './storage';
 
 const result = (day: string, total: number) => ({ day, number: 40, total, grid: '🟩🟩🟨🟥🟩', outcomes: [], synced: false });
@@ -43,7 +43,8 @@ describe('per-user key derivation', () => {
     expect(userKey('uc.daily.local', 'apple-user')).toBe('u:apple-user:uc.daily.local');
     for (const k of userKeysOf()) expect(k.startsWith('u:anon-1:uc.')).toBe(true);
     expect(userKeysOf()).toEqual(expect.arrayContaining([
-      'u:anon-1:uc.daily.progress', 'u:anon-1:uc.daily.local', 'u:anon-1:uc.daily.streak',
+      'u:anon-1:uc.daily.progress', 'u:anon-1:uc.daily.local', 'u:anon-1:uc.daily.streak', 'u:anon-1:uc.solo.best',
+      // legacy streak-mode keys stay listed so sign-out / delete still wipes them
       'u:anon-1:uc.streak.best', 'u:anon-1:uc.streak.current', 'u:anon-1:uc.hint.tokens', 'u:anon-1:uc.ads.last',
     ]));
   });
@@ -64,13 +65,12 @@ describe('per-user key derivation', () => {
 });
 
 describe('switching the auth user', () => {
-  it('daily result / progress / streak, streak bests and hint tokens are the new user\'s, not the previous one\'s', async () => {
+  it('daily result / progress / streak, free-play records and hint tokens are the new user\'s, not the previous one\'s', async () => {
     auth.signInAs('anon-1');
     await setDailyLocalResult(result('2026-09-27', 0));
     await setDailyProgress({ day: '2026-09-27', number: 40, outcomes: [] });
     await bumpDailyStreak('2026-09-27', '2026-09-26');
-    await recordStreakBest('flats', 7);
-    await setStreakCurrent({ category: 'flats', length: 3, sessionId: 'streak:flats' });
+    await recordSoloBest('flats', 7420);
     await setHintTokens(2);
     await setInterstitialLastShown(1234);
 
@@ -79,22 +79,38 @@ describe('switching the auth user', () => {
     expect(await getDailyLocalResult()).toBeNull();
     expect(await getDailyProgress()).toBeNull();
     expect(await getDailyStreak()).toBeNull();
-    expect(await getStreakBests()).toEqual({});
-    expect(await getStreakCurrent()).toBeNull();
+    expect(await getSoloBests()).toEqual({});
     expect(await getHintTokens()).toBe(0);
     expect(await getInterstitialLastShown()).toBe(0);
 
     // the new user's own writes do not touch the first user's values
     await setHintTokens(5);
-    await recordStreakBest('flats', 1);
+    await recordSoloBest('flats', 1000);
     auth.signInAs('anon-1');
     expect((await getDailyLocalResult())?.total).toBe(0);
     expect((await getDailyStreak())?.days).toBe(1);
-    expect(await getStreakBests()).toEqual({ flats: 7 });
+    expect(await getSoloBests()).toEqual({ flats: 7420 });
     expect(await getHintTokens()).toBe(2);
     auth.signInAs('apple-user');
     expect(await getHintTokens()).toBe(5);
-    expect(await getStreakBests()).toEqual({ flats: 1 });
+    expect(await getSoloBests()).toEqual({ flats: 1000 });
+  });
+
+  it('recordSoloBest keeps the best total per category and reports a new record', async () => {
+    auth.signInAs('anon-1');
+    expect(await recordSoloBest('cars', 0)).toEqual({ previous: 0, isRecord: false }); // 0 is never a record
+    expect(await recordSoloBest('cars', 6180)).toEqual({ previous: 0, isRecord: true });
+    expect(await recordSoloBest('cars', 5000)).toEqual({ previous: 6180, isRecord: false });
+    expect(await recordSoloBest('cars', 6180)).toEqual({ previous: 6180, isRecord: false }); // a tie is not a record
+    expect(await recordSoloBest('cars', 7420)).toEqual({ previous: 6180, isRecord: true });
+    expect(await recordSoloBest('houses', 100)).toEqual({ previous: 0, isRecord: true });
+    expect(await getSoloBests()).toEqual({ cars: 7420, houses: 100 });
+  });
+
+  it('shakeToReport defaults on and persists in prefs', async () => {
+    expect((await getPrefs()).shakeToReport).toBe(true);
+    await setPrefs({ shakeToReport: false });
+    expect((await getPrefs()).shakeToReport).toBe(false);
   });
 
   it('`onboarded` and prefs stay device-global', async () => {
@@ -111,9 +127,9 @@ describe('switching the auth user', () => {
 
 describe('prefs (category / haptics / lang, device-global)', () => {
   it('defaults category to flats and ignores legacy region / filters fields', async () => {
-    expect(await getPrefs()).toEqual({ category: 'flats', haptics: true, theme: 'light' });
+    expect(await getPrefs()).toEqual({ category: 'flats', haptics: true, theme: 'light', shakeToReport: true });
     mem.set('uc.prefs', JSON.stringify({ category: 'cars', region: 'latvia', filters: { period: '7d', sort: 'newest' } })); // pre-0.3.0 build
-    expect(await getPrefs()).toEqual({ category: 'cars', haptics: true, theme: 'light' });
+    expect(await getPrefs()).toEqual({ category: 'cars', haptics: true, theme: 'light', shakeToReport: true });
     expect(await getPrefs()).not.toHaveProperty('region');
     expect(await getPrefs()).not.toHaveProperty('filters');
   });

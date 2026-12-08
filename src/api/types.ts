@@ -7,7 +7,8 @@
 export type Category = 'flats' | 'houses' | 'cars' | 'random' | 'land';
 export type CategoryFilter = Category | 'all';
 export type Region = 'riga' | 'riga_region' | 'latvia';
-export type Mode = 'solo' | 'streak' | 'daily' | 'duel' | 'room';
+/** Session modes. Streak mode was removed in 0.5.0 (old `streak:*` ids parse as solo). */
+export type Mode = 'solo' | 'daily' | 'duel' | 'room';
 export type Lang = 'lv' | 'ru' | 'en';
 
 export interface ListingAttributes {
@@ -124,6 +125,28 @@ export interface DailySubmitResult {
   total: number;
   grid: string;
   share_text: string;
+}
+
+/** public.my_standing: place (null = not on the board), board size, own total (null = not on it). */
+export interface Standing {
+  rank: number | null;
+  players: number;
+  total: number | null;
+}
+
+export type FeedbackKind = 'bug' | 'idea';
+/** public.submit_feedback arguments (migration 30). */
+export interface FeedbackInput {
+  kind: FeedbackKind;
+  area: string | null;
+  text: string;
+  /** `<uid>/<file>.jpg` in the private `feedback` bucket, already uploaded. */
+  screenshotPath: string | null;
+  device: Record<string, string> | null;
+  screen: string | null;
+  events: Array<Record<string, unknown>> | null;
+  /** Ask for an email reply: the server attaches the account's (Apple relay) email. */
+  reply: boolean;
 }
 
 export interface LeaderboardRow {

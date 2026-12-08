@@ -1,9 +1,9 @@
 {
   "tabs": {
     "play": "Home",
-    "daily": "Daily",
     "friends": "Friends",
-    "profile": "Profile"
+    "profile": "Profile",
+    "results": "Results"
   },
   "common": {
     "offline": "No connection",
@@ -34,7 +34,6 @@
     "next_in": "Next in",
     "category": "Category",
     "free_play": "Free play",
-    "streak": "Streak",
     "duel": "Duel",
     "duel_sub": "Challenge a friend",
     "room": "Room",
@@ -54,9 +53,24 @@
       "subtitle": "Free play · 10 rounds"
     },
     "stall": {
-      "record": "best {{n}}"
+      "record": "best {{score}}"
     },
-    "next_in_template": "Next in {{time}}"
+    "next_in_template": "Next in {{time}}",
+    "dailyCard": {
+      "badge": "DAILY MARKET #{{n}}",
+      "next": "Next in",
+      "play": "PLAY",
+      "rules": "5 rounds · no timer · one try",
+      "yourScore": "Your score",
+      "outOf": "/ 5,000",
+      "rank": "#{{rank}}",
+      "rankOf": "of {{total}} today",
+      "rankPending": "ranking…",
+      "receipt": "View receipt",
+      "share": "Share",
+      "a11yDone": "Today's daily market: {{score}} of 5,000, place {{rank}}",
+      "rankNeedsName": "pick a name"
+    }
   },
   "onboarding": {
     "tagline": "Guess what people ask for a flat, a car or a sofa on SS. Three rounds and you get it.",
@@ -206,18 +220,21 @@
       "perfect": "BULLSEYE!",
       "good": "CLOSE!",
       "ok": "NEARLY",
-      "bad": "MISSED"
+      "bad": "MISSED",
+      "jackpot": "JACKPOT!"
     },
     "quip": {
       "perfect": "Spot on!",
       "good": "Almost like the seller.",
       "ok": "Not bad. Still room to haggle.",
-      "bad": "Missed, but that's SS for you."
+      "bad": "Missed, but that's SS for you.",
+      "jackpot": "Spot on to the euro. Even the seller couldn't do better."
     },
     "xp": "+{{xp}} XP",
     "points": "points",
     "more_photos_one": "+{{count}} photo",
-    "more_photos_other": "+{{count}} photos"
+    "more_photos_other": "+{{count}} photos",
+    "pointsMax": "MAX"
   },
   "hint": {
     "sheet_title": "Hint",
@@ -245,24 +262,6 @@
       "exact": "exact",
       "high": "too high"
     }
-  },
-  "streak": {
-    "current": "Streak: {{n}}",
-    "best": "Best streak: {{n}}",
-    "over": "Streak over",
-    "try_again": "One more streak",
-    "sub": "Guess as many as you can — one miss ends the streak.",
-    "tier": {
-      "1": "Spark",
-      "2": "Flame",
-      "3": "Wildfire"
-    },
-    "to_record": "{{n}} more to a new record",
-    "new_record": "New record!",
-    "last_guess": "Last guess",
-    "limit": "limit {{p}}%",
-    "again": "Another streak",
-    "off_by": "{{pct}} % off"
   },
   "daily": {
     "title": "Uzmini Cenu #{{no}}",
@@ -302,11 +301,24 @@
     "add_friends": "Add friends",
     "error": "Could not load the board",
     "username_banner": "Pick a username to appear on the board",
-    "period": { "day": "Day", "week": "Week", "all": "All time" },
-    "scope": { "global": "Global", "friends": "Friends" },
+    "period": {
+      "day": "Day",
+      "week": "Week",
+      "all": "All time"
+    },
+    "scope": {
+      "global": "Global",
+      "friends": "Friends"
+    },
     "empty": {
-      "global": { "title": "Just you in the market so far", "body": "Nobody else has guessed today yet. Invite friends and see who really knows prices." },
-      "friends": { "title": "Your friends board is empty", "body": "Add a friend by username or send a link and see who really knows prices." },
+      "global": {
+        "title": "Just you in the market so far",
+        "body": "Nobody else has guessed today yet. Invite friends and see who really knows prices."
+      },
+      "friends": {
+        "title": "Your friends board is empty",
+        "body": "Add a friend by username or send a link and see who really knows prices."
+      },
       "cta": "Invite friends",
       "footnote": "The board grows with every player. Your place is kept.",
       "shareText": "Play Uzmini Cenu with me — who knows prices better?"
@@ -352,7 +364,6 @@
     "stats": "Stats",
     "daily_streak": "Daily challenges in a row",
     "hint_tokens": "Hint tokens",
-    "best_streak_in": "Best streak: {{category}}",
     "settings": "Settings",
     "language": "Language",
     "haptics": "Haptics",
@@ -376,7 +387,11 @@
     "theme_dark": "Dark",
     "theme_system": "Auto",
     "dark_mode": "Dark mode",
-    "theme_auto": "Auto"
+    "theme_auto": "Auto",
+    "records": {
+      "title": "Free play records",
+      "outOf": "of 10,000"
+    }
   },
   "rewards": {
     "level_up": "Level up!",
@@ -473,10 +488,6 @@
       "name": "Strong day",
       "how": "4,000+ in a daily challenge"
     },
-    "inferno": {
-      "name": "Wildfire",
-      "how": "Streak of 10"
-    },
     "flatsPro": {
       "name": "Flat expert",
       "how": "10 flats within 10 %"
@@ -552,6 +563,10 @@
     "oracle": {
       "name": "Price oracle",
       "how": "Reach level 20"
+    },
+    "marketKing": {
+      "name": "Market King",
+      "how": "8,000+ in free play"
     }
   },
   "push": {
@@ -559,5 +574,73 @@
     "ask_body": "Get notified when a new daily market is ready?",
     "ask_yes": "Yes",
     "ask_later": "Later"
+  },
+  "settings": {
+    "feedback": {
+      "section": "Feedback",
+      "bug": "Report a problem",
+      "bugSub": "Something doesn't work or looks off",
+      "idea": "Suggest an idea",
+      "ideaSub": "What would make the game even better?",
+      "shake": "Shake to report"
+    }
+  },
+  "feedback": {
+    "tab": {
+      "bug": "Problem",
+      "idea": "Idea"
+    },
+    "bug": {
+      "where": "Where did it happen?",
+      "what": "What happened?",
+      "placeholder": "e.g. nothing happens when I pull the lever"
+    },
+    "idea": {
+      "about": "What's it about?",
+      "what": "Your idea",
+      "placeholder": "What would make the game even better?"
+    },
+    "area": {
+      "round": "Round",
+      "reveal": "Reveal",
+      "daily": "Daily market",
+      "friends": "Friends",
+      "profile": "Profile",
+      "other": "Other",
+      "game": "Gameplay",
+      "categories": "Categories",
+      "social": "Friends & duels",
+      "design": "Design",
+      "results": "Results"
+    },
+    "screenshot": "Screenshot",
+    "deviceInfo": "Include device info",
+    "reply": "Reply to me by email",
+    "replySub": "We'll use your Apple ID email",
+    "send": "Send",
+    "sent": {
+      "bugTitle": "Thanks! Got it.",
+      "bugBody": "We'll take a look and fix it. If you turned on email replies, we'll write when it's done.",
+      "ideaTitle": "Thanks for the idea!",
+      "ideaBody": "We read every idea. The best ones make it into the game, and you'll be the first to know.",
+      "ticket": "No. {{id}}"
+    },
+    "done": "Done",
+    "error": "Couldn't send. Please try again.",
+    "tooShort": "Write at least a few words",
+    "discard": "Discard?",
+    "discardBody": "What you wrote won't be saved.",
+    "discardConfirm": "Discard",
+    "removeScreenshot": "Remove screenshot",
+    "rateLimited": "Too many reports. Try again in an hour."
+  },
+  "results": {
+    "title": "Results",
+    "howScored": "How is it scored?",
+    "period": {
+      "today": "Today",
+      "week": "Week",
+      "all": "All time"
+    }
   }
 }

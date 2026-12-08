@@ -9,20 +9,21 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming } from 'react-native-reanimated';
 import { StickerCard } from '../StickerCard';
 import { StickerButton } from '../StickerButton';
 import { TText } from '../TText';
 import { useT } from '../ThemeProvider';
-import { useReduceMotion } from '../motion';
 import { Awning } from './Awning';
-import { Clothesline, type TagState } from './Clothesline';
+import { type TagState } from './Clothesline';
+import { DailyCard, type DailyDone, type DailyState } from './DailyCard';
 import { StallIcon, FlameIcon, CoinIcon } from './icons';
-import { CountdownText } from '../../components/CountdownText';
 import { DotGrid } from '../DotGrid';
 import type { CategoryFilter } from '../../../api/types';
+import { formatInt } from '../../../game/format';
+import { currentLang } from '../../../i18n';
 
-export type DailyState = 'new' | 'progress' | 'done' | 'loading' | 'error';
+export type { DailyState } from './DailyCard';
 
 interface Props {
   username: string;
@@ -30,21 +31,33 @@ interface Props {
   intoLevel: number;
   levelSpan: number;
   title: string;
+  /** Days in a row the daily was played (the 🔥 chip — not the removed streak mode). */
   streakDays: number;
   hintTokens: number;
   dailyNumber?: number;
   dailyState: DailyState;
   tags: TagState[];
   nextInSeconds?: number | null;
+  /** State B data (today's daily finished). */
+  dailyDone?: DailyDone | null;
+  /** Play the one-time A → B card transition. */
+  animateDailyReveal: boolean;
+  onDailyRevealDone: () => void;
+  /** Free-play records: best 10-round total per category (out of 10 000). */
   stalls: { key: CategoryFilter; label: string; record: number }[];
   onDaily: () => void;
   onRetryDaily: () => void;
+  onReceipt: () => void;
+  onShareDaily: () => void;
+  onRankTap: () => void;
+  onCountdownZero: () => void;
   onProfile: () => void;
   onStall: (c: CategoryFilter) => void;
-  onLeaderboard: () => void;
   /** E-03: the stall whose round is being fetched before navigation (pressed + spinner). */
   busyStall?: CategoryFilter | null;
 }
+
+const fmt = (n: number) => formatInt(n, currentLang());
 
 /** Small spinning ring, shown on a stall while its round loads (E-03). */
 function BusyDot() {
@@ -75,31 +88,6 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
   );
 }
 
-function NeonSign({ text }: { text: string }) {
-  const t = useT();
-  const reduce = useReduceMotion();
-  const buzz = useSharedValue(1);
-  useEffect(() => {
-    if (reduce) return;
-    buzz.value = withRepeat(withSequence(
-      withTiming(1, { duration: 3600 }),
-      withTiming(0.6, { duration: 60 }), withTiming(1, { duration: 60 }),
-      withTiming(0.7, { duration: 80 }), withTiming(1, { duration: 140 }),
-    ), -1, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce]);
-  const style = useAnimatedStyle(() => ({ opacity: buzz.value }));
-  return (
-    <View style={{ alignSelf: 'flex-start', transform: [{ rotate: '-2deg' }] }}>
-      <StickerCard fill={t.line} shadow="sm" radius="key" outline={null} pad={0} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
-        <Animated.View style={style}>
-          <TText variant="title" color={t.accent.yellow} style={{ fontFamily: t.fonts.display }}>{text}</TText>
-        </Animated.View>
-      </StickerCard>
-    </View>
-  );
-}
-
 const STALL_TILT = [-1.5, 1.5, -1, 1.5];
 const STALL_BG: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
 
@@ -107,11 +95,6 @@ export function HomeView(p: Props) {
   const t = useT();
   const { t: tr } = useTranslation();
   const { width } = useWindowDimensions();
-
-  const dailyBtn =
-    p.dailyState === 'done' ? tr('daily.view_result')
-    : p.dailyState === 'progress' ? tr('daily.continue', { defaultValue: 'Turpināt' })
-    : tr('home.play');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'left', 'right']}>
@@ -140,36 +123,21 @@ export function HomeView(p: Props) {
         <View style={{ paddingHorizontal: 12 }}>
           <Awning width={width - 24} />
           <View style={{ marginTop: -6 }}>
-            <StickerCard fill={t.paper} shadow="hero" radius="card" outline={t.line} pad={16}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <NeonSign text={tr('home.awning.sign', { n: p.dailyNumber ?? '' }).replace(/\s*#\s*$/, '').toUpperCase()} />
-                <View style={{ alignItems: 'flex-end' }}>
-                  <TText variant="label" color={t.mute}>{tr('home.next_in')}</TText>
-                  <CountdownText serverSecondsUntilNext={p.nextInSeconds} style={{ color: t.ink, fontFamily: t.fonts.mono700, fontSize: 15, marginTop: 2 }} />
-                </View>
-              </View>
-
-              <View style={{ marginTop: 16, marginBottom: 6 }}>
-                <Clothesline tags={p.tags} />
-              </View>
-
-              {p.dailyState === 'loading' ? (
-                <View style={{ height: 66, borderRadius: 16, backgroundColor: t.soft, marginTop: 10 }} />
-              ) : p.dailyState === 'error' ? (
-                <StickerButton fill={t.paper} radius="button" shadow="md" onPress={p.onRetryDaily} style={{ height: 60, alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
-                  <TText variant="title" color={t.ink}>{tr('common.retry')}</TText>
-                </StickerButton>
-              ) : (
-                <View style={{ marginTop: 10 }}>
-                  <StickerButton fill={t.accent.blue} outline={t.line} radius="button" shadow="arcade" onPress={p.onDaily} press="submit" style={{ height: 66, alignItems: 'center', justifyContent: 'center' }}>
-                    {/* glossy highlight bar */}
-                    <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 6, height: 10, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.28)' }} />
-                    <TText variant="display" color={t.accent.onBlue} style={{ fontSize: 22 }}>{dailyBtn}{p.dailyState === 'new' ? ' ▶' : ''}</TText>
-                  </StickerButton>
-                </View>
-              )}
-              <TText variant="label" color={t.mute} style={{ textAlign: 'center', marginTop: 10 }}>{tr('home.rules')}</TText>
-            </StickerCard>
+            <DailyCard
+              dailyNumber={p.dailyNumber}
+              state={p.dailyState}
+              tags={p.tags}
+              nextInSeconds={p.nextInSeconds}
+              done={p.dailyDone}
+              animateReveal={p.animateDailyReveal}
+              onRevealDone={p.onDailyRevealDone}
+              onDaily={p.onDaily}
+              onRetry={p.onRetryDaily}
+              onReceipt={p.onReceipt}
+              onShare={p.onShareDaily}
+              onRankTap={p.onRankTap}
+              onCountdownZero={p.onCountdownZero}
+            />
           </View>
         </View>
 
@@ -186,7 +154,7 @@ export function HomeView(p: Props) {
               </View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <TText variant="h3" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.display }}>{st.label}</TText>
-                <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('home.stall.record', { n: st.record, defaultValue: `rekords ${st.record}` })}</TText>
+                <TText variant="label" color={t.accent.inkOnAccent} style={{ fontFamily: t.fonts.mono500, opacity: 0.75 }}>{tr('home.stall.record', { score: fmt(st.record), defaultValue: `rekords ${fmt(st.record)}` })}</TText>
               </View>
             </StickerButton>
           ))}

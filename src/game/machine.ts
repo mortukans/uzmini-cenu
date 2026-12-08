@@ -1,10 +1,10 @@
 /**
  * Round/session state machine (docs/02-game-design.md §1.1) as a pure reducer.
  * No I/O here: src/game/session.ts wraps it with fetching, prefetch, RPC calls
- * and timers. Every mode (solo, streak, daily, duel, room) drives this reducer.
+ * and timers. Every mode (solo, daily, duel, room) drives this reducer.
  */
 import { type CategoryFilter, type Mode, type Round } from '../api/types';
-import { gridCell, relativeError, streakSurvives, type GridCell } from './scoring';
+import { gridCell, relativeError, type GridCell } from './scoring';
 import { applyHintPenalty, type HintType } from './hints';
 import { comboMultiplier } from './gameConfig';
 
@@ -25,7 +25,7 @@ export interface SessionConfig {
   sessionId: string;
   mode: Mode;
   category: CategoryFilter;
-  /** Number of scored rounds in the session; null = until the streak breaks. */
+  /** Number of scored rounds in the session; null = open-ended. */
   totalRounds: number | null;
   /** Seconds per round (duel/room); undefined = no timer. */
   timerSec?: number;
@@ -75,9 +75,6 @@ export interface SessionState {
   skipsUsed: number;
   submitRetries: number;
   error: string | null;
-  /** Streak mode */
-  streak: number;
-  streakOver: boolean;
   /** Last N excluded listing ids for get_rounds(exclude) */
   servedIds: number[];
   /** Duel/room deadline as epoch ms. */
@@ -98,19 +95,17 @@ export const initialState: SessionState = {
   skipsUsed: 0,
   submitRetries: 0,
   error: null,
-  streak: 0,
-  streakOver: false,
   servedIds: [],
   deadlineAt: null,
 };
 
 export type Action =
-  | { type: 'START'; config: SessionConfig; rounds?: Round[]; streak?: number; outcomes?: Outcome[] }
+  | { type: 'START'; config: SessionConfig; rounds?: Round[]; outcomes?: Outcome[] }
   | { type: 'ROUNDS_LOADED'; rounds: Round[] }
   /**
    * Replace the queue of unplayed rounds with freshly issued ones (tokens were
    * re-issued: auth user changed mid-session, bad_token/token_expired). Score,
-   * roundNo, streak and skips are kept. A round whose outcome is pending
+   * roundNo and skips are kept. A round whose outcome is pending
    * (SUBMITTING / WAITING_OTHERS / REVEALING / REVEALED) stays at index 0.
    */
   | { type: 'ROUNDS_REPLACED'; rounds: Round[] }
@@ -186,7 +181,6 @@ export function reduce(s: SessionState, a: Action): SessionState {
       const base: SessionState = {
         ...initialState,
         config: a.config,
-        streak: a.streak ?? 0,
         outcomes: a.outcomes ?? [],
         roundNo: (a.outcomes?.length ?? 0) + 1,
         rounds: a.rounds ?? [],
@@ -203,9 +197,9 @@ export function reduce(s: SessionState, a: Action): SessionState {
       // A pool that arrives late (after the LOADING watchdog fired) still recovers the session.
       if (s.phase === 'LOADING' || (s.phase === 'ERROR' && s.prevPhase === 'LOADING')) {
         if (rounds.length === 0) {
-          // Filtered / sorted solo & streak pools can run dry mid-session: end
-          // gracefully on the summary once something was played, never hang.
-          const own = s.config?.mode === 'solo' || s.config?.mode === 'streak';
+          // A free-play pool can run dry mid-session: end gracefully on the
+          // summary once something was played, never hang.
+          const own = s.config?.mode === 'solo';
           if (own && s.outcomes.length > 0) return { ...next, phase: 'SUMMARY', prevPhase: null, lastOutcome: null };
           return { ...next, phase: 'ERROR', prevPhase: 'LOADING', error: 'empty_pool' };
         }
@@ -282,20 +276,12 @@ export function reduce(s: SessionState, a: Action): SessionState {
 
     case 'REVEAL_DONE': {
       if (s.phase !== 'REVEALING' || !s.lastOutcome) return s;
-      const o = s.lastOutcome;
-      const outcomes = [...s.outcomes, o];
-      let streak = s.streak;
-      let streakOver = s.streakOver;
-      if (s.config?.mode === 'streak') {
-        if (streakSurvives(o.guess, o.price)) streak += 1;
-        else streakOver = true;
-      }
-      return { ...s, phase: 'REVEALED', outcomes, streak, streakOver };
+      return { ...s, phase: 'REVEALED', outcomes: [...s.outcomes, s.lastOutcome] };
     }
 
     case 'NEXT': {
       if (s.phase !== 'REVEALED') return s;
-      const done = s.streakOver || (s.config?.totalRounds != null && s.outcomes.length >= s.config.totalRounds);
+      const done = s.config?.totalRounds != null && s.outcomes.length >= s.config.totalRounds;
       if (done) return { ...s, phase: 'SUMMARY', lastOutcome: null };
       const rest = s.rounds.slice(1);
       return stage({ ...s, rounds: rest, roundNo: s.roundNo + 1, lastOutcome: null, deadlineAt: null });
@@ -331,8 +317,8 @@ export function reduce(s: SessionState, a: Action): SessionState {
 }
 
 /**
- * Build the sessionId string used by `play/[sessionId]`: `solo:flats`,
- * `streak:all`, `daily`. (Region and listing filters were removed in 0.3.0.)
+ * Build the sessionId string used by `play/[sessionId]`: `solo:flats`, `daily`.
+ * (Region and listing filters were removed in 0.3.0, streak mode in 0.5.0.)
  */
 export function encodeSessionId(mode: Mode, category: CategoryFilter = 'all'): string {
   if (mode === 'daily') return 'daily';
@@ -350,7 +336,8 @@ export function parseSessionId(id: string): ParsedSessionId {
   const categories: CategoryFilter[] = ['flats', 'houses', 'cars', 'random', 'land', 'all'];
   if (head === 'daily') return { mode: 'daily', category: 'all', contextId: null };
   if (head === 'duel' || head === 'room') return { mode: head, category: 'all', contextId: p1 ?? null };
-  const mode: Mode = head === 'streak' ? 'streak' : 'solo';
+  // Anything else is free play — including old `streak:<cat>` ids (streak mode was removed in 0.5.0).
+  const mode: Mode = 'solo';
   // Tolerate old ids with extra `:` segments (region / filters): they are ignored.
   const category = (categories as string[]).includes(p1) ? (p1 as CategoryFilter) : 'all';
   return { mode, category, contextId: null };

@@ -31,8 +31,8 @@ vi.mock('../env', () => ({ isConfigured: true, env: {} }));
 vi.mock('../analytics', () => ({ track: vi.fn() }));
 vi.mock('./storage', () => ({
   bumpDailyStreak: vi.fn(async () => 1), getDailyProgress: vi.fn(async () => null), getHintTokens: vi.fn(async () => 0),
-  getStreakBests: vi.fn(async () => ({})), recordStreakBest: vi.fn(async () => 0), setDailyLocalResult: vi.fn(async () => {}),
-  setDailyProgress: vi.fn(async () => {}), setHintTokens: vi.fn(async () => {}), setStreakCurrent: vi.fn(async () => {}),
+  recordSoloBest: vi.fn(async () => ({ previous: 0, isRecord: false })), setDailyLocalResult: vi.fn(async () => {}),
+  setDailyProgress: vi.fn(async () => {}), setHintTokens: vi.fn(async () => {}),
   addXp: vi.fn(async () => 0), getXp: vi.fn(async () => 0),
   getStickers: vi.fn(async () => ({})), addStickers: vi.fn(async () => ({})),
   updateStickerStats: vi.fn(async () => ({ roundsPlayed: 0, flatsIn10: 0, carsIn10: 0, housesIn10: 0, comebacks: 0, duelWins: 0 })),
@@ -41,7 +41,7 @@ vi.mock('./storage', () => ({
 import { RpcError } from '../api/rpc';
 import { STAGED_TIMEOUT_MS } from './machine';
 import { sessionActions, toStored, useSession } from './session';
-import { bumpDailyStreak, setDailyLocalResult, setDailyProgress } from './storage';
+import { addXp, bumpDailyStreak, recordSoloBest, setDailyLocalResult, setDailyProgress, setHintTokens } from './storage';
 
 const round = (id: number): Round => ({
   id, category: 'flats', region: 'riga', location: 'Purvciems', attributes: { m2: 65, rooms: 3 },
@@ -74,9 +74,9 @@ describe('startSession (solo / streak)', () => {
     expect(useSession.getState().rounds[0]?.id).toBe(1);
   });
 
-  it('streak:all passes category "all" and region null to get_rounds', async () => {
+  it('solo:all passes category "all" and region null to get_rounds', async () => {
     rpc.getRounds.mockResolvedValue(pool(10));
-    await sessionActions.startSession({ mode: 'streak', category: 'all', sessionId: 'streak:all', streak: 0 });
+    await sessionActions.startSession({ mode: 'solo', category: 'all', sessionId: 'solo:all' });
     await flush();
     expect(rpc.getRounds).toHaveBeenCalledWith('all', null, 10);
     expectPlaying();
@@ -134,7 +134,7 @@ describe('startSession (solo / streak)', () => {
 
   it('a non-RpcError failure (e.g. fetch TypeError) → ERROR "network" + offline', async () => {
     rpc.getRounds.mockRejectedValueOnce(new TypeError('Network request failed'));
-    await sessionActions.startSession({ mode: 'streak', category: 'cars', sessionId: 'streak:cars' });
+    await sessionActions.startSession({ mode: 'solo', category: 'cars', sessionId: 'solo:cars' });
     await flush();
     expect(useSession.getState().phase).toBe('ERROR');
     expect(useSession.getState().error).toBe('network');
@@ -159,6 +159,63 @@ describe('startSession (solo / streak)', () => {
     await flush();
     expectPlaying();
     expect(rpc.getRounds).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('free play rewards (v0.4.9: tokens + records replace streak mode)', () => {
+  const play = async (guess: number, price: number, score = 800) => {
+    rpc.submitGuess.mockResolvedValueOnce({ price_eur: price, score, guess_eur: guess, source_url: 'https://ss.com/x' });
+    sessionActions.submit(guess);
+    await flush();
+    sessionActions.revealDone();
+    await flush(); await flush();
+  };
+  const next = async () => { sessionActions.next(); await flush(); await flush(); };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    rpc.getRounds.mockReset().mockResolvedValue(pool(10));
+    rpc.submitGuess.mockReset();
+    image.prefetch.mockReset().mockResolvedValue(true);
+    vi.mocked(setHintTokens).mockClear();
+    vi.mocked(recordSoloBest).mockClear();
+    vi.mocked(addXp).mockClear();
+    sessionActions.reset();
+  });
+  afterEach(() => { sessionActions.reset(); vi.useRealTimers(); });
+
+  it('earns a hint token on every 5th hit (±15 %) in a session; misses do not count', async () => {
+    await sessionActions.startSession({ mode: 'solo', category: 'flats', sessionId: 'solo:flats' });
+    await flush(); await flush();
+    for (let i = 0; i < 4; i++) { await play(100000, 100000); await next(); }
+    await play(50000, 100000, 18); // 50 % off: a miss
+    await next();
+    expect(setHintTokens).not.toHaveBeenCalled();
+    await play(110000, 100000, 449); // 10 % off: the 5th hit
+    expect(setHintTokens).toHaveBeenCalledWith(1);
+    expect(useSession.getState().hintTokens).toBe(1);
+  });
+
+  it('a finished session records the category best; a new record adds +100 XP', async () => {
+    vi.mocked(recordSoloBest).mockResolvedValueOnce({ previous: 500, isRecord: true });
+    await sessionActions.startSession({ mode: 'solo', category: 'cars', sessionId: 'solo:cars' });
+    await flush(); await flush();
+    await play(100000, 100000, 800);
+    sessionActions.end();
+    await flush(); await flush(); await flush();
+    expect(recordSoloBest).toHaveBeenCalledWith('cars', 800);
+    expect(useSession.getState().newRecord).toBe(true);
+    expect(addXp).toHaveBeenCalledWith(53 + 100); // round XP (800 / 15) + the record bonus
+  });
+
+  it('no new record → no bonus', async () => {
+    await sessionActions.startSession({ mode: 'solo', category: 'cars', sessionId: 'solo:cars' });
+    await flush(); await flush();
+    await play(100000, 100000, 800);
+    sessionActions.end();
+    await flush(); await flush(); await flush();
+    expect(useSession.getState().newRecord).toBe(false);
+    expect(addXp).toHaveBeenCalledWith(53);
   });
 });
 
@@ -264,18 +321,15 @@ describe('photosUnavailable (dead photos: CDN serves a 1×1 GIF)', () => {
     expect(s.phase).toBe('GUESSING'); // the next round staged and its prefetch resolved
   });
 
-  it('streak: keeps the streak counter and refills the pool once it runs low', async () => {
+  it('free play: refills the pool once dropped rounds leave it low', async () => {
     rpc.getRounds.mockResolvedValueOnce(pool(4)).mockResolvedValue(pool(10, 100));
-    await sessionActions.startSession({ mode: 'streak', category: 'cars', sessionId: 'streak:cars', streak: 7 });
+    await sessionActions.startSession({ mode: 'solo', category: 'cars', sessionId: 'solo:cars' });
     await flush(); await flush();
-    expect(useSession.getState().streak).toBe(7);
 
     sessionActions.photosUnavailable();
     await flush(); await flush();
     const s = useSession.getState();
     expect(s.rounds[0]?.id).toBe(2);
-    expect(s.streak).toBe(7);
-    expect(s.streakOver).toBe(false);
     expect(s.skipsUsed).toBe(0);
     expect(rpc.getRounds).toHaveBeenCalledTimes(2); // 3 left < REFILL_BELOW → topped up
     expect(s.rounds.some((r) => r.id === 100)).toBe(true);

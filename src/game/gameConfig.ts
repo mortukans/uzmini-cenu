@@ -11,8 +11,8 @@ export function xpForRound(points: number, comboMultiplier = 1): number {
   return Math.max(5, Math.round(points / 15)) * Math.max(1, comboMultiplier);
 }
 
-/** Bonuses (docs 02). */
-export const XP_BONUS = { dailyFinish: 50, duelWin: 200, newBestStreak: 100 } as const;
+/** Bonuses (docs 02). v0.4.9: "new best streak" became "new free-play record" (any category, once per record). */
+export const XP_BONUS = { dailyFinish: 50, duelWin: 200, newFreePlayRecord: 100 } as const;
 
 /** XP needed to go from level n to n+1 = 500 + 250·(n−1). */
 export const xpForLevelStep = (n: number): number => 500 + 250 * (n - 1);

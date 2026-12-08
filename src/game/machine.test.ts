@@ -140,18 +140,12 @@ describe('session reducer', () => {
     expect(reduce(s, { type: 'SKIP' }).rounds[0].id).toBe(1);
   });
 
-  it('streak: survives within 15 %, ends on a miss', () => {
-    const cfg: SessionConfig = { ...solo, mode: 'streak', totalRounds: null };
-    let s = reduce(initialState, { type: 'START', config: cfg, rounds: [round(1), round(2), round(3)] });
-    s = playRound(s, 90000, 100000, 449); // 10 % → survives
-    expect(s.streak).toBe(1);
-    expect(s.streakOver).toBe(false);
+  it('a miss never ends free play early (streak mode was removed in 0.5.0)', () => {
+    let s = reduce(initialState, { type: 'START', config: { ...solo, totalRounds: 3 }, rounds: [round(1), round(2), round(3)] });
+    s = playRound(s, 50000, 100000, 18); // 50 % off
     s = reduce(s, { type: 'NEXT' });
-    s = playRound(s, 50000, 100000, 18); // 50 % → over
-    expect(s.streak).toBe(1);
-    expect(s.streakOver).toBe(true);
-    s = reduce(s, { type: 'NEXT' });
-    expect(s.phase).toBe('SUMMARY');
+    expect(s.phase).toBe('STAGED');
+    expect(s.roundNo).toBe(2);
   });
 
   it('duel: SUBMIT_OK without others → WAITING_OTHERS, then external reveal', () => {
@@ -203,15 +197,6 @@ describe('session reducer', () => {
       s = reduce(s, { type: 'NEXT' });
       s = reduce(s, { type: 'ROUNDS_LOADED', rounds: [round(1)] });
       expect(s.phase).toBe('SUMMARY');
-    });
-
-    it('streak: ends on SUMMARY as well, keeping the streak count', () => {
-      let s = reduce(initialState, { type: 'START', config: { ...solo, mode: 'streak', totalRounds: null }, rounds: [round(1)] });
-      s = playRound(s, 95000, 100000, 700);
-      s = reduce(s, { type: 'NEXT' });
-      s = reduce(s, { type: 'ROUNDS_LOADED', rounds: [] });
-      expect(s.phase).toBe('SUMMARY');
-      expect(s.streak).toBe(1);
     });
 
     it('with nothing played yet an empty pool is still ERROR empty_pool (first load, also after a watchdog timeout)', () => {
@@ -325,12 +310,13 @@ describe('session reducer', () => {
 });
 
 describe('sessionId codec', () => {
-  it('round-trips solo/streak/daily and passes through duel/room ids', () => {
+  it('round-trips solo/daily and passes through duel/room ids', () => {
     expect(encodeSessionId('solo', 'flats')).toBe('solo:flats');
-    expect(encodeSessionId('streak', 'all')).toBe('streak:all');
     expect(encodeSessionId('daily')).toBe('daily');
     expect(parseSessionId('solo:flats')).toEqual({ mode: 'solo', category: 'flats', contextId: null });
-    expect(parseSessionId('streak:all')).toEqual({ mode: 'streak', category: 'all', contextId: null });
+    // Old streak ids (links, restored state) open free play in the same category.
+    expect(parseSessionId('streak:all')).toEqual({ mode: 'solo', category: 'all', contextId: null });
+    expect(parseSessionId('streak:cars')).toEqual({ mode: 'solo', category: 'cars', contextId: null });
     expect(parseSessionId('daily').mode).toBe('daily');
     expect(parseSessionId('duel:abc-123')).toEqual({ mode: 'duel', category: 'all', contextId: 'abc-123' });
     expect(parseSessionId('room:KTRP').contextId).toBe('KTRP');
@@ -338,7 +324,8 @@ describe('sessionId codec', () => {
 
   it('tolerates OLD ids with extra region / filters segments (ignored), keeping mode + category', () => {
     expect(parseSessionId('solo:cars:riga')).toEqual({ mode: 'solo', category: 'cars', contextId: null });
-    expect(parseSessionId('streak:all::eyJzb3J0IjoibmV3ZXN0In0')).toEqual({ mode: 'streak', category: 'all', contextId: null });
+    // an old streak id with filters opens free play (streak mode was removed in 0.5.0)
+    expect(parseSessionId('streak:all::eyJzb3J0IjoibmV3ZXN0In0')).toEqual({ mode: 'solo', category: 'all', contextId: null });
     expect(parseSessionId('solo:cars:riga:eyJwZXJpb2QiOiI3ZCIsIm1ha2UiOiJCTVcifQ')).toEqual({ mode: 'solo', category: 'cars', contextId: null });
     // deep link with a base64 segment still parses to its mode + category
     expect(parseSessionId('solo:cars:riga:zzz')).toMatchObject({ mode: 'solo', category: 'cars' });

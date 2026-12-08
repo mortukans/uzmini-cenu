@@ -1,6 +1,6 @@
 /**
  * Small typed wrapper over AsyncStorage for local game state: onboarding flag,
- * preferences, streak bests, hint tokens, daily progress / local results.
+ * preferences, free-play records, hint tokens, daily progress / local results.
  *
  * Scoping (build 25 regression: a restored / re-created account still saw the
  * previous user's daily result, streak bests and hint tokens on this device):
@@ -9,7 +9,7 @@
  *    (`u:<uid>:uc.…`), read at call time from useAuth, so switching accounts
  *    (link / restore / sign-out / delete) never leaks state between users.
  *    Screens re-read on uid change (they subscribe to useAuth) — see
- *    app/(tabs)/index.tsx, app/(tabs)/daily.tsx and src/game/session.ts.
+ *    app/(tabs)/index.tsx, app/(tabs)/profile.tsx and src/game/session.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type Category, type CategoryFilter, type ListingAttributes } from '../api/types';
@@ -25,8 +25,11 @@ const DEVICE_KEYS = {
 
 /** Per-user keys: stored under `userKey(base)`. */
 const USER_KEYS = {
+  // Legacy (streak mode was removed in 0.5.0): no longer read or written, kept
+  // listed so sign-out / delete still wipes them and link/restore still carries them.
   streakBest: 'uc.streak.best',
   streakCurrent: 'uc.streak.current',
+  soloBest: 'uc.solo.best', // best 10-round free-play total per category (out of 10 000)
   hintTokens: 'uc.hint.tokens',
   rewardedHints: 'uc.hint.rewarded', // { day, count }
   dailyProgress: 'uc.daily.progress',
@@ -75,31 +78,43 @@ export interface Prefs {
   haptics: boolean;
   lang?: 'lv' | 'ru' | 'en';
   theme: 'light' | 'dark' | 'system';
+  /** v0.4.8 C-3: shaking the phone opens "Report a problem" (default on). */
+  shakeToReport: boolean;
 }
-export const DEFAULT_PREFS: Prefs = { category: 'flats', haptics: true, theme: 'light' };
+export const DEFAULT_PREFS: Prefs = { category: 'flats', haptics: true, theme: 'light', shakeToReport: true };
 export async function getPrefs(): Promise<Prefs> {
   // Old stored prefs may carry region / filters fields: they are ignored.
   const stored = await getJson<Partial<Prefs>>(DEVICE_KEYS.prefs, {});
-  return { ...DEFAULT_PREFS, category: stored.category ?? DEFAULT_PREFS.category, haptics: stored.haptics ?? DEFAULT_PREFS.haptics, theme: stored.theme ?? DEFAULT_PREFS.theme, ...(stored.lang ? { lang: stored.lang } : {}) };
+  return {
+    ...DEFAULT_PREFS,
+    category: stored.category ?? DEFAULT_PREFS.category,
+    haptics: stored.haptics ?? DEFAULT_PREFS.haptics,
+    theme: stored.theme ?? DEFAULT_PREFS.theme,
+    shakeToReport: stored.shakeToReport ?? DEFAULT_PREFS.shakeToReport,
+    ...(stored.lang ? { lang: stored.lang } : {}),
+  };
 }
-/** Merge a patch into the stored prefs (category / haptics / lang only). */
+/** Merge a patch into the stored prefs. */
 export async function setPrefs(patch: Partial<Prefs>): Promise<void> {
   const cur = await getPrefs();
   await setJson(DEVICE_KEYS.prefs, { ...cur, ...patch });
 }
 
-// ─── streak (per user) ───────────────────────────────────────────────────────
-export type StreakBests = Partial<Record<CategoryFilter, number>>;
-export const getStreakBests = () => getUser<StreakBests>(USER_KEYS.streakBest, {});
-export async function recordStreakBest(category: CategoryFilter, length: number): Promise<number> {
-  const bests = await getStreakBests();
-  const best = Math.max(bests[category] ?? 0, length);
-  await setUser(USER_KEYS.streakBest, { ...bests, [category]: best });
-  return best;
+// ─── free-play records (per user) ────────────────────────────────────────────
+/** Best 10-round free-play total per category, out of 10 000 (v0.4.9: Home stalls + Profile). */
+export type SoloBests = Partial<Record<CategoryFilter, number>>;
+export const getSoloBests = () => getUser<SoloBests>(USER_KEYS.soloBest, {});
+/**
+ * Record a finished free-play session's total. Returns the previous best and
+ * whether this is a new record (strictly higher, and above 0).
+ */
+export async function recordSoloBest(category: CategoryFilter, total: number): Promise<{ previous: number; isRecord: boolean }> {
+  const bests = await getSoloBests();
+  const previous = bests[category] ?? 0;
+  const isRecord = total > 0 && total > previous;
+  if (isRecord) await setUser(USER_KEYS.soloBest, { ...bests, [category]: total });
+  return { previous, isRecord };
 }
-export interface StreakCurrent { category: CategoryFilter; length: number; sessionId: string }
-export const getStreakCurrent = () => getUser<StreakCurrent | null>(USER_KEYS.streakCurrent, null);
-export const setStreakCurrent = (s: StreakCurrent | null) => setUser(USER_KEYS.streakCurrent, s);
 
 // ─── hints (per user) ────────────────────────────────────────────────────────
 export const getHintTokens = () => getUser<number>(USER_KEYS.hintTokens, 0);

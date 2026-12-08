@@ -71,6 +71,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-notifications', { color: '#F5B840' }],
     'expo-apple-authentication',
     'expo-audio',
+    // v0.4.8 C-3 feedback: one screenshot from the photo library (PHPicker). No camera / mic.
+    ['expo-image-picker', {
+      photosPermission: 'Lets you attach a screenshot to a problem report.',
+      cameraPermission: false,
+      microphonePermission: false,
+    }],
+    // Shake-to-report reads only the accelerometer, which needs no motion permission.
+    ['expo-sensors', { motionPermission: false }],
     // The Google plugin throws without a valid reversed client id → omit it when unset.
     ...(GOOGLE_IOS_URL_SCHEME.startsWith('com.googleusercontent.apps.')
       ? [['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }] as [string, object]]

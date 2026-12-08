@@ -14,7 +14,7 @@ import type { CategoryFilter, GuessResult, Mode, Round, RoundResults } from '../
 import { getDaily, getRounds, RpcError, submitDaily, submitGuess } from '../api/rpc';
 import { useAuth } from '../auth/store';
 import { isConfigured } from '../env';
-import { score as localScore, gridCell } from './scoring';
+import { score as localScore, gridCell, isHit } from './scoring';
 import { track } from '../analytics';
 import {
   DAILY_ROUNDS, LOADING_TIMEOUT_MS, SOLO_ROUNDS, STAGED_TIMEOUT_MS, currentRound, initialState, reduce, totalScore,
@@ -22,14 +22,15 @@ import {
 } from './machine';
 import { HINT_TOKEN_EVERY_HITS, MAX_HINT_TOKENS, hintsAllowed, type HintType } from './hints';
 import {
-  addStickers, addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStickers, getStreakBests, getXp,
-  recordStreakBest, setDailyLocalResult, setDailyProgress, setHintTokens, setStreakCurrent, updateStickerStats,
+  addStickers, addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStickers, getXp,
+  recordSoloBest, setDailyLocalResult, setDailyProgress, setHintTokens, updateStickerStats,
   type StoredOutcome,
 } from './storage';
 import { rigaDay } from './time';
 import { xpForRound, XP_BONUS, levelFromXp, titleForLevel } from './gameConfig';
 import { earnedStickers, maxGreenRun, comebacksIn, type StickerEvalCtx } from './stickers';
 import { pushRewards, type RewardEvent } from './rewards';
+import { useHomeDaily } from './homeDaily';
 
 const POOL_SIZE = 10;
 const PREFETCH_AHEAD = 2;
@@ -52,7 +53,6 @@ export interface StartSessionOptions {
   localScoring?: boolean;
   /** Resume state (daily). */
   priorOutcomes?: Outcome[];
-  streak?: number;
 }
 
 export interface DailyMeta { day: string; number: number; alreadyPlayed: boolean; shareText?: string }
@@ -62,10 +62,10 @@ interface SessionStore extends SessionState {
   daily: DailyMeta | null;
   /** Result of submit_daily (or a local total for anonymous/offline). */
   dailySubmitted: { total: number; grid: string; shareText: string | null; synced: boolean } | null;
-  /** Hint tokens held (streak rewards). */
+  /** Hint tokens held (earned in free play: one per HINT_TOKEN_EVERY_HITS hits). */
   hintTokens: number;
-  /** Local best for the current streak category. */
-  streakBest: number;
+  /** Free play: the session that just ended set a new category record (+100 XP). */
+  newRecord: boolean;
   offline: boolean;
   dispatch: (a: Action) => void;
 }
@@ -87,7 +87,7 @@ let generation = 0;
 let roundsUid: string | null = null;
 
 const currentUid = (): string | null => useAuth.getState().session?.user.id ?? null;
-/** Server-scored rounds fetched by this store (solo/streak/daily); social (onGuess) and bundled (localScoring) pools are never re-issued here. */
+/** Server-scored rounds fetched by this store (solo/daily); social (onGuess) and bundled (localScoring) pools are never re-issued here. */
 const ownsTokens = () => Boolean(opts) && !opts?.localScoring && !opts?.onGuess;
 
 export const useSession = create<SessionStore>((set, get) => ({
@@ -95,7 +95,7 @@ export const useSession = create<SessionStore>((set, get) => ({
   daily: null,
   dailySubmitted: null,
   hintTokens: 0,
-  streakBest: 0,
+  newRecord: false,
   offline: false,
   dispatch: (a) => {
     const prev = get();
@@ -214,7 +214,7 @@ async function ensurePool() {
   const s = useSession.getState();
   const cfg = s.config;
   if (!cfg || loading || replacing || opts?.localScoring || opts?.onGuess) return;
-  if (cfg.mode !== 'solo' && cfg.mode !== 'streak') return;
+  if (cfg.mode !== 'solo') return;
   // A pre-supplied pool is not topped up proactively, but an exhausted queue is
   // recovered from the server rather than hanging in LOADING.
   if (opts?.rounds && s.phase !== 'LOADING') return;
@@ -246,17 +246,17 @@ async function ensurePool() {
 }
 
 /**
- * Re-issue every unplayed round (new tokens) while keeping score / roundNo /
- * streak. Reasons: the auth user changed (tokens are bound to auth.uid()), or
+ * Re-issue every unplayed round (new tokens) while keeping score / roundNo.
+ * Reasons: the auth user changed (tokens are bound to auth.uid()), or
  * submit_guess said bad_token / token_expired (the whole batch is stale).
- * Solo/streak: a fresh get_rounds pool. Daily: get_daily again and swap the
+ * Solo: a fresh get_rounds pool. Daily: get_daily again and swap the
  * remaining rounds for their re-tokenised twins (same listing ids).
  */
 async function replacePool(reason: 'auth_change' | 'bad_token' | 'token_expired'): Promise<void> {
   const s = useSession.getState();
   const cfg = s.config;
   if (!cfg || replacing || !ownsTokens() || s.phase === 'SUMMARY' || !isConfigured) return;
-  if (cfg.mode !== 'solo' && cfg.mode !== 'streak' && cfg.mode !== 'daily') return;
+  if (cfg.mode !== 'solo' && cfg.mode !== 'daily') return;
   replacing = true;
   const gen = generation;
   const uid = currentUid();
@@ -301,8 +301,8 @@ async function replacePool(reason: 'auth_change' | 'bad_token' | 'token_expired'
  * Called (via the useAuth subscription below) whenever auth.uid() changes:
  * Apple/Google link or restore, sign-out → fresh anonymous account. Never
  * resets the session or navigates; it re-issues stale tokens and re-reads
- * the per-user local state (hint tokens, streak best — src/game/storage keys
- * are scoped by uid) so the new account never sees the previous one's values.
+ * the per-user local state (hint tokens — src/game/storage keys are scoped by
+ * uid) so the new account never sees the previous one's values.
  */
 function onAuthUserChanged(uid: string | null) {
   if (!uid) return;
@@ -315,13 +315,9 @@ function onAuthUserChanged(uid: string | null) {
 /** Re-read the per-user values the store mirrors (after an auth user change). */
 async function reloadUserState(): Promise<void> {
   const gen = generation;
-  const cfg = useSession.getState().config;
-  const [hintTokens, bests] = await Promise.all([
-    getHintTokens().catch(() => 0),
-    cfg?.mode === 'streak' ? getStreakBests().catch(() => ({} as Awaited<ReturnType<typeof getStreakBests>>)) : Promise.resolve(null),
-  ]);
+  const hintTokens = await getHintTokens().catch(() => 0);
   if (gen !== generation) return;
-  useSession.setState({ hintTokens, ...(bests && cfg ? { streakBest: bests[cfg.category] ?? 0 } : {}) });
+  useSession.setState({ hintTokens });
 }
 
 let knownUid: string | null = null;
@@ -392,19 +388,15 @@ async function afterOutcome(cfg: SessionConfig, s: SessionState, o: Outcome) {
   });
   if (o.err === 0 && o.guess > 0) track('perfect_guess', { listing_id: o.round.id });
 
-  if (cfg.mode === 'streak') {
-    const best = await recordStreakBest(cfg.category, s.streak);
-    useSession.setState({ streakBest: best });
-    if (!s.streakOver) {
-      await setStreakCurrent({ category: cfg.category, length: s.streak, sessionId: cfg.sessionId });
-      if (s.streak > 0 && s.streak % HINT_TOKEN_EVERY_HITS === 0) {
-        const tokens = Math.min(MAX_HINT_TOKENS, (await getHintTokens()) + 1);
-        await setHintTokens(tokens);
-        useSession.setState({ hintTokens: tokens });
-      }
-    } else {
-      await setStreakCurrent(null);
-      track('streak_end', { category: cfg.category, length: s.streak, best });
+  // Hint tokens are earned in free play only (v0.4.9; was streak mode): one per
+  // HINT_TOKEN_EVERY_HITS hits (±15 %) within the session, capped at MAX_HINT_TOKENS.
+  if (cfg.mode === 'solo' && !opts?.localScoring && isHit(o.guess, o.price)) {
+    const hits = s.outcomes.filter((x) => isHit(x.guess, x.price)).length;
+    if (hits > 0 && hits % HINT_TOKEN_EVERY_HITS === 0) {
+      const tokens = Math.min(MAX_HINT_TOKENS, (await getHintTokens()) + 1);
+      await setHintTokens(tokens);
+      useSession.setState({ hintTokens: tokens });
+      track('hint_token_earned', { hits, tokens });
     }
   }
 
@@ -428,7 +420,7 @@ export function toStored(o: Outcome): StoredOutcome {
 /**
  * Add the session's XP, surface any level-ups, bump the album counters and
  * unlock any newly-earned stickers — pushing all of it to the reward overlay.
- * Local-first (per-user storage), consistent with xp / streaks / hint tokens;
+ * Local-first (per-user storage), consistent with xp / records / hint tokens;
  * account sync of this progress is a later step.
  */
 async function awardProgress(cfg: SessionConfig, s: SessionState, deltaXp: number, dailyRun: number) {
@@ -453,8 +445,8 @@ async function awardProgress(cfg: SessionConfig, s: SessionState, deltaXp: numbe
 
   const isDaily = cfg.mode === 'daily';
   const ctx: StickerEvalCtx = {
-    stats, level: lvAfter, mode: cfg.mode === 'streak' ? 'streak' : isDaily ? 'daily' : 'solo',
-    totalRounds: cfg.totalRounds ?? null, sessionTotal: totalScore(s), dailyRun, streak: s.streak,
+    stats, level: lvAfter, mode: isDaily ? 'daily' : 'solo',
+    totalRounds: cfg.totalRounds ?? null, sessionTotal: totalScore(s), dailyRun,
     maxGreenRun: maxGreenRun(cells),
     hadBullseye: outcomes.some((o) => o.guess > 0 && o.err === 0),
     hadTopShelf: outcomes.some((o) => o.price > 500_000 && o.err <= 0.10),
@@ -474,9 +466,20 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
   // XP: every round earns, daily finishing adds a flat bonus. Lifetime XP drives
   // the home HUD level ring (the earning layer; summary/receipt show session XP).
   const earnedXp = s.outcomes.reduce((a, o) => a + xpForRound(o.score, o.combo ?? 1), 0);
-  if (cfg.mode === 'solo' || cfg.mode === 'streak') {
+  if (cfg.mode === 'solo') {
     track('session_complete', { mode: cfg.mode, category: cfg.category, total, rounds: s.outcomes.length, skips: s.skipsUsed, hints: s.outcomes.reduce((a, o) => a + o.hints.length, 0) });
-    await awardProgress(cfg, s, earnedXp, 0);
+    // v0.4.9: the stall / Profile "rekords" is the best free-play total per category
+    // (out of 10 000); a new record earns +100 XP (replaces "new best streak").
+    let bonus = 0;
+    if (!opts?.localScoring && s.outcomes.length > 0) {
+      const rec = await recordSoloBest(cfg.category, total);
+      if (rec.isRecord) {
+        bonus = XP_BONUS.newFreePlayRecord;
+        useSession.setState({ newRecord: true });
+        track('free_play_record', { category: cfg.category, total, previous: rec.previous });
+      }
+    }
+    await awardProgress(cfg, s, earnedXp + bonus, 0);
   }
   if (cfg.mode === 'daily') {
     const d = useSession.getState().daily;
@@ -498,6 +501,8 @@ async function onSummary(cfg: SessionConfig, s: SessionState) {
     // is in flight (0.2.0: yesterday's total flashed on the result screen). It
     // also survives the app being killed mid-submit, marked unsynced.
     await setDailyLocalResult({ ...local, total, grid, synced: false });
+    // Home plays its A → B card transition once, the next time it shows this day as done.
+    useHomeDaily.getState().markFinished(today);
     const streakDays = await bumpDailyStreak(today, yesterday.toISOString().slice(0, 10));
     let submitted = { total, grid, shareText: null as string | null, synced: false };
     try {
@@ -536,7 +541,6 @@ async function startSession(o: StartSessionOptions) {
   const category = o.category ?? 'all';
   const sessionId = o.sessionId ?? (o.mode === 'daily' ? 'daily' : [o.mode, category].join(':'));
   const totalRounds = o.totalRounds !== undefined ? o.totalRounds
-    : o.mode === 'streak' ? null
     : o.mode === 'daily' ? DAILY_ROUNDS
     : o.mode === 'solo' ? SOLO_ROUNDS
     : o.rounds?.length ?? 5;
@@ -546,7 +550,7 @@ async function startSession(o: StartSessionOptions) {
   };
   const hintTokens = await getHintTokens().catch(() => 0);
   if (generation !== gen) return; // superseded while awaiting storage
-  useSession.setState({ ...initialState, daily: null, dailySubmitted: null, offline: false, hintTokens, streakBest: 0 });
+  useSession.setState({ ...initialState, daily: null, dailySubmitted: null, offline: false, hintTokens, newRecord: false });
 
   if (o.mode === 'daily') {
     dispatch({ type: 'START', config });
@@ -554,7 +558,7 @@ async function startSession(o: StartSessionOptions) {
     return;
   }
   if (generation !== gen) return; // superseded while awaiting getHintTokens
-  dispatch({ type: 'START', config, rounds: o.rounds, streak: o.streak, outcomes: o.priorOutcomes });
+  dispatch({ type: 'START', config, rounds: o.rounds, outcomes: o.priorOutcomes });
   // START without pre-supplied rounds leaves us in LOADING. The phase did not
   // *change* (the store was already LOADING after the reset above), so the
   // transition hook alone cannot be relied on: fetch the first pool here.
@@ -636,10 +640,10 @@ export const sessionActions = {
   revealDone() { dispatch({ type: 'REVEAL_DONE' }); },
   /**
    * The carousel found every photo of the current round dead (SS removed the
-   * ad's photos; i.ss.com serves a 1×1 GIF). Solo/streak/practice: drop the
-   * round like a bad token — no skip consumed, no score, streak untouched —
-   * and the STAGED side effects refill the pool. Fixed sets (daily/duel/room)
-   * keep the round: the carousel shows the placeholder card instead.
+   * ad's photos; i.ss.com serves a 1×1 GIF). Solo/practice: drop the round
+   * like a bad token — no skip consumed, no score — and the STAGED side
+   * effects refill the pool. Fixed sets (daily/duel/room) keep the round: the
+   * carousel shows the placeholder card instead.
    */
   photosUnavailable() {
     const s = useSession.getState();
@@ -647,7 +651,7 @@ export const sessionActions = {
     if (!cfg) return;
     const r = currentRound(s);
     track('round_photos_unavailable', { listing_id: r?.id, mode: cfg.mode });
-    if (cfg.mode !== 'solo' && cfg.mode !== 'streak') return;
+    if (cfg.mode !== 'solo') return;
     if (s.phase !== 'STAGED' && s.phase !== 'GUESSING') return;
     // A bundled / pre-supplied pool (practice) cannot be refilled: keep the
     // last round with its placeholder rather than falling into LOADING → timeout.
@@ -675,7 +679,7 @@ export const sessionActions = {
     }
   },
   end() { dispatch({ type: 'END' }); },
-  reset() { generation += 1; cancelTimers(); opts = null; loading = false; replacing = false; roundsUid = null; useSession.setState({ ...initialState, daily: null, dailySubmitted: null }); },
+  reset() { generation += 1; cancelTimers(); opts = null; loading = false; replacing = false; roundsUid = null; useSession.setState({ ...initialState, daily: null, dailySubmitted: null, newRecord: false }); },
   /** Test/diagnostic hook: which auth user the current pool's tokens belong to. */
   poolOwner: () => roundsUid,
   useHint(hint: HintType) {
