@@ -104,13 +104,25 @@ async function currentRound() {
   return null;
 }
 
-/** Type digits by clicking the custom keypad. */
-async function typeGuess(value) {
-  await btn('Dzēst').click({ delay: 900 }).catch(() => {}); // long press clears (harmless if already empty)
+/** Open the Cenu-automāts keypad sheet, type the value, spin the reels to it. */
+async function enterGuess(value) {
+  // open the keypad sheet (button text: "Ievadīt ar cipariem" or the compact "Cipari")
+  const open = page.getByRole('button', { name: 'Ievadīt ar cipariem', exact: true })
+    .or(page.getByRole('button', { name: 'Cipari', exact: true })).first();
+  await open.click();
+  await page.getByText('Notīrīt', { exact: true }).click().catch(() => {}); // clear the readout
+  await sleep(150);
   for (const d of String(Math.round(value))) {
-    await btn(d).click();
-    await sleep(60);
+    await page.getByRole('button', { name: d, exact: true }).first().click();
+    await sleep(70);
   }
+  await page.getByRole('button', { name: 'Iegriezt automātā', exact: true }).click(); // apply + close
+  await sleep(700); // reels spin to the typed value
+}
+
+/** Pull the slot-machine lever (a tap commits the guess) and wait for the reveal. */
+async function pullLever() {
+  await page.getByRole('button', { name: /Velc sviru/ }).first().click();
 }
 
 const nice = (n) => (n >= 100_000 ? Math.round(n / 1000) * 1000 : n >= 10_000 ? Math.round(n / 500) * 500 : n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
@@ -134,41 +146,45 @@ async function waitReveal() {
 }
 
 // ─── flow ─────────────────────────────────────────────────────────────────────
+/** A stall tile launches free play directly; its name also carries "rekords N", so match loosely. */
+const stall = (label) => page.getByRole('button', { name: new RegExp(label) }).first();
+/** The round screen is ready once the keypad-open control is on screen. */
+const roundReady = () => page.getByRole('button', { name: 'Ievadīt ar cipariem', exact: true })
+  .or(page.getByRole('button', { name: 'Cipari', exact: true })).first().waitFor({ timeout: 30_000 });
+const playBtn = () => page.getByRole('button', { name: /SPĒLĒT/ }).first();
+
 try {
   console.log('1. home');
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await btn('Izlaist').waitFor({ timeout: 90_000 });
   await btn('Izlaist').click();
-  await btn('Spēlēt šodien').waitFor({ timeout: 30_000 });
+  await playBtn().waitFor({ timeout: 30_000 });
   await settle();
   await capture('01-home');
 
   console.log('2. flats round');
-  await btn('Dzīvokļi').click();
-  await btn('Rīga').click();
-  await page.getByRole('button', { name: /Brīvā spēle/ }).click();
-  await btn('Uzmini!').waitFor({ timeout: 30_000 });
+  await stall('Dzīvokļi').click();           // stall tile → 10-round free play
+  await roundReady();
   await waitPhotos();
-  await typeGuess(await guessFor(0, 0.96));
+  await enterGuess(await guessFor(0, 0.96));
   await sleep(300);
   await capture('02-round');
 
   console.log('3. reveal');
-  await btn('Uzmini!').click();
+  await pullLever();
   await waitReveal();
   await capture('03-reveal');
 
   console.log('4. daily');
-  await page.goto(`${BASE}/daily`, { waitUntil: 'domcontentloaded' });
-  await btn('Spēlēt').waitFor({ timeout: 60_000 });
-  await settle();
-  await btn('Spēlēt').click();
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await playBtn().waitFor({ timeout: 60_000 });
+  await playBtn().click();                    // daily not played yet → /play/daily
   const factors = [0.97, 1.04, 0.85, 1.03, 0.95]; // 🟩🟩🟨🟩🟩
   for (let i = 0; i < 5; i++) {
-    await btn('Uzmini!').waitFor({ timeout: 30_000 });
+    await roundReady();
     await waitPhotos(10_000);
-    await typeGuess(await guessFor(i, factors[i]));
-    await btn('Uzmini!').click();
+    await enterGuess(await guessFor(i, factors[i]));
+    await pullLever();
     await waitReveal();
     if (await btn('Rezultāts').isVisible()) await btn('Rezultāts').click();
     else await btn('Nākamais').click();
@@ -179,17 +195,15 @@ try {
 
   console.log('5. cars round');
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-  await btn('Spēlēt šodien').or(btn('Šodien jau izspēlēts')).first().waitFor({ timeout: 60_000 });
-  await btn('Auto').click();
-  await btn('Latvija').click();
-  await page.getByRole('button', { name: /Brīvā spēle/ }).click();
-  await btn('Uzmini!').waitFor({ timeout: 30_000 });
+  await stall('Auto').waitFor({ timeout: 60_000 });
+  await stall('Auto').click();               // stall tile → 10-round free play
+  await roundReady();
   await waitPhotos();
-  await typeGuess(await guessFor(0, 1.03));
+  await enterGuess(await guessFor(0, 1.03));
   await sleep(300);
   await capture('05-cars');
 
-  console.log('6. profile with username');
+  console.log('6. username + leaderboard');
   const username = `demo_${Math.random().toString(36).replace(/[^a-z0-9]/g, "").slice(0, 4)}`; // 3-16 chars, must not look like player_xxxxxx
   await page.goto(`${BASE}/profile`, { waitUntil: 'domcontentloaded' });
   await btn('Izvēlēties lietotājvārdu').waitFor({ timeout: 60_000 });
@@ -199,9 +213,23 @@ try {
   await input.fill(username);
   await sleep(300);
   await btn('Saglabāt').click();
-  await page.getByText(username).first().waitFor({ timeout: 30_000 });
-  await settle();
-  await capture('06-friends');
+  await page.getByText(username).first().waitFor({ timeout: 30_000 }); // username set → no sign-in banner on the board
+
+  // The live global board has <3 real players, so return representative demo rows for the
+  // screenshot. This only fulfils the read RPC in the browser — nothing is written to the DB.
+  // No my_rank mock: the demo account has no daily results, so real my_rank → null and the
+  // podium + places 4-7 list render with no pinned "Tu" bar (a clean bottom edge).
+  const demoBoard = [
+    ['anna_r', 4820], ['toms88', 4610], ['līga_k', 4475],
+    ['edgars_v', 4190], ['kristaps', 3980], ['ieva.m', 3765], ['rolands_b', 3540],
+  ].map(([u, total], i) => ({ rank: i + 1, user_id: `demo-${i}`, username: u, avatar: null, total, is_me: false }));
+  await page.route('**/rpc/leaderboard**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(demoBoard) }));
+  await page.goto(`${BASE}/leaderboard`, { waitUntil: 'domcontentloaded' });
+  await page.getByText('anna_r').first().waitFor({ timeout: 30_000 }); // podium rendered
+  await sleep(1800); // let the grow-up / rise-in animations finish
+  await capture('06-leaderboard');
+  await page.unroute('**/rpc/leaderboard**');
 
   // Clean up the demo account (delete_me RPC as the browser's anonymous user).
   const token = await page.evaluate(() => {
