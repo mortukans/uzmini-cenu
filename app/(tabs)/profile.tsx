@@ -17,9 +17,8 @@ import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
 import { isAutoUsername, useAuth } from '../../src/auth/store';
 import { isConfigured } from '../../src/env';
-import { clearAll, getDailyStreak, getHintTokens, getPrefs, getSoloBests, getStickers, setOnboarded, setPrefs, type SoloBests } from '../../src/game/storage';
+import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, setOnboarded, setPrefs } from '../../src/game/storage';
 import { useLevel } from '../../src/game/useLevel';
-import { formatInt } from '../../src/game/format';
 import { STICKERS, countOwned } from '../../src/game/stickers';
 import { openFeedback } from '../../src/feedback/feedback';
 import { useShakePref } from '../../src/feedback/useShakeToReport';
@@ -40,8 +39,6 @@ const SITE = 'https://mortukans.github.io/uzmini-cenu';
 const CONTACT_EMAIL = 'mortukans@gmail.com';
 const USERNAME_RE = /^[a-z0-9_]{3,16}$/;
 /** Records card order (design 09): Dzīvokļi · Mājas · Auto · Visi. */
-const RECORD_CATS = ['flats', 'houses', 'cars', 'all'] as const;
-const fmt = (n: number) => formatInt(n, currentLang());
 const BUG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9 8a3 3 0 0 1 6 0M12 12v8M7 13H3M21 13h-4M7 17l-3 2M17 17l3 2M7.5 9.5 5 7M16.5 9.5 19 7"/></svg>';
 const BULB_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>';
 
@@ -58,7 +55,6 @@ function Profile() {
   const [editing, setEditing] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [bests, setBests] = useState<SoloBests>({});
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
   const lv = useLevel();
@@ -71,7 +67,6 @@ function Profile() {
   useFocusEffect(useCallback(() => {
     screenView('profile'); track('profile_view');
     void getPrefs().then((p) => { setHaptics(p.haptics); setHapticsEnabled(p.haptics); setShakeOn(p.shakeToReport); });
-    void getSoloBests().then(setBests);
     void getDailyStreak().then((s) => setDailyStreak(s?.days ?? 0));
     void getHintTokens().then(setTokens);
     // A retired sticker (e.g. 'inferno', removed with streak mode) is not counted.
@@ -218,7 +213,7 @@ function Profile() {
           </>
         )}
 
-        {/* Stats (design 09): two tiles + the free-play records card */}
+        {/* Stats (design 09): two tiles (free-play records card removed by owner 2026-12-10) */}
         <Section title={tr('profile.stats')} />
         <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12, marginTop: 8 }}>
           {[{ n: dailyStreak, label: tr('profile.daily_streak') }, { n: tokens, label: tr('profile.hint_tokens') }].map((tile) => (
@@ -230,17 +225,6 @@ function Profile() {
             </View>
           ))}
         </View>
-        <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ marginTop: 16 }}>
-          <TText variant="bodyBold" color={t.ink}>{tr('profile.records.title')} <TText variant="body" color={t.mute}>· {tr('profile.records.outOf')}</TText></TText>
-          <View style={{ flexDirection: 'row', marginTop: 10 }}>
-            {RECORD_CATS.map((c) => (
-              <View key={c} style={{ flex: 1, alignItems: 'center' }}>
-                <TText color={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: t.fonts.display, fontSize: 19 }}>{fmt(bests[c] ?? 0)}</TText>
-                <TText variant="label" color={t.mute}>{tr(`category.${c}`)}</TText>
-              </View>
-            ))}
-          </View>
-        </StickerCard>
 
         {/* Settings */}
         <Section title={tr('profile.settings')} />
