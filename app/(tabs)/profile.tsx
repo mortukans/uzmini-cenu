@@ -220,17 +220,17 @@ function Profile() {
 
         {/* Stats (design 09): two tiles + the free-play records card */}
         <Section title={tr('profile.stats')} />
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12, marginTop: 8 }}>
           {[{ n: dailyStreak, label: tr('profile.daily_streak') }, { n: tokens, label: tr('profile.hint_tokens') }].map((tile) => (
             <View key={tile.label} style={{ flex: 1 }}>
-              <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ minHeight: 96 }}>
+              <StickerCard stretch fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ minHeight: 96 }}>
                 <TText color={t.ink} style={{ fontFamily: t.fonts.display, fontSize: 30 }}>{tile.n}</TText>
                 <TText variant="body" color={t.ink} style={{ marginTop: 4 }}>{tile.label}</TText>
               </StickerCard>
             </View>
           ))}
         </View>
-        <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ marginTop: 12 }}>
+        <StickerCard fill={t.paper} shadow="md" radius="card" outline={t.line} pad={14} style={{ marginTop: 16 }}>
           <TText variant="bodyBold" color={t.ink}>{tr('profile.records.title')} <TText variant="body" color={t.mute}>· {tr('profile.records.outOf')}</TText></TText>
           <View style={{ flexDirection: 'row', marginTop: 10 }}>
             {RECORD_CATS.map((c) => (
