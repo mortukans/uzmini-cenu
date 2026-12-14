@@ -6,6 +6,8 @@ import versionJson from './src/version.json';
 
 const BUNDLE_ID = 'lv.uzminicenu.app';
 const APP_VERSION = versionJson.version;
+// AdMob app id (public; it ships in Info.plist as GADApplicationIdentifier).
+const ADMOB_IOS_APP_ID = process.env.ADMOB_IOS_APP_ID || 'ca-app-pub-8093231342012061~5071850811';
 // Empty until the uzminicenu.lv domain is owned. No host ⇒ no associated domains /
 // app-link intent filters are registered (web deep links stay off).
 const LINK_HOST = (process.env.EXPO_PUBLIC_UNIVERSAL_LINK_HOST ?? '').trim();
@@ -79,6 +81,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     }],
     // Shake-to-report reads only the accelerometer, which needs no motion permission.
     ['expo-sensors', { motionPermission: false }],
+    // v0.5.1 banner ads. No userTrackingUsageDescription on purpose: no ATT prompt, no IDFA,
+    // so App Review does not treat the app as tracking. GDPR consent is Google's UMP form.
+    ['react-native-google-mobile-ads', { iosAppId: ADMOB_IOS_APP_ID, androidAppId: 'ca-app-pub-3940256099942544~3347511713' }],
     // The Google plugin throws without a valid reversed client id → omit it when unset.
     ...(GOOGLE_IOS_URL_SCHEME.startsWith('com.googleusercontent.apps.')
       ? [['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }] as [string, object]]

@@ -21,6 +21,7 @@ import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, setOnbo
 import { useLevel } from '../../src/game/useLevel';
 import { STICKERS, countOwned } from '../../src/game/stickers';
 import { openFeedback } from '../../src/feedback/feedback';
+import { showAdPrivacyOptions, useAds } from '../../src/monetization/adsConsent';
 import { useShakePref } from '../../src/feedback/useShakeToReport';
 import { SUPPORTED, currentLang, setLang } from '../../src/i18n';
 import { analyticsReset, screenView, track } from '../../src/analytics';
@@ -118,6 +119,7 @@ function Profile() {
     ]);
   };
 
+  const adPrivacy = useAds((st) => st.privacyOptionsRequired);
   const linked = isLinked ? describeIdentities(identities) : null;
 
   const Section = ({ title }: { title: string }) => <TText variant="label" color={t.mute} style={{ marginTop: 20, marginBottom: 8, letterSpacing: 1 }}>{title.toUpperCase()}</TText>;
@@ -285,6 +287,7 @@ function Profile() {
           <Row label={tr('profile.privacy')} onPress={() => { void Linking.openURL(`${SITE}/privacy.html`); }} />
           <Row label={tr('profile.terms')} onPress={() => { void Linking.openURL(`${SITE}/terms.html`); }} />
           <Row label={tr('profile.takedown')} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`); }} />
+          {adPrivacy && <Row label={tr('profile.ad_privacy')} onPress={() => { void showAdPrivacyOptions(); }} />}
           <Row label={tr('profile.delete_account')} onPress={deleteAccount} danger />
         </Card>
 

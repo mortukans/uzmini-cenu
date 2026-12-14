@@ -19,6 +19,7 @@ import { neutrals } from '../src/ui/tirgus/theme';
 import { getDaily } from '../src/api/rpc';
 import { getPrefs } from '../src/game/storage';
 import { isConfigured } from '../src/env';
+import { initAds } from '../src/monetization/adsConsent';
 
 const bg = neutrals.light.bg;
 
@@ -49,6 +50,8 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts(TIRGUS_FONTS);
   const loadTheme = useThemeSetting((s) => s.load);
   useEffect(() => { void bootstrap(); void loadTheme(); }, [bootstrap, loadTheme]);
+  // v0.5.1 banner ads: Google consent form (EEA) after the splash, then the SDK.
+  useEffect(() => { if (ready && fontsLoaded) void initAds(); }, [ready, fontsLoaded]);
   // v0.4.8 C-3: shake-to-report follows the Profile setting (default on).
   useEffect(() => { void getPrefs().then((p) => useShakePref.getState().set(p.shakeToReport)); }, []);
   usePushNotifications();
