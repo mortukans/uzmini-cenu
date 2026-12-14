@@ -1,0 +1,31 @@
+name: Weekly report
+# Every Tuesday 08:00 Riga: emails last Monday–Sunday's App Store and app numbers to the owner.
+# (Tuesday, so Apple has published Sunday's sales.)
+on:
+  schedule:
+    - cron: '0 6 * * 2'
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 'Monday of the week to report (YYYY-MM-DD); empty = last week'
+        required: false
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and send the report
+        env:
+          SUPABASE_URL: https://szlqqshbuswezepvnzsb.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          FROM: ${{ inputs.from }}
+        run: node tools/report/weekly.mjs ${FROM:+--from "$FROM"}
