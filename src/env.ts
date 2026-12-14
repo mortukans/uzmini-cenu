@@ -10,6 +10,8 @@ const schema = z.object({
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: z.string().url().default('https://eu.i.posthog.com'),
   SENTRY_DSN: z.string().optional(),
+  /** Public AdMob ids (they ship inside the app). Defaults are the real Uzmini Cenu ids. */
+  ADMOB_BANNER_ID: z.string().optional(),
   ADMOB_INTERSTITIAL_ID: z.string().optional(),
   ADMOB_REWARDED_ID: z.string().optional(),
   ADS_ENABLED: z.coerce.boolean().default(false),
@@ -23,12 +25,16 @@ const schema = z.object({
   GOOGLE_IOS_URL_SCHEME: z.string().optional(),
 });
 
+// Filled in from AdMob (Apps → Uzmini Cenu → Ad units → round_bottom_banner).
+const ADMOB_BANNER_DEFAULT = 'ca-app-pub-8093231342012061/2641962742';
+
 const parsed = schema.safeParse({
   SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
   SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key-placeholder',
   POSTHOG_KEY: process.env.EXPO_PUBLIC_POSTHOG_KEY || undefined,
   POSTHOG_HOST: process.env.EXPO_PUBLIC_POSTHOG_HOST || undefined,
   SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
+  ADMOB_BANNER_ID: process.env.EXPO_PUBLIC_ADMOB_BANNER_ID || ADMOB_BANNER_DEFAULT,
   ADMOB_INTERSTITIAL_ID: process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || undefined,
   ADMOB_REWARDED_ID: process.env.EXPO_PUBLIC_ADMOB_REWARDED_ID || undefined,
   ADS_ENABLED: process.env.EXPO_PUBLIC_ADS_ENABLED === 'true',

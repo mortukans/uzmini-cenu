@@ -21,6 +21,7 @@ import { totalScore, pendingCombo } from '../../../game/machine';
 import { CenuAutomats } from './CenuAutomats';
 import { HintIcon, SkipIcon, KeypadIcon } from './lifelineIcons';
 import { KeypadSheet } from './KeypadSheet';
+import { AdBanner } from '../../../monetization/AdBanner';
 import type { CategoryFilter } from '../../../api/types';
 
 const WORLD: Record<string, 'auto' | 'flats' | 'houses' | 'all'> = { cars: 'auto', flats: 'flats', houses: 'houses', all: 'all' };
@@ -141,6 +142,9 @@ export function RoundView({ guess, onGuessChange, onSubmit, onClose, onHint, onS
           </View>
         )}
       </ScrollView>
+
+      {/* v0.5.1: banner ad in the free space at the bottom (nothing when ads are off / no consent / no fill) */}
+      <AdBanner placement={isDaily ? 'round_daily' : 'round_' + cfg.mode} />
 
       <KeypadSheet visible={pad} value={guess} category={category} onApply={onGuessChange} onClose={() => setPad(false)} />
     </SafeAreaView>
