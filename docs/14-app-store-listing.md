@@ -1,7 +1,7 @@
 # 14 App Store listing
 
 Primary locale: Latvian. Additional: English (UK), Russian. The app is free,
-with no ads and no in-app purchases. Site is hosted on GitHub Pages at
+with no in-app purchases and (since 0.5.1) one AdMob banner ad. Site is hosted on GitHub Pages at
 `https://mortukans.github.io/uzmini-cenu/`.
 
 ## FINAL — paste into App Store Connect
@@ -18,9 +18,9 @@ Live listing has only an **en-US** locale (English below ships). 0.5.0 copy (202
 
 ### Promotional text (max 170 chars)
 
-- lv: `Jauns dienas izaicinājums katru dienu 00:05. Bez maksas, bez reklāmām. Šodien: 2 dzīvokļi, māja, auto un kaut kas negaidīts.`
-- en: `A new daily challenge every day at 00:05. Free, no ads. Today: two flats, a house, a car and something unexpected.`
-- ru: `Новый ежедневный вызов каждый день в 00:05. Бесплатно, без рекламы. Сегодня: две квартиры, дом, авто и кое-что неожиданное.`
+- lv: `Jauns dienas izaicinājums katru dienu 00:05. Bez maksas. Šodien: 2 dzīvokļi, māja, auto un kaut kas negaidīts.`
+- en: `A new daily challenge every day at 00:05. Free. Today: two flats, a house, a car and something unexpected.`
+- ru: `Новый ежедневный вызов каждый день в 00:05. Бесплатно. Сегодня: две квартиры, дом, авто и кое-что неожиданное.`
 
 ### Description — Latvian (primary)
 
@@ -45,7 +45,7 @@ UZLĪMES UN LĪMEŅI
 Krāj XP katrā raundā un 24 uzlīmes – no "Acs kā lāzers" par precīzu minējumu līdz "Tirgus karalis" par 8000+ brīvajā spēlē.
 
 BEZ MAKSAS
-Nav reklāmu, nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu un spēlē. Kaut kas nestrādā? Ziņo no lietotnes: Profils → Atsauksmes.
+Nav pirkumu, nav reģistrācijas – tikai izvēlies lietotājvārdu un spēlē. Neliels reklāmas baneris kārtas ekrāna apakšā ļauj spēlei palikt bez maksas. Kaut kas nestrādā? Ziņo no lietotnes: Profils → Atsauksmes.
 
 Spēlē rāda sludinājumu faktus un fotogrāfijas no publiskiem Latvijas
 portāliem ar norādi uz avotu. Kontaktinformācija un precīzas adreses netiek
@@ -78,7 +78,7 @@ STICKERS AND LEVELS
 Earn XP every round and collect 24 stickers – from "Laser eye" for an exact guess to "Market King" for 8,000+ in free play.
 
 FREE
-No ads, no purchases, no sign-up – pick a username and play. Something not working? Report it from the app: Profile → Feedback.
+No purchases, no sign-up – pick a username and play. A small banner ad at the bottom of the round screen keeps the game free. Something not working? Report it from the app: Profile → Feedback.
 
 The game shows listing facts and photos from public Latvian portals, always
 credited and linked to the source. Contact details and exact addresses are
@@ -111,7 +111,7 @@ Uzmini Cenu («Угадай цену») – игра, в которой ты в�
 Получай XP за каждый раунд и собирай 24 наклейки – от «Глаз-лазер» за точную догадку до «Король рынка» за 8000+ в свободной игре.
 
 БЕСПЛАТНО
-Без рекламы, без покупок, без регистрации – просто выбери имя и играй. Что-то не работает? Сообщи из приложения: Профиль → Отзывы.
+Без покупок, без регистрации – просто выбери имя и играй. Небольшой рекламный баннер внизу экрана раунда помогает игре оставаться бесплатной. Что-то не работает? Сообщи из приложения: Профиль → Отзывы.
 
 В игре показаны факты и фотографии объявлений с публичных латвийских
 порталов с указанием источника. Контактные данные и точные адреса не
@@ -177,9 +177,10 @@ Uzmini Cenu («Угадай цену») – игра, в которой ты в�
 | Identifiers: user id (anonymous) | Yes | Yes | No | App functionality |
 | User content: other (username, avatar choice) | Yes | Yes | No | App functionality |
 | Usage data: product interaction (guesses, scores) | Yes | Yes | No | App functionality |
-| Contact info, location, contacts, photos, purchases, financial, diagnostics, advertising data | No | - | - | - |
+| Device ID, Advertising Data, Product Interaction, Coarse Location, Crash/Performance Data (Google Mobile Ads SDK, since 0.5.1) | Yes | No | No | Third-party advertising, Analytics |
+| Contact info, precise location, contacts, purchases, financial | No | - | - | - |
 
-"Data Used to Track You": none. No ATT prompt.
+"Data Used to Track You": none. No ATT prompt (AdMob banner runs without IDFA).
 
 ### App Review notes
 
