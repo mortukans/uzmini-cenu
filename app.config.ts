@@ -72,7 +72,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     }],
     ['expo-notifications', { color: '#F5B840' }],
     'expo-apple-authentication',
-    'expo-audio',
+    // UI sounds only: no background audio (App Review 2.5.4 rejected 0.5.1 for the default
+    // UIBackgroundModes=audio) and no microphone (the default usage text is unused).
+    ['expo-audio', { enableBackgroundPlayback: false, microphonePermission: false }],
     // v0.4.8 C-3 feedback: one screenshot from the photo library (PHPicker). No camera / mic.
     ['expo-image-picker', {
       photosPermission: 'Lets you attach a screenshot to a problem report.',
