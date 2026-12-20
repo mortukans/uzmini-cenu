@@ -21,6 +21,7 @@
  *   duel_finished  {duel_id}                 -> {type:'duel_finished', duelId, url}  (both players)
  *   friend_request {from, to}                -> {type:'friend_request', from}
  *   daily_ready    {day}                     -> {type:'daily_ready', day}          (every user with a token)
+ *   daily_reminder {day}                     -> {type:'daily_ready', day}          (reminder on, not played day; cron 18:00 Riga)
  *   room_invite    {code, from, to: uuid[]}  -> {type:'room_invite', code, url}
  */
 import { serviceClient, assertInternalCaller } from '../_shared/client.ts';
@@ -75,6 +76,11 @@ function copyFor(event: string, lang: Lang, ctx: { from?: Profile; you?: string;
       lv: { title: 'Šodienas 5 cenas gaida', body: `Uzmini Cenu #${dailyNumber(ctx.day)}` },
       ru: { title: 'Сегодняшние 5 цен ждут', body: `Uzmini Cenu #${dailyNumber(ctx.day)}` },
       en: { title: "Today's 5 prices are waiting", body: `Uzmini Cenu #${dailyNumber(ctx.day)}` },
+    },
+    daily_reminder: {
+      lv: { title: 'Šodienas 5 cenas vēl gaida', body: 'Uzmini tās, pirms tirgus aizveras!' },
+      ru: { title: 'Сегодняшние 5 цен всё ещё ждут', body: 'Угадай их, пока рынок не закрылся!' },
+      en: { title: "Today's 5 prices are still waiting", body: 'Guess them before the market closes!' },
     },
     room_invite: {
       lv: { title: `${who} atvēra istabu ${ctx.code}`, body: 'Pievienojies, spēle sāksies drīz' },
@@ -139,6 +145,12 @@ Deno.serve(async (req) => {
   } else if (event === 'daily_ready') {
     const { data } = await db.from('push_tokens').select('user_id').limit(20000);
     recipients = [...new Set((data ?? []).map((r: { user_id: string }) => r.user_id))];
+  } else if (event === 'daily_reminder') {
+    const day = String(payload.day ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'missing_day' }, 400);
+    const { data, error } = await db.rpc('daily_reminder_recipients', { p_day: day });
+    if (error) return json({ error: error.message }, 500);
+    recipients = ((data ?? []) as string[]).map(String);
   } else if (Array.isArray(payload.to)) {
     recipients = (payload.to as unknown[]).map(String);
   } else if (payload.to) {
@@ -230,6 +242,7 @@ function dataFor(event: string, c: { duelId?: string; fromId?: string; day?: str
     case 'friend_request':
       return { type: 'friend_request', from: c.fromId };
     case 'daily_ready':
+    case 'daily_reminder':
       return { type: 'daily_ready', day: c.day, url: `${SCHEME}daily` };
     case 'room_invite':
       return { type: 'room_invite', code: c.code, url: `${SCHEME}room/${c.code}` };

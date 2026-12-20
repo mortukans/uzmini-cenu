@@ -148,6 +148,9 @@ export const listFriends = () =>
 export const registerPushToken = (token: string, platform: 'ios' | 'android' = 'ios') =>
   call<void>('register_push_token', { p_token: token, p_platform: platform });
 export const deleteMe = () => call<void>('delete_me');
+/** Daily reminder push (18:00 Riga, only if today's daily is not played). Default on. Migration 20261220000000. */
+export const getDailyReminder = () => call<boolean>('get_daily_reminder');
+export const setDailyReminder = (on: boolean) => call<void>('set_daily_reminder', { p_on: on });
 
 // ─── identity linking (migration 22) ─────────────────────────────────────────
 /** Anonymous user only: one-time token (10 min) that claim_merge() redeems after signInWithIdToken. */

@@ -5,14 +5,14 @@
  * section (report a problem / suggest an idea) and the "Krati, lai ziņotu" switch.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Linking, Switch, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Switch, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import versionJson from '../../src/version.json';
-import { deleteMe, setUsername as saveUsernameRpc, updateProfile, RpcError } from '../../src/api/rpc';
+import { deleteMe, getDailyReminder, setDailyReminder, setUsername as saveUsernameRpc, updateProfile, RpcError } from '../../src/api/rpc';
 import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
 import { isAutoUsername, useAuth } from '../../src/auth/store';
@@ -21,6 +21,8 @@ import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, setOnbo
 import { useLevel } from '../../src/game/useLevel';
 import { STICKERS, countOwned } from '../../src/game/stickers';
 import { openFeedback } from '../../src/feedback/feedback';
+import { registerPushIfPossible } from '../../src/notifications/usePush';
+import { APP_STORE_REVIEW_URL } from '../../src/game/appReview';
 import { showAdPrivacyOptions, useAds } from '../../src/monetization/adsConsent';
 import { useShakePref } from '../../src/feedback/useShakeToReport';
 import { SUPPORTED, currentLang, setLang } from '../../src/i18n';
@@ -58,6 +60,8 @@ function Profile() {
   const [saving, setSaving] = useState(false);
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
+  const [reminder, setReminder] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const lv = useLevel();
   const [stickerCount, setStickerCount] = useState(0);
   const shakeOn = useShakePref((s) => s.enabled);
@@ -112,7 +116,20 @@ function Profile() {
       { text: tr('profile.delete_confirm'), style: 'destructive', onPress: () => Alert.alert(tr('profile.delete_title2'), tr('profile.delete_body2'), [
         { text: tr('common.cancel'), style: 'cancel' },
         { text: tr('profile.delete_confirm2'), style: 'destructive', onPress: async () => {
-          try { if (isConfigured) await deleteMe(); } catch { /* proceed with local wipe */ }
+          if (deleting) return;
+          setDeleting(true);
+          // Wipe the phone ONLY after the server deleted the account. If that fails
+          // (offline, server error), say so and keep everything: the player can retry.
+          try { if (isConfigured) await deleteMe(); }
+          catch (e) {
+            const code = e instanceof RpcError ? e.code : '';
+            if (code !== 'sign_in_required') { // no session = nothing on the server to delete
+              setDeleting(false);
+              track('account_delete_failed', { code: String(code).slice(0, 40) });
+              Alert.alert(tr('profile.delete_failed_title'), tr('profile.delete_failed_body'), [{ text: tr('common.ok') }]);
+              return;
+            }
+          }
           await clearAll(); analyticsReset(); track('account_deleted'); await signOut(); router.replace('/onboarding');
         } },
       ]) },
@@ -120,6 +137,27 @@ function Profile() {
   };
 
   const adPrivacy = useAds((st) => st.privacyOptionsRequired);
+
+  // Daily reminder (server flag). Turning it on also asks for notification permission;
+  // if iOS has it blocked, offer the system Settings.
+  useEffect(() => {
+    if (!isConfigured) return;
+    let alive = true;
+    getDailyReminder().then((v) => { if (alive) setReminder(v !== false); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [profile?.id]);
+  const toggleReminder = async (v: boolean) => {
+    void haptic.step(); setReminder(v); track('setting_changed', { key: 'daily_reminder', value: v });
+    try { if (isConfigured) await setDailyReminder(v); }
+    catch { setReminder(!v); Alert.alert(tr('common.error')); return; }
+    if (v && Platform.OS !== 'web') {
+      const token = await registerPushIfPossible({ prompt: true });
+      if (!token) Alert.alert(tr('profile.reminder_off_title'), tr('profile.reminder_off_body'), [
+        { text: tr('common.cancel'), style: 'cancel' },
+        { text: tr('profile.open_settings'), onPress: () => { void Linking.openSettings(); } },
+      ]);
+    }
+  };
   const linked = isLinked ? describeIdentities(identities) : null;
 
   const Section = ({ title }: { title: string }) => <TText variant="label" color={t.mute} style={{ marginTop: 20, marginBottom: 8, letterSpacing: 1 }}>{title.toUpperCase()}</TText>;
@@ -249,6 +287,9 @@ function Profile() {
               ))}
             </View>
           </Row>
+          <Row label={tr('profile.daily_reminder')}>
+            <Switch value={reminder} onValueChange={(v) => { void toggleReminder(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
+          </Row>
           <Row label={tr('profile.haptics')}>
             <Switch value={haptics} onValueChange={(v) => { void toggleHaptics(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
           </Row>
@@ -284,6 +325,7 @@ function Profile() {
         {/* Legal */}
         <Section title={tr('profile.legal')} />
         <Card>
+          <Row label={tr('profile.rate_app')} onPress={() => { track('rate_app_tap'); void Linking.openURL(APP_STORE_REVIEW_URL); }} />
           <Row label={tr('profile.privacy')} onPress={() => { void Linking.openURL(`${SITE}/privacy.html`); }} />
           <Row label={tr('profile.terms')} onPress={() => { void Linking.openURL(`${SITE}/terms.html`); }} />
           <Row label={tr('profile.takedown')} onPress={() => { void Linking.openURL(`mailto:${CONTACT_EMAIL}`); }} />

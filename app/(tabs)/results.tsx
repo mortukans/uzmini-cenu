@@ -15,8 +15,8 @@
  *  - few (<3 players): you take your real podium column; empty places are dashed
  *    outlines ("brīva vieta"); a plain "Uzaicināt draugus" button under it. No pinned bar.
  */
-import { useEffect } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -211,6 +211,14 @@ function Board() {
 
   const board = useQuery({ queryKey: ['leaderboard', scope, period], queryFn: () => leaderboard(scope, period), enabled: isConfigured });
   const standing = useQuery({ queryKey: ['standing', scope, period], queryFn: () => myStanding(scope, period), enabled: isConfigured && hasUsername });
+  // Pull to refresh: board + your standing.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    track('results_refresh');
+    try { await Promise.all([board.refetch(), hasUsername ? standing.refetch() : Promise.resolve()]); } finally { setRefreshing(false); }
+  }, [board, standing, hasUsername]);
+  const refresh = <RefreshControl refreshing={refreshing} onRefresh={() => { void onRefresh(); }} tintColor={t.mute} />;
 
   const boardLoading = isConfigured && board.isPending;
   const rows = board.data ?? [];
@@ -288,14 +296,14 @@ function Board() {
           <StickerButton fill={t.paper} radius="button" shadow="sm" onPress={() => { void board.refetch(); }} style={{ paddingHorizontal: 20, paddingVertical: 10 }}><TText variant="bodyBold" color={t.ink}>{tr('common.retry')}</TText></StickerButton>
         </View>
       ) : full ? (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 0, paddingBottom: pinned ? 16 : TAB_CLEAR }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 0, paddingBottom: pinned ? 16 : TAB_CLEAR }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
           <Podium byRank={byRank} reduce={reduce} onTap={onTap} />
           <View style={{ borderTopWidth: 2.5, borderColor: t.line, marginTop: 14, paddingTop: 14, gap: 6 }}>
             {rest.map((r, i) => <ListRow key={r.user_id} item={r} index={i} reduce={reduce} onTap={onTap} />)}
           </View>
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 0, paddingBottom: TAB_CLEAR }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 0, paddingBottom: TAB_CLEAR }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
           <Podium byRank={byRank} reduce={reduce} onTap={onTap} />
           <InviteButton reduce={reduce} onInvite={onInvite} />
         </ScrollView>

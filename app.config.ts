@@ -24,6 +24,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
+  // Localised iOS permission texts (InfoPlist.strings per language).
+  locales: { lv: './locales/lv.json', ru: './locales/ru.json', en: './locales/en.json' },
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: false,

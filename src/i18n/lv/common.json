@@ -19,7 +19,9 @@
     "error": "Kaut kas nogāja greizi",
     "eur": "€",
     "screenErrorTitle": "Kaut kas nogāja greizi",
-    "screenErrorBody": "Šis ekrāns saskārās ar kļūdu. Spēle nav zaudēta — mēģini vēlreiz."
+    "screenErrorBody": "Šis ekrāns saskārās ar kļūdu. Spēle nav zaudēta — mēģini vēlreiz.",
+    "notFoundTitle": "Šī lapa nav atrodama",
+    "notFoundBody": "Saite ir novecojusi vai kļūdaina. Tirgus gan ir vietā!"
   },
   "category": {
     "flats": "Dzīvokļi",
@@ -401,7 +403,14 @@
     "records": {
       "title": "Rekordi brīvajā spēlē",
       "outOf": "no 10 000"
-    }
+    },
+    "delete_failed_title": "Kontu neizdevās dzēst",
+    "delete_failed_body": "Nav savienojuma ar serveri. Nekas netika dzēsts — pārbaudi internetu un mēģini vēlreiz.",
+    "daily_reminder": "Atgādinājums 18:00",
+    "reminder_off_title": "Paziņojumi ir izslēgti",
+    "reminder_off_body": "Lai saņemtu atgādinājumu, atļauj paziņojumus iPhone iestatījumos.",
+    "open_settings": "Atvērt iestatījumus",
+    "rate_app": "Novērtēt lietotni"
   },
   "rewards": {
     "level_up": "Jauns līmenis!",

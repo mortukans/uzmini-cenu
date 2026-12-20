@@ -1,5 +1,5 @@
 /** Daily result + share (docs/11 §2.8, share text per docs/02 §3.3). */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { ReceiptView } from '../../src/ui/tirgus/reveal/ReceiptView';
 import { PushPromptSheet } from '../../src/ui/tirgus/PushPromptSheet';
 import { getDailyLocalResult, getDailyStreak, wasPushAsked, setPushAsked, type DailyLocalResult } from '../../src/game/storage';
 import { registerPushIfPossible } from '../../src/notifications/usePush';
+import { maybeAskForReview } from '../../src/game/appReview';
 import { rigaDay } from '../../src/game/time';
 import { currentLang } from '../../src/i18n';
 import { screenView, track } from '../../src/analytics';
@@ -35,6 +36,7 @@ export default function DailyResult() {
   const [streakDays, setStreakDays] = useState(0);
   const [copied, setCopied] = useState(false);
   const [pushPrompt, setPushPrompt] = useState(false); // E-05: Tirgus notify card
+  const dayRef = useRef<string | null>(null);
   // Today's set for THIS user (same cache entry as Home / the Daily tab): tells which daily the screen is about.
   const daily = useQuery({ queryKey: ['daily', uid], queryFn: getDaily, enabled: isConfigured, staleTime: 60_000 });
 
@@ -45,7 +47,9 @@ export default function DailyResult() {
     let cancelled = false;
     const id = setTimeout(() => {
       void (async () => {
-        if (cancelled || (await wasPushAsked())) return;
+        if (cancelled) return;
+        // Later dailies: maybe Apple's rate-the-app sheet instead (src/game/review.ts rules).
+        if (await wasPushAsked()) { if (dayRef.current) void maybeAskForReview(dayRef.current); return; }
         await setPushAsked();
         if (!cancelled) setPushPrompt(true);
       })();
@@ -68,6 +72,7 @@ export default function DailyResult() {
   const sessionMode = session.config?.mode ?? null;
   const ownSession = sessionMode === 'daily' && sessionActions.poolOwner() === uid;
   const today = daily.data;
+  dayRef.current = today?.day ?? null;
   // One daily on screen, never a mix of two (src/game/dailyResult). null = nothing for it (yet).
   const view = useMemo(() => pickDailyResult({
     session: ownSession ? { mode: sessionMode, phase: session.phase, daily: session.daily, outcomes: session.outcomes, submitted: session.dailySubmitted } : null,

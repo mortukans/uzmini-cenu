@@ -19,7 +19,9 @@
     "error": "Something went wrong",
     "eur": "€",
     "screenErrorTitle": "Something went wrong",
-    "screenErrorBody": "This screen ran into a problem. Your game isn't lost — try again."
+    "screenErrorBody": "This screen ran into a problem. Your game isn't lost — try again.",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This link is old or broken. The market is still here!"
   },
   "category": {
     "flats": "Flats",
@@ -394,7 +396,14 @@
     "records": {
       "title": "Free play records",
       "outOf": "of 10,000"
-    }
+    },
+    "delete_failed_title": "Couldn't delete your account",
+    "delete_failed_body": "No connection to the server. Nothing was deleted — check your internet and try again.",
+    "daily_reminder": "Reminder at 18:00",
+    "reminder_off_title": "Notifications are off",
+    "reminder_off_body": "To get the reminder, allow notifications in iPhone Settings.",
+    "open_settings": "Open Settings",
+    "rate_app": "Rate the app"
   },
   "rewards": {
     "level_up": "Level up!",
