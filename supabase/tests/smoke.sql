@@ -196,7 +196,8 @@ begin
   assert dr.results ? '1' and (dr.results -> '1') ? u1::text and (dr.results -> '1') ? u2::text, 'results.1 has both';
   assert dr.scores ? u1::text, 'scores cache updated';
 
-  -- late guess: force the deadline into the past, next write closes round 2 -> round_closed for a round-2 token
+  -- late guess: it is refused, and the refusal rolls the whole call back, the round change included.
+  -- The round is closed by the app's poke (or the 10 s sweep) instead. All cases: duel_deadline.sql
   update duels set round_deadline = now() - interval '10 seconds' where id = did;
   begin
     perform public.submit_guess(toks -> 1 ->> 'token', 1000, null);
@@ -204,8 +205,11 @@ begin
   exception when others then
     assert sqlerrm in ('round_closed', 'too_late'), format('expected round_closed/too_late, got %s', sqlerrm);
   end;
+  select count(*) into n from guesses where context_id = did::text and round_no = 2;
+  assert n = 0, 'late guess is not stored';
+  perform public.poke('duel', did::text);
   select * into dr from duels where id = did;
-  assert dr.current_round = 3, format('overdue round 2 closed on next write, now %s', dr.current_round);
+  assert dr.current_round = 3 and dr.results ? '2', format('overdue round 2 closed by poke, now %s', dr.current_round);
   raise notice 'duel: ok';
 end $$;
 

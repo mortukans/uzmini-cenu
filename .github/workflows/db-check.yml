@@ -32,12 +32,11 @@ jobs:
           supabase db start
           psql "$DB_URL" -Atc "select version()" -c "select max(version), count(*) from supabase_migrations.schema_migrations" -c "select count(*) from daily_sets"
           psql "$DB_URL" -At -c "$SNAP" > /tmp/before.txt; wc -l /tmp/before.txt
-      # smoke.sql stops at its duel "overdue round" assertion, with and without the new migration: the error it
-      # raises also rolls back the round change (the 10 s sweep does it instead). So: same output before and after.
       - name: Before - the two bugs are there
         run: |
           psql "$DB_URL" -v expect=old -f supabase/tests/reminder_and_replay.sql
-          { psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 || true; } | grep -E 'NOTICE|ERROR' | tee /tmp/smoke.before
+          psql "$DB_URL" -f supabase/tests/smoke.sql
+          psql "$DB_URL" -f supabase/tests/duel_deadline.sql
       - name: Apply the new migration the way `db push` does
         run: |
           mv "/tmp/$NEW" supabase/migrations/
@@ -47,12 +46,31 @@ jobs:
           echo "what changed:"; diff /tmp/before.txt /tmp/after.txt || true
           test "$(comm -23 <(sort /tmp/before.txt) <(sort /tmp/after.txt) | wc -l)" = 3
           test "$(comm -13 <(sort /tmp/before.txt) <(sort /tmp/after.txt) | wc -l)" = 2
-      - name: After - fixed, smoke test unchanged, applying twice is harmless
+      - name: After - fixed, smoke test passes, applying twice is harmless
         run: |
           psql "$DB_URL" -v expect=new -f supabase/tests/reminder_and_replay.sql
-          { psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 || true; } | grep -E 'NOTICE|ERROR' | diff /tmp/smoke.before -
+          psql "$DB_URL" -f supabase/tests/smoke.sql
+          psql "$DB_URL" -f supabase/tests/duel_deadline.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "supabase/migrations/$NEW"
           psql "$DB_URL" -At -c "$SNAP" | diff /tmp/after.txt -
+      - name: Real cron - a duel both players left ends by itself (separate connections, nobody pokes)
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
+          select ('0000d' || n || '00-0000-4000-8000-000000000000')::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'c' || n || '@example.test', '{}', '{}', true, now(), now() from generate_series(1, 2) n;
+          update profiles set username = 'cron_' || left(id::text, 6) where id::text like '0000d%';
+          insert into friendships (user_id, friend_id, status) values ('0000d100-0000-4000-8000-000000000000', '0000d200-0000-4000-8000-000000000000', 'accepted'), ('0000d200-0000-4000-8000-000000000000', '0000d100-0000-4000-8000-000000000000', 'accepted') on conflict do nothing;
+          SQL
+          as() { echo "select set_config('request.jwt.claims', '{\"sub\":\"0000d$1""00-0000-4000-8000-000000000000\",\"role\":\"authenticated\"}', false)"; }
+          D=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -Atq -c "$(as 1)" -c "select public.invite_duel('0000d200-0000-4000-8000-000000000000') ->> 'duel_id'" | tail -1)
+          TOK=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -Atq -c "$(as 2)" -c "select public.accept_duel('$D') -> 0 ->> 'token'" | tail -1)
+          row() { psql "$DB_URL" -Atc "select status || ' ' || current_round from duels where id = '$D'"; }
+          for r in 1 2 3 4 5; do
+            psql "$DB_URL" -qc "update duels set round_deadline = now() - interval '4 seconds' where id = '$D'"
+            if [ $r = 1 ]; then psql "$DB_URL" -Atq -c "$(as 2)" -c "select public.submit_guess('$TOK', 1000, null)" 2>&1 | tail -1 || true; echo "after the late guess: $(row)"; fi
+            for i in $(seq 1 25); do s=$(row); [ "$s" != "live $r" ] && break; sleep 1; done; echo "round $r left after ${i}s: $s"
+          done
+          test "$(row)" = "finished 5"
       - name: The same guess sent 20 times at once is stored once, every answer is the same
         run: |
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
