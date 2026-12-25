@@ -37,7 +37,7 @@ jobs:
       - name: Before - the two bugs are there
         run: |
           psql "$DB_URL" -v expect=old -f supabase/tests/reminder_and_replay.sql
-          psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 | grep -E 'NOTICE|ERROR' | tee /tmp/smoke.before
+          { psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 || true; } | grep -E 'NOTICE|ERROR' | tee /tmp/smoke.before
       - name: Apply the new migration the way `db push` does
         run: |
           mv "/tmp/$NEW" supabase/migrations/
@@ -50,7 +50,7 @@ jobs:
       - name: After - fixed, smoke test unchanged, applying twice is harmless
         run: |
           psql "$DB_URL" -v expect=new -f supabase/tests/reminder_and_replay.sql
-          psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 | grep -E 'NOTICE|ERROR' | diff /tmp/smoke.before -
+          { psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 || true; } | grep -E 'NOTICE|ERROR' | diff /tmp/smoke.before -
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "supabase/migrations/$NEW"
           psql "$DB_URL" -At -c "$SNAP" | diff /tmp/after.txt -
       - name: The same guess sent 20 times at once is stored once, every answer is the same
