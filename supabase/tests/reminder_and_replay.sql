@@ -5,16 +5,17 @@
 begin;
 select set_config('test.new', (:'expect' = 'new')::text, true);
 
+-- the first 6 characters differ: they become the default username
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
-select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+select ('0000' || lpad(n::text, 2, '0') || '00-0000-4000-8000-000000000000')::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
        'r' || n || '@example.test', '{}', '{}', true, now(), now() from generate_series(1, 7) n;
 insert into push_tokens (user_id, token, platform)
-select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'ExponentPushToken[test' || n || ']', 'ios' from generate_series(1, 6) n;  -- 7 has no token
+select ('0000' || lpad(n::text, 2, '0') || '00-0000-4000-8000-000000000000')::uuid, 'ExponentPushToken[test' || n || ']', 'ios' from generate_series(1, 6) n;  -- 7 has no token
 -- two phones: still one reminder entry
-insert into push_tokens (user_id, token, platform) values ('00000000-0000-0000-0000-000000000101', 'ExponentPushToken[test1b]', 'ios');
+insert into push_tokens (user_id, token, platform) values ('00000100-0000-4000-8000-000000000000', 'ExponentPushToken[test1b]', 'ios');
 
 create function pg_temp.act(n int) returns void language sql as
-  $$ select set_config('request.jwt.claims', format('{"sub":"00000000-0000-0000-0000-0000000001%s","role":"authenticated"}', lpad(n::text, 2, '0')), true) $$;
+  $$ select set_config('request.jwt.claims', format('{"sub":"0000%s00-0000-4000-8000-000000000000","role":"authenticated"}', lpad(n::text, 2, '0')), true) $$;
 create function pg_temp.play(k int) returns void language plpgsql as $$
 declare r jsonb; i int := 0;
 begin
@@ -30,7 +31,7 @@ do $$
 declare
   is_new boolean := current_setting('test.new')::boolean;
   today date := (now() at time zone 'Europe/Riga')::date;
-  u text := '00000000-0000-0000-0000-00000000010';
+  ids uuid[] := array(select ('0000' || lpad(n::text, 2, '0') || '00-0000-4000-8000-000000000000')::uuid from generate_series(1, 7) n);
   got uuid[]; d jsonb; r jsonb; a jsonb; b jsonb; before_rows bigint; t1 jsonb; t2 jsonb; tok text; e text;
 begin
   -- 1 not played · 2 four guesses · 3 five guesses, no username, no row · 4 submitted · 5 switched off · 6 solo guesses only · 7 no token
@@ -41,9 +42,9 @@ begin
   perform pg_temp.act(6);
   for r in select * from jsonb_array_elements(public.get_rounds('all', null, 6)) loop perform public.submit_guess(r ->> 'token', 10000, null); end loop;
 
-  select array_agg(x order by x) into got from public.daily_reminder_recipients(today) x where x::text like u || '%';
-  assert got = case when is_new then array[(u||'1')::uuid, (u||'2')::uuid, (u||'6')::uuid]
-                    else array[(u||'1')::uuid, (u||'2')::uuid, (u||'3')::uuid, (u||'6')::uuid] end, format('recipients: %s', got);
+  select array_agg(x order by x) into got from public.daily_reminder_recipients(today) x where x = any(ids);
+  assert got = case when is_new then array[ids[1], ids[2], ids[6]]
+                    else array[ids[1], ids[2], ids[3], ids[6]] end, format('recipients: %s', got);
   assert not exists (select 1 from public.daily_reminder_recipients(today + 1)), 'no set for that day -> nobody';
   raise notice 'reminder recipients: ok %', got;
 
@@ -69,7 +70,7 @@ begin
   perform pg_temp.play(5);
   t2 := public.submit_daily();
   assert t1 = t2, 'total stable after repeats';
-  assert (t1 ->> 'total')::int = (select sum(score) from guesses where user_id = (u||'1')::uuid and mode = 'daily'), 'total = stored scores';
+  assert (t1 ->> 'total')::int = (select sum(score) from guesses where user_id = ids[1] and mode = 'daily'), 'total = stored scores';
   raise notice 'daily repeat: ok';
 exception when others then
   if not is_new and sqlerrm = 'already_answered' then raise notice 'old behaviour confirmed: the repeated round is refused'; else raise; end if;
@@ -77,7 +78,7 @@ end $$;
 
 -- free play, duel and room stay single-use; yesterday's token stays dead; another player's token is refused
 do $$
-declare r jsonb; t text; did uuid; u1 uuid := '00000000-0000-0000-0000-000000000101'; u2 uuid := '00000000-0000-0000-0000-000000000102'; rc text; lid bigint;
+declare r jsonb; t text; did uuid; u1 uuid := '00000100-0000-4000-8000-000000000000'; u2 uuid := '00000200-0000-4000-8000-000000000000'; rc text; lid bigint;
 begin
   perform pg_temp.act(7);
   r := public.get_rounds('all', null, 1) -> 0; t := r ->> 'token';

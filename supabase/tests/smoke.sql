@@ -22,23 +22,23 @@ end $$;
 
 -- ─── 2. impersonate a user (creates auth.users row -> profile via trigger) ────
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
-values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+values ('0000a100-0000-4000-8000-000000000000', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
         'smoke1@example.test', '{"provider":"email","providers":["email"]}', '{}', false, now(), now())
 on conflict (id) do nothing;
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
-values ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+values ('0000a200-0000-4000-8000-000000000000', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
         'smoke2@example.test', '{"provider":"email","providers":["email"]}', '{}', false, now(), now())
 on conflict (id) do nothing;
 
 do $$
 begin
-  assert (select count(*) from public.profiles where id in ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002')) = 2,
+  assert (select count(*) from public.profiles where id in ('0000a100-0000-4000-8000-000000000000','0000a200-0000-4000-8000-000000000000')) = 2,
     'handle_new_user trigger must create profiles';
   raise notice 'profiles trigger: ok';
 end $$;
 
 -- auth.uid() reads request.jwt.claims ->> 'sub' (do not set request.jwt.claim.sub: it would win over later switches)
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","is_anonymous":true}', true);
+select set_config('request.jwt.claims', '{"sub":"0000a100-0000-4000-8000-000000000000","role":"authenticated","is_anonymous":true}', true);
 
 -- ─── 2b. set_username: format, uniqueness (case-insensitive), require_username gate ──
 do $$
@@ -57,7 +57,7 @@ begin
   end;
   perform public.set_username('Smoke_One');
   assert (select username from public.profiles where id = auth.uid()) = 'smoke_one', 'username stored lower-case';
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated","is_anonymous":true}', true);
+  perform set_config('request.jwt.claims', '{"sub":"0000a200-0000-4000-8000-000000000000","role":"authenticated","is_anonymous":true}', true);
   begin
     perform public.set_username('SMOKE_ONE');
     raise exception 'duplicate username must fail';
@@ -65,7 +65,7 @@ begin
     assert sqlerrm = 'username_taken', format('expected username_taken, got %s', sqlerrm);
   end;
   perform public.set_username('smoke_two');
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","is_anonymous":true}', true);
+  perform set_config('request.jwt.claims', '{"sub":"0000a100-0000-4000-8000-000000000000","role":"authenticated","is_anonymous":true}', true);
   raise notice 'set_username: ok';
 end $$;
 
@@ -94,14 +94,14 @@ begin
     assert sqlerrm = 'token_expired', format('expected token_expired, got %s', sqlerrm);
   end;
 
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  perform set_config('request.jwt.claims', '{"sub":"0000a200-0000-4000-8000-000000000000","role":"authenticated"}', true);
   begin
     perform private.verify_round_token(tok);
     raise exception 'other user token must fail';
   exception when others then
     assert sqlerrm = 'bad_token', format('expected bad_token for wrong user, got %s', sqlerrm);
   end;
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+  perform set_config('request.jwt.claims', '{"sub":"0000a100-0000-4000-8000-000000000000","role":"authenticated"}', true);
   raise notice 'token roundtrip: ok';
 end $$;
 
@@ -166,7 +166,7 @@ end $$;
 
 -- ─── 6. friends + duel: invite, accept, both guess -> round closes ───────────
 do $$
-declare u1 uuid := '00000000-0000-0000-0000-000000000001'; u2 uuid := '00000000-0000-0000-0000-000000000002';
+declare u1 uuid := '0000a100-0000-4000-8000-000000000000'; u2 uuid := '0000a200-0000-4000-8000-000000000000';
         did uuid; toks jsonb; t jsonb; dr duels; n int;
 begin
   perform public.request_friend(u2);
@@ -211,7 +211,7 @@ end $$;
 
 -- ─── 7. room: create, join, start, tokens, sweep ────────────────────────────
 do $$
-declare u1 uuid := '00000000-0000-0000-0000-000000000001'; u2 uuid := '00000000-0000-0000-0000-000000000002';
+declare u1 uuid := '0000a100-0000-4000-8000-000000000000'; u2 uuid := '0000a200-0000-4000-8000-000000000000';
         rc text; toks jsonb; rr rooms; n int;
 begin
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', u1), true);
@@ -244,7 +244,7 @@ end $$;
 do $$
 declare n int;
 begin
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+  perform set_config('request.jwt.claims', '{"sub":"0000a200-0000-4000-8000-000000000000","role":"authenticated"}', true);
   set local role authenticated;
   begin
     select count(*) into n from public.listings;

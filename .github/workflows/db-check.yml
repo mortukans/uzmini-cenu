@@ -53,9 +53,9 @@ jobs:
         run: |
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
           insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
-          values ('00000000-0000-0000-0000-0000000009aa', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race@example.test', '{}', '{}', true, now(), now());
+          values ('0000bb00-0000-4000-8000-000000000000', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race@example.test', '{}', '{}', true, now(), now());
           SQL
-          C="select set_config('request.jwt.claims', '{\"sub\":\"00000000-0000-0000-0000-0000000009aa\",\"role\":\"authenticated\"}', false)"
+          C="select set_config('request.jwt.claims', '{\"sub\":\"0000bb00-0000-4000-8000-000000000000\",\"role\":\"authenticated\"}', false)"
           TOK=$(psql "$DB_URL" -Atq -c "$C" -c "select public.get_daily() -> 'rounds' -> 0 ->> 'token'" | tail -1)
           for i in $(seq 1 20); do
             psql "$DB_URL" -v ON_ERROR_STOP=1 -Atq -c "$C" -c "select public.submit_guess('$TOK', $((10000 + i)), 4000)" > /tmp/race.$i 2>&1 &
@@ -63,7 +63,7 @@ jobs:
           for i in $(seq 1 20); do tail -1 /tmp/race.$i; done | sort | uniq -c
           test "$(for i in $(seq 1 20); do tail -1 /tmp/race.$i; done | sort -u | wc -l)" = 1
           grep -q price_eur /tmp/race.1
-          test "$(psql "$DB_URL" -Atc "select count(*) from guesses where user_id = '00000000-0000-0000-0000-0000000009aa'")" = 1
+          test "$(psql "$DB_URL" -Atc "select count(*) from guesses where user_id = '0000bb00-0000-4000-8000-000000000000'")" = 1
       - name: Undo gives back exactly the database from before, then it applies again
         run: |
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/undo/20261225000000_undo.sql
