@@ -211,6 +211,9 @@ export default function PlayScreen() {
       <TirgusThemeProvider>
         {view === 'play' ? (
           <RoundView
+            // A fresh machine per listing: the lever locks after a pull, and a round replaced
+            // without a reveal (expired token) would otherwise come up with a dead lever.
+            key={round.id}
             guess={guess}
             onGuessChange={setGuess}
             onSubmit={onSubmit}

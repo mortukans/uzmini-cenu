@@ -101,6 +101,7 @@ function DuelInner() {
   const [myResults, setMyResults] = useState<Record<number, GuessResult>>({});
   const [oppGuessed, setOppGuessed] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [gateDone, setGateDone] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const roundStart = useRef<number>(Date.now());
@@ -218,7 +219,10 @@ function DuelInner() {
         markAnswered(n);
         if (code !== 'already_answered') Alert.alert(t('duel.tooLate'));
         void refetch();
-      } else Alert.alert(t('error'), t(`err.${code}`, { defaultValue: t('err.unknown') }));
+      } else {
+        setAttempt((x) => x + 1); // unlock the lever: the round can still be answered
+        Alert.alert(t('error'), t(`err.${code}`, { defaultValue: t('err.unknown') }));
+      }
     } finally { setBusy(false); }
   };
 
@@ -358,7 +362,7 @@ function DuelInner() {
                 <TText variant="label" color={th.accent.inkOnAccent} style={{ fontFamily: th.fonts.text700 }}>{t('duel.oppGuessed', { name: oppName })}</TText>
               </StickerCard>
             ) : null}</View>}
-            submitting={busy} onSubmit={(g) => void onSubmit(state.round, g)} onClose={confirmClose}
+            submitting={busy} attempt={attempt} onSubmit={(g) => void onSubmit(state.round, g)} onClose={confirmClose}
           />
         </View>
       );
