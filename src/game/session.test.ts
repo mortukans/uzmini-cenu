@@ -30,7 +30,7 @@ vi.mock('../auth/store', () => ({ useAuth: { getState: () => authState } }));
 vi.mock('../env', () => ({ isConfigured: true, env: {} }));
 vi.mock('../analytics', () => ({ track: vi.fn() }));
 vi.mock('./storage', () => ({
-  bumpDailyStreak: vi.fn(async () => 1), getDailyProgress: vi.fn(async () => null), getHintTokens: vi.fn(async () => 0),
+  bumpDailyStreak: vi.fn(async () => 1), getDailyProgress: vi.fn(async () => null), getDailyLocalResult: vi.fn(async () => null), getHintTokens: vi.fn(async () => 0),
   recordSoloBest: vi.fn(async () => ({ previous: 0, isRecord: false })), setDailyLocalResult: vi.fn(async () => {}),
   setDailyProgress: vi.fn(async () => {}), setHintTokens: vi.fn(async () => {}),
   addXp: vi.fn(async () => 0), getXp: vi.fn(async () => 0),
@@ -41,7 +41,7 @@ vi.mock('./storage', () => ({
 import { RpcError } from '../api/rpc';
 import { STAGED_TIMEOUT_MS } from './machine';
 import { sessionActions, toStored, useSession } from './session';
-import { addXp, bumpDailyStreak, recordSoloBest, setDailyLocalResult, setDailyProgress, setHintTokens } from './storage';
+import { addXp, bumpDailyStreak, getDailyLocalResult, getDailyProgress, recordSoloBest, setDailyLocalResult, setDailyProgress, setHintTokens } from './storage';
 
 const round = (id: number): Round => ({
   id, category: 'flats', region: 'riga', location: 'Purvciems', attributes: { m2: 65, rooms: 3 },
@@ -430,7 +430,8 @@ describe('daily: local result (what /daily/result reads)', () => {
     await flush();
 
     // submit_daily is still in flight: the local record already belongs to today.
-    expect(rpc.submitDaily).toHaveBeenCalledTimes(1);
+    // (Sent twice on purpose: right after the last guess, and again by the summary; the RPC is idempotent.)
+    expect(rpc.submitDaily).toHaveBeenCalledTimes(2);
     expect(useSession.getState().dailySubmitted).toBeNull();
     expect(writes()).toHaveLength(1);
     expect(writes()[0]).toMatchObject({ day: DAY, number: 339, total: 4000, grid: GRID, synced: false });
@@ -474,5 +475,125 @@ describe('daily: local result (what /daily/result reads)', () => {
     expect(s.dailySubmitted).toEqual({ total: 2357, grid: GRID, shareText: null, synced: true });
     expect(setDailyLocalResult).not.toHaveBeenCalled();
     expect(rpc.submitDaily).not.toHaveBeenCalled();
+  });
+
+  // ── 0.5.2 bug hunt (2026-12-25) ──────────────────────────────────────────
+  const guess = async (score = 800) => {
+    rpc.submitGuess.mockResolvedValueOnce({ price_eur: 50000, score, guess_eur: 50000, source_url: 'https://ss.com/x' });
+    sessionActions.submit(50000);
+    await flush();
+    sessionActions.revealDone();
+    await flush();
+  };
+  const next = async () => { sessionActions.next(); await flush(); await flush(); };
+  const start = async (n = 5) => {
+    rpc.getDaily.mockResolvedValue({ day: DAY, number: 339, rounds: pool(n), already_played: false, result: null });
+    await sessionActions.startSession({ mode: 'daily', sessionId: 'daily' });
+    await flush(); await flush();
+  };
+  const stored = (n: number) => Array.from({ length: n }, (_, i) => ({
+    round_no: i + 1, listing_id: i + 1, guess: 50000, price: 50000, score: 800, err: 0, cell: '🟩', hints: [],
+    location: null, title_hint: null, thumb: null, source_url: '',
+  }));
+
+  it('the board gets the result with the last guess, even when the app is left on the last reveal', async () => {
+    authState.hasUsername = true;
+    rpc.submitDaily.mockResolvedValue({ total: 4000, grid: GRID, share_text: '' });
+    await start();
+    for (let i = 0; i < 4; i++) { await guess(); await next(); }
+    expect(rpc.submitDaily).not.toHaveBeenCalled();
+    await guess(); // no next(): still on the reveal
+    expect(useSession.getState().phase).toBe('REVEALED');
+    expect(rpc.submitDaily).toHaveBeenCalledTimes(1);
+  });
+
+  it('a guess the server already has does not lock the daily: on to the next round', async () => {
+    await start();
+    rpc.submitGuess.mockRejectedValueOnce(new RpcError('already_answered'));
+    sessionActions.submit(50000);
+    await flush(); await flush();
+    expect(useSession.getState().phase).toBe('GUESSING');
+    expect(useSession.getState().rounds[0].id).toBe(2);
+    expect(useSession.getState().roundNo).toBe(2);
+    // ... and the set still ends: 4 outcomes here, the full result from the server.
+    authState.hasUsername = true;
+    rpc.submitDaily.mockResolvedValue({ total: 3900, grid: GRID, share_text: '' });
+    for (let i = 0; i < 4; i++) { await guess(); await next(); }
+    expect(useSession.getState().phase).toBe('SUMMARY');
+    expect(useSession.getState().dailySubmitted).toMatchObject({ total: 3900, synced: true });
+  });
+
+  it('already_answered on the last round finishes the set with the server total', async () => {
+    authState.hasUsername = true;
+    rpc.submitDaily.mockResolvedValue({ total: 3900, grid: GRID, share_text: '' });
+    await start();
+    for (let i = 0; i < 4; i++) { await guess(); await next(); }
+    rpc.submitGuess.mockRejectedValueOnce(new RpcError('already_answered'));
+    sessionActions.submit(50000);
+    await flush(); await flush(); await flush();
+    expect(useSession.getState().phase).toBe('SUMMARY');
+    expect(useSession.getState().dailySubmitted).toMatchObject({ total: 3900, synced: true });
+  });
+
+  it("midnight mid-set: today's set starts from round 1, yesterday's rounds are not mixed in", async () => {
+    await start();
+    await guess(); await next(); await guess(); await next();
+    expect(useSession.getState().roundNo).toBe(3);
+    rpc.getDaily.mockResolvedValue({ day: '2026-12-06', number: 340, rounds: pool(5, 100), already_played: false, result: null });
+    rpc.submitGuess.mockRejectedValueOnce(new RpcError('token_expired'));
+    sessionActions.submit(50000);
+    await flush(); await flush(); await flush();
+    const s = useSession.getState();
+    expect(s.daily).toMatchObject({ day: '2026-12-06', number: 340 });
+    expect(s.outcomes).toHaveLength(0);
+    expect(s.roundNo).toBe(1);
+    expect(s.rounds.map((r) => r.id)).toEqual([100, 101, 102, 103, 104]);
+    expect(s.phase).toBe('GUESSING');
+  });
+
+  it('a stale token on the same day: the discarded round comes back, the set still has 5', async () => {
+    await start();
+    await guess(); await next();
+    rpc.submitGuess.mockRejectedValueOnce(new RpcError('bad_token'));
+    sessionActions.submit(50000);
+    await flush(); await flush(); await flush();
+    expect(useSession.getState().outcomes).toHaveLength(1);
+    expect(useSession.getState().rounds.map((r) => r.id)).toEqual([2, 3, 4, 5]);
+  });
+
+  describe('settleDaily (Home, on focus)', () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date(`${DAY}T16:00:00Z`));
+      vi.mocked(getDailyProgress).mockResolvedValue(null);
+      vi.mocked(getDailyLocalResult).mockResolvedValue(null);
+      authState.hasUsername = true;
+    });
+    afterEach(() => { vi.mocked(getDailyProgress).mockResolvedValue(null); vi.mocked(getDailyLocalResult).mockResolvedValue(null); });
+
+    it('all 5 guessed, summary never ran, board already has it: finishes locally (streak, result)', async () => {
+      rpc.getDaily.mockResolvedValue({ day: DAY, number: 339, rounds: pool(5), already_played: true, result: { day: DAY, user_id: 'u', total: 4000, grid: GRID } });
+      rpc.submitDaily.mockResolvedValue({ total: 4000, grid: GRID, share_text: '' });
+      vi.mocked(getDailyProgress).mockResolvedValue({ day: DAY, number: 339, outcomes: stored(5) });
+      expect(await sessionActions.settleDaily()).toBe(true);
+      await flush(); await flush();
+      expect(bumpDailyStreak).toHaveBeenCalledWith(DAY, '2026-12-04');
+      expect(writes().at(-1)).toMatchObject({ day: DAY, total: 4000, synced: true });
+      expect(setDailyProgress).toHaveBeenLastCalledWith(null);
+    });
+
+    it('a result that never reached the server is sent again', async () => {
+      vi.mocked(getDailyLocalResult).mockResolvedValue({ day: DAY, number: 339, total: 4000, grid: GRID, outcomes: stored(5), synced: false });
+      rpc.submitDaily.mockResolvedValue({ total: 4000, grid: GRID, share_text: '' });
+      expect(await sessionActions.settleDaily()).toBe(true);
+      expect(writes()).toEqual([expect.objectContaining({ day: DAY, synced: true })]);
+    });
+
+    it('nothing to do: synced, half played, or an older day', async () => {
+      vi.mocked(getDailyProgress).mockResolvedValue({ day: DAY, number: 339, outcomes: stored(3) });
+      vi.mocked(getDailyLocalResult).mockResolvedValue({ day: '2026-12-04', number: 338, total: 1, grid: GRID, outcomes: stored(5), synced: false });
+      expect(await sessionActions.settleDaily()).toBe(false);
+      expect(rpc.submitDaily).not.toHaveBeenCalled();
+      expect(rpc.getDaily).not.toHaveBeenCalled();
+    });
   });
 });

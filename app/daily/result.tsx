@@ -48,7 +48,7 @@ export default function DailyResult() {
     const id = setTimeout(() => {
       void (async () => {
         if (cancelled) return;
-        // Later dailies: maybe Apple's rate-the-app sheet instead (src/game/review.ts rules).
+        // Later dailies: maybe Apple's rate-the-app sheet instead (src/game/appReview.ts rules).
         if (await wasPushAsked()) { if (dayRef.current) void maybeAskForReview(dayRef.current); return; }
         await setPushAsked();
         if (!cancelled) setPushPrompt(true);
@@ -72,7 +72,6 @@ export default function DailyResult() {
   const sessionMode = session.config?.mode ?? null;
   const ownSession = sessionMode === 'daily' && sessionActions.poolOwner() === uid;
   const today = daily.data;
-  dayRef.current = today?.day ?? null;
   // One daily on screen, never a mix of two (src/game/dailyResult). null = nothing for it (yet).
   const view = useMemo(() => pickDailyResult({
     session: ownSession ? { mode: sessionMode, phase: session.phase, daily: session.daily, outcomes: session.outcomes, submitted: session.dailySubmitted } : null,
@@ -80,6 +79,7 @@ export default function DailyResult() {
     today: today ? { day: today.day, number: today.number, result: today.result } : null,
     clockDay: rigaDay(),
   }), [ownSession, sessionMode, session.phase, session.daily, session.outcomes, session.dailySubmitted, local, today]);
+  dayRef.current = view?.day ?? null;
   // Still reading storage / get_daily: a neutral skeleton, not "no result".
   const settling = local === undefined || (isConfigured && daily.isLoading);
   const synced = view?.synced ?? false;
@@ -144,8 +144,7 @@ export default function DailyResult() {
   }
 
   const dstr = (() => {
-    const d = today?.day ?? new Date().toISOString().slice(0, 10);
-    const [y, m, dd] = d.split('-');
+    const [y, m, dd] = view.day.split('-'); // the daily on screen, not "today" (offline / past midnight)
     return `${dd}.${m}.${y}`;
   })();
   return (

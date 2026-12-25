@@ -17,7 +17,7 @@ import { getDaily, myStanding } from '../../src/api/rpc';
 import { type CategoryFilter } from '../../src/api/types';
 import { useAuth } from '../../src/auth/store';
 import { encodeSessionId } from '../../src/game/machine';
-import { sessionActions } from '../../src/game/session';
+import { sessionActions, useSession } from '../../src/game/session';
 import { getDailyLocalResult, getDailyProgress, getHintTokens, getDailyStreak, getSoloBests, isOnboarded, setPrefs, type DailyLocalResult, type SoloBests } from '../../src/game/storage';
 import { useHomeDaily } from '../../src/game/homeDaily';
 import { dailyShareText, shareDaily } from '../../src/game/dailyShare';
@@ -78,8 +78,19 @@ export default function HomeScreen() {
     setBusyStall(null);
     reloadLocal();
     void daily.refetch();
+    // A daily finished today that never reached the summary / the board: complete it now.
+    void sessionActions.settleDaily().then((changed) => { if (changed) { reloadLocal(); void daily.refetch(); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]));
+
+  // A new day's set arrived (foreground refetch), or a daily was submitted while Home is on screen.
+  const submitted = useSession((st) => st.dailySubmitted);
+  const setDay = daily.data?.day;
+  useEffect(() => { reloadLocal(); }, [setDay, submitted, reloadLocal]);
+  useEffect(() => {
+    if (submitted?.synced) void daily.refetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitted]);
 
   // Server truth first; the per-user local result only covers an anonymous/offline play of today's set.
   const localIsToday = Boolean(local && daily.data && local.day === daily.data.day);
@@ -149,7 +160,7 @@ export default function HomeScreen() {
   const day = daily.data?.day ?? null;
   const revealFor = useRef<string | null>(null);
   const [revealPlayed, setRevealPlayed] = useState<string | null>(null);
-  if (dailyState === 'done' && day && revealFor.current === null && useHomeDaily.getState().pendingReveal === day) {
+  if (dailyState === 'done' && day && revealFor.current !== day && useHomeDaily.getState().pendingReveal === day) {
     revealFor.current = day;
   }
   const animateReveal = dailyState === 'done' && day != null && revealFor.current === day && revealPlayed !== day;
