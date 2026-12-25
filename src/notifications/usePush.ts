@@ -8,14 +8,14 @@
  * Depends on: src/auth/store, src/api/rpc.registerPushToken, ./linking.
  */
 import { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { registerPushToken } from '../api/rpc';
 import { useAuth } from '../auth/store';
 import { isConfigured } from '../env';
-import { go, routeForPush } from './linking';
+import { openPushPath, routeForPush } from './linking';
 
 const LOUD_TYPES = new Set(['duel_invite', 'duel_accepted', 'room_invite', 'friend_request']);
 
@@ -64,17 +64,34 @@ export async function registerPushIfPossible({ prompt = false }: { prompt?: bool
   }
 }
 
+export type PushPermission = 'granted' | 'denied' | 'undetermined' | 'unavailable';
+
+/** iOS notification permission right now. 'unavailable': web / simulator, nothing to ask for. */
+export async function pushPermission(): Promise<PushPermission> {
+  if (!Device.isDevice || Platform.OS === 'web') return 'unavailable';
+  try {
+    const p = await Notifications.getPermissionsAsync();
+    return p.status === 'granted' ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied';
+  } catch { return 'unavailable'; }
+}
+
 export function usePushNotifications() {
   const ready = useAuth((s) => s.ready);
   const uid = useAuth((s) => s.session?.user.id ?? null);
   const registeredFor = useRef<string | null>(null);
   const handledCold = useRef(false);
 
-  // Register once per user id.
+  // Register once per user id. Tried again on every return to the app until it worked:
+  // notifications switched on in iOS Settings, or no connection the first time.
   useEffect(() => {
-    if (!ready || !uid || registeredFor.current === uid) return;
-    registeredFor.current = uid;
-    void registerPushIfPossible();
+    if (!ready || !uid) return;
+    const register = () => {
+      if (registeredFor.current === uid) return;
+      void registerPushIfPossible().then((token) => { if (token) registeredFor.current = uid; });
+    };
+    register();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') register(); });
+    return () => sub.remove();
   }, [ready, uid]);
 
   // Route on tap: warm/background via listener, cold start via last response.
@@ -82,7 +99,7 @@ export function usePushNotifications() {
     if (!ready) return;
     const route = (resp: Notifications.NotificationResponse | null) => {
       const path = routeForPush(resp?.notification.request.content.data);
-      if (path) go(path);
+      if (path) openPushPath(path);
     };
     const sub = Notifications.addNotificationResponseReceivedListener(route);
     if (!handledCold.current) {

@@ -75,6 +75,16 @@ export function routeForUrl(url: string): string | null {
   }
 }
 
+/**
+ * Open a tapped notification. A tab (daily, friends) goes BACK to the existing tabs:
+ * pushing them on top of an open round or yesterday's receipt modal showed a second
+ * copy of the app inside that sheet.
+ */
+export function openPushPath(path: string) {
+  if (path.startsWith('/(tabs)')) router.dismissTo(path as Href);
+  else go(path);
+}
+
 /** Navigate by string path (typed routes are generated at build; keep call sites untyped). */
 export const go = (path: string, replace = false) =>
   replace ? router.replace(path as Href) : router.push(path as Href);

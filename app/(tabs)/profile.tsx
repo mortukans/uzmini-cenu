@@ -4,8 +4,8 @@
  * free-play total per category; replaced "Labākā sērija"). v0.4.8 C-3: new "Atsauksmes"
  * section (report a problem / suggest an idea) and the "Krati, lai ziņotu" switch.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Linking, Platform, Switch, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, AppState, Linking, Switch, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +21,7 @@ import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, setOnbo
 import { useLevel } from '../../src/game/useLevel';
 import { STICKERS, countOwned } from '../../src/game/stickers';
 import { openFeedback } from '../../src/feedback/feedback';
-import { registerPushIfPossible } from '../../src/notifications/usePush';
+import { pushPermission, registerPushIfPossible, type PushPermission } from '../../src/notifications/usePush';
 import { APP_STORE_REVIEW_URL } from '../../src/game/appReview';
 import { showAdPrivacyOptions, useAds } from '../../src/monetization/adsConsent';
 import { useShakePref } from '../../src/feedback/useShakeToReport';
@@ -61,6 +61,8 @@ function Profile() {
   const [dailyStreak, setDailyStreak] = useState(0);
   const [tokens, setTokens] = useState(0);
   const [reminder, setReminder] = useState(true);
+  const [pushState, setPushState] = useState<PushPermission>('unavailable');
+  const reminderTouched = useRef(false);
   const [deleting, setDeleting] = useState(false);
   const lv = useLevel();
   const [stickerCount, setStickerCount] = useState(0);
@@ -123,7 +125,9 @@ function Profile() {
           try { if (isConfigured) await deleteMe(); }
           catch (e) {
             const code = e instanceof RpcError ? e.code : '';
-            if (code !== 'sign_in_required') { // no session = nothing on the server to delete
+            // No session at all = nothing on the server to delete. With a session the same error only
+            // means its token could not be refreshed just now: the account is still there.
+            if (code !== 'sign_in_required' || useAuth.getState().session) {
               setDeleting(false);
               track('account_delete_failed', { code: String(code).slice(0, 40) });
               Alert.alert(tr('profile.delete_failed_title'), tr('profile.delete_failed_body'), [{ text: tr('common.ok') }]);
@@ -138,21 +142,35 @@ function Profile() {
 
   const adPrivacy = useAds((st) => st.privacyOptionsRequired);
 
-  // Daily reminder (server flag). Turning it on also asks for notification permission;
-  // if iOS has it blocked, offer the system Settings.
+  // Daily reminder: the server flag AND the iOS permission. The switch is on only when a reminder
+  // can really arrive. Turning it on asks for the permission; if iOS has it blocked, offer Settings.
+  useEffect(() => {
+    const read = () => { void pushPermission().then(setPushState); };
+    read();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') read(); });
+    return () => sub.remove();
+  }, []);
+  const reminderOn = reminder && (pushState === 'granted' || pushState === 'unavailable');
   useEffect(() => {
     if (!isConfigured) return;
     let alive = true;
-    getDailyReminder().then((v) => { if (alive) setReminder(v !== false); }).catch(() => undefined);
+    reminderTouched.current = false;
+    // A slow answer must not undo a tap made meanwhile.
+    getDailyReminder().then((v) => { if (alive && !reminderTouched.current) setReminder(v !== false); }).catch(() => undefined);
     return () => { alive = false; };
   }, [profile?.id]);
   const toggleReminder = async (v: boolean) => {
+    reminderTouched.current = true;
+    const before = reminder;
     void haptic.step(); setReminder(v); track('setting_changed', { key: 'daily_reminder', value: v });
     try { if (isConfigured) await setDailyReminder(v); }
-    catch { setReminder(!v); Alert.alert(tr('common.error')); return; }
-    if (v && Platform.OS !== 'web') {
-      const token = await registerPushIfPossible({ prompt: true });
-      if (!token) Alert.alert(tr('profile.reminder_off_title'), tr('profile.reminder_off_body'), [
+    catch { setReminder(before); Alert.alert(tr('common.error')); return; }
+    if (v) {
+      await registerPushIfPossible({ prompt: true });
+      const perm = await pushPermission();
+      setPushState(perm);
+      // Only when iOS really blocks them: a failed token request (no connection) is retried later.
+      if (perm === 'denied') Alert.alert(tr('profile.reminder_off_title'), tr('profile.reminder_off_body'), [
         { text: tr('common.cancel'), style: 'cancel' },
         { text: tr('profile.open_settings'), onPress: () => { void Linking.openSettings(); } },
       ]);
@@ -288,7 +306,7 @@ function Profile() {
             </View>
           </Row>
           <Row label={tr('profile.daily_reminder')}>
-            <Switch value={reminder} onValueChange={(v) => { void toggleReminder(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
+            <Switch value={reminderOn} onValueChange={(v) => { void toggleReminder(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
           </Row>
           <Row label={tr('profile.haptics')}>
             <Switch value={haptics} onValueChange={(v) => { void toggleHaptics(v); }} trackColor={{ true: t.score.good.fill, false: t.soft }} thumbColor="#FFFFFF" />
