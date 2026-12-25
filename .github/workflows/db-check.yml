@@ -81,4 +81,4 @@ jobs:
       - name: send-push - type check and fake-backend test
         run: |
           cd supabase/functions && deno check send-push/index.ts
-          deno run --allow-env --allow-read --allow-net ../tests/send_push_test.ts
+          deno run --no-config --node-modules-dir=none --allow-env --allow-read --allow-net ../tests/send_push_test.ts
