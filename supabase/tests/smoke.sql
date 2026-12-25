@@ -215,7 +215,7 @@ declare u1 uuid := '0000a100-0000-4000-8000-000000000000'; u2 uuid := '0000a200-
         rc text; toks jsonb; rr rooms; n int;
 begin
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', u1), true);
-  rc := public.create_room('all', 5) ->> 'code';
+  rc := public.create_room('all', 5::smallint) ->> 'code';
   assert rc ~ '^[BCDFGHJKLMNPQRSTVWXZ]{4}$', 'room code shape';
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', u2), true);
   perform public.join_room(lower(rc));

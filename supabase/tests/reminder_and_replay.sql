@@ -103,7 +103,7 @@ begin
   perform public.submit_guess(t, 1000, null);
   assert pg_temp.err(format('select public.submit_guess(%L, 2000, null)', t)) = 'already_answered', 'duel single use';
 
-  perform pg_temp.act(1); rc := public.create_room('all', 5) ->> 'code';
+  perform pg_temp.act(1); rc := public.create_room('all', 5::smallint) ->> 'code';
   perform pg_temp.act(2); perform public.join_room(rc);
   perform pg_temp.act(1); perform public.start_room(rc); t := public.room_tokens(rc) -> 0 ->> 'token';
   perform public.submit_guess(t, 1000, null);
