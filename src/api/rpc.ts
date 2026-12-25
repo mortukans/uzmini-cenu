@@ -33,6 +33,9 @@ export const getRounds = (category: CategoryFilter = 'all', region: Region | nul
 /** Current availability of listings the player has guessed on (max 50 ids). Never returns prices. */
 export const getListingStatus = (ids: number[]) => call<ListingAvailability[]>('get_listing_status', { p_ids: ids });
 
+/** True when the server never answered (server errors are snake_case codes, see `call`). */
+export const isNetworkError = (e: unknown): boolean => !(e instanceof RpcError) || e.code === 'network' || !/^[a-z][a-z0-9_]*$/.test(e.code);
+
 export const submitGuess = (token: string, guessEur: number, timeMs?: number) =>
   call<GuessResult>('submit_guess', { p_token: token, p_guess: guessEur, p_time_ms: timeMs ?? null });
 
@@ -118,7 +121,10 @@ export async function getRoomPlayers(code: string): Promise<RoomPlayer[]> {
 const PROFILE_COLS = 'id, username, avatar, lang, is_premium, created_at';
 
 export async function getMyProfile(): Promise<Profile | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  // No connection is not "no profile": null would drop the known username, and a finished
+  // daily is only sent to the board with one.
+  if (authError?.name === 'AuthRetryableFetchError') throw new RpcError('network');
   if (!user) return null;
   const { data, error } = await supabase.from('profiles').select(PROFILE_COLS).eq('id', user.id).single();
   if (error) throw new RpcError(error.message);

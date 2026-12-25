@@ -15,7 +15,7 @@ import versionJson from '../../src/version.json';
 import { deleteMe, getDailyReminder, setDailyReminder, setUsername as saveUsernameRpc, updateProfile, RpcError } from '../../src/api/rpc';
 import type { Lang } from '../../src/api/types';
 import { describeIdentities, formatAccount } from '../../src/auth/providers';
-import { isAutoUsername, useAuth } from '../../src/auth/store';
+import { hasNoAccount, isAutoUsername, useAuth } from '../../src/auth/store';
 import { isConfigured } from '../../src/env';
 import { clearAll, getDailyStreak, getHintTokens, getPrefs, getStickers, setOnboarded, setPrefs } from '../../src/game/storage';
 import { useLevel } from '../../src/game/useLevel';
@@ -125,9 +125,9 @@ function Profile() {
           try { if (isConfigured) await deleteMe(); }
           catch (e) {
             const code = e instanceof RpcError ? e.code : '';
-            // No session at all = nothing on the server to delete. With a session the same error only
-            // means its token could not be refreshed just now: the account is still there.
-            if (code !== 'sign_in_required' || useAuth.getState().session) {
+            // No account at all = nothing on the server to delete. Otherwise the same error only
+            // means the token could not be refreshed just now: the account is still there.
+            if (code !== 'sign_in_required' || !(await hasNoAccount())) {
               setDeleting(false);
               track('account_delete_failed', { code: String(code).slice(0, 40) });
               Alert.alert(tr('profile.delete_failed_title'), tr('profile.delete_failed_body'), [{ text: tr('common.ok') }]);

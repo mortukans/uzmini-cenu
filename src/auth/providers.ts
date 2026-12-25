@@ -29,7 +29,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '../api/supabase';
-import { RpcError, claimMerge, prepareMerge, updateProfile } from '../api/rpc';
+import { RpcError, claimMerge, isNetworkError, prepareMerge, updateProfile } from '../api/rpc';
 import { env, isConfigured } from '../env';
 import { migrateLocalUser } from '../game/storage';
 import { currentLang } from '../i18n';
@@ -145,6 +145,22 @@ async function googleIdToken(): Promise<string> {
 // ─── link / restore ──────────────────────────────────────────────────────────
 
 /**
+ * claim_merge right after the session switched. This is the only chance to carry the progress
+ * over (the old session is gone, a second sign-in is 'unchanged'), so a lost request is repeated.
+ * 'merge_expired' on a repeat = the first one did arrive, only its answer was lost.
+ */
+async function claimWithRetry(token: string): Promise<LinkResult> {
+  for (let attempt = 1; ; attempt++) {
+    try { return (await claimMerge(token)).merged ? 'linked' : 'restored'; }
+    catch (e) {
+      if (attempt > 1 && e instanceof RpcError && e.code === 'merge_expired') return 'linked';
+      if (!isNetworkError(e) || attempt >= 4) throw e;
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+    }
+  }
+}
+
+/**
  * Sign in with `provider`; if the device had a session (anonymous or already
  * linked), merge it into the provider account when that one is new, or restore
  * the provider account when it already exists.
@@ -152,15 +168,17 @@ async function googleIdToken(): Promise<string> {
  */
 export async function linkOrSignIn(provider: Provider): Promise<LinkResult> {
   if (!isConfigured) throw new RpcError('provider_unavailable');
-  const { data: { session: before } } = await supabase.auth.getSession();
+  // An error = there IS an account, its token just could not be refreshed. Going on would sign
+  // in without a merge and leave everything played so far behind in the old account.
+  const { data: { session: before }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new RpcError('network');
 
   // 1. merge token while we are still the current user (anonymous OR linked, see
-  //    migration 23). Best effort: a failure here (offline, old backend that still
-  //    rejects non-anonymous callers) only means the progress cannot be carried
-  //    over, sign-in still works.
+  //    migration 23). Refused by the server: the progress cannot be carried over, sign-in
+  //    still works. No connection: stop here, nothing has changed yet and a retry is free.
   let mergeToken: string | null = null;
   if (before) {
-    try { mergeToken = await prepareMerge(); } catch { mergeToken = null; }
+    try { mergeToken = await prepareMerge(); } catch (e) { if (isNetworkError(e)) throw new RpcError('network'); }
   }
 
   // 2. native sheet → id token → Supabase session for the provider user
@@ -174,8 +192,7 @@ export async function linkOrSignIn(provider: Provider): Promise<LinkResult> {
   // 3. carry the previous account's data over (or keep the existing account's data)
   let result: LinkResult = 'restored';
   if (mergeToken) {
-    const r = await claimMerge(mergeToken);
-    result = r.merged ? 'linked' : 'restored';
+    result = await claimWithRetry(mergeToken);
   }
 
   // 3b. move the old uid's LOCAL state (today's daily + its rows, streaks, XP,

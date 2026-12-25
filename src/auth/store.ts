@@ -94,6 +94,9 @@ export const BOOTSTRAP_CAP_MS = 4_000;
 export const SESSION_RETRY_MS = 5_000;
 let opening: Promise<void> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let profileTimer: ReturnType<typeof setTimeout> | null = null;
+/** An Apple / Google sign-in is running: no anonymous account may be created meanwhile. */
+let linking = false;
 
 /**
  * Restore the stored session, or create the device's anonymous account when there is
@@ -112,15 +115,31 @@ function openSession(get: () => AuthState): Promise<void> {
         if (!signInError && data.session) get().setSession(data.session);
       }
     } catch { /* storage / network: retried below */ } finally { opening = null; }
-    if (!get().session) {
-      retryTimer = setTimeout(() => {
-        retryTimer = null;
-        if (get().session) return;
-        void openSession(get).then(() => { if (get().session) void get().refreshProfile(); });
-      }, SESSION_RETRY_MS);
-    }
+    retrySession(get);
   })();
   return opening;
+}
+
+/** Still no session: try again in a moment (not during a provider sign-in, see linkWith). */
+function retrySession(get: () => AuthState) {
+  if (get().session || linking || retryTimer) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (get().session) return;
+    void openSession(get).then(() => { if (get().session) void get().refreshProfile(); });
+  }, SESSION_RETRY_MS);
+}
+
+/**
+ * True when this device really has no account. The store's session alone does not say so: it is
+ * also null while (or after) a stored session could not be refreshed on a weak connection.
+ */
+export async function hasNoAccount(): Promise<boolean> {
+  if (useAuth.getState().session) return false;
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    return !data.session && !error;
+  } catch { return false; }
 }
 
 /** Sequence of syncUser() calls: a slow getUser() answer never overwrites a newer one. */
@@ -181,6 +200,15 @@ export const useAuth = create<AuthState>((set, get) => ({
       get().syncUser(),
     ]);
     if (profile !== undefined) set({ profile, hasUsername: hasChosenUsername(profile) });
+    // Not loaded: never keep the PREVIOUS user's profile for a new session.
+    else if (get().session && get().profile && get().profile!.id !== get().session!.user.id) set({ profile: null, hasUsername: false });
+    if (get().session && !get().profile && profile === undefined && !profileTimer) {
+      // Opened without a connection: until the profile is known the app acts as if there were no username.
+      profileTimer = setTimeout(() => {
+        profileTimer = null;
+        if (get().session && !get().profile) void get().refreshProfile();
+      }, SESSION_RETRY_MS);
+    }
   },
 
   syncUser: async () => {
@@ -220,10 +248,21 @@ type Set = (patch: Partial<AuthState>) => void;
 /** linkOrSignIn + refresh; flags `justRestored` when an existing account with a username came back. */
 async function linkWith(provider: 'apple' | 'google', get: () => AuthState, set: Set): Promise<LinkResult> {
   set({ justRestored: false });
-  const r = await linkOrSignIn(provider);
-  await afterLink(get);
-  set({ justRestored: r === 'restored' && get().hasUsername });
-  return r;
+  // The app opens before the first session exists (BOOTSTRAP_CAP_MS). An anonymous sign-up still
+  // in flight would replace the provider session when its answer arrives: let it finish first
+  // (its account is then merged as usual), and start no new one until this is over.
+  linking = true;
+  try {
+    if (opening) await opening;
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    const r = await linkOrSignIn(provider);
+    await afterLink(get);
+    set({ justRestored: r === 'restored' && get().hasUsername });
+    return r;
+  } finally {
+    linking = false;
+    retrySession(get);
+  }
 }
 
 /** After signInWithIdToken + claim_merge: refresh the session, the authoritative identities and the merged profile. */

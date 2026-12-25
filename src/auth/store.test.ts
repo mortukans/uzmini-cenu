@@ -41,7 +41,7 @@ vi.mock('../api/rpc', () => rpc);
 vi.mock('../api/supabase', () => ({ supabase }));
 vi.mock('../env', () => ({ isConfigured: true, env: {} }));
 
-import { BOOTSTRAP_CAP_MS, SESSION_RETRY_MS, accountSnapshot, linkOutcome, sameIdentities, useAuth, type AccountSnapshot } from './store';
+import { BOOTSTRAP_CAP_MS, SESSION_RETRY_MS, accountSnapshot, hasNoAccount, linkOutcome, sameIdentities, useAuth, type AccountSnapshot } from './store';
 
 const profile = (username: string, id = 'apple-user') => ({ id, username, avatar: null, lang: 'lv' as const, is_premium: false, created_at: '' });
 const sessionOf = (user: Partial<User>) => ({ user } as unknown as Session);
@@ -244,5 +244,70 @@ describe('bootstrap without a connection', () => {
     done({ data: { session: sessionOf(supabase.appleUser) }, error: null });
     await p;
     expect(useAuth.getState().session?.user.id).toBe('apple-user');
+  });
+
+  it('Apple sign-in while the anonymous sign-up is still in flight waits for it (its late answer would replace the Apple session)', async () => {
+    supabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    let answer!: (v: unknown) => void;
+    supabase.auth.signInAnonymously.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    const boot = useAuth.getState().bootstrap();
+    await vi.advanceTimersByTimeAsync(BOOTSTRAP_CAP_MS + 100);
+    expect(useAuth.getState().ready).toBe(true); // the app is open, the player taps Apple
+    providers.linkOrSignIn.mockImplementationOnce(async () => {
+      supabase.auth.getSession.mockResolvedValue({ data: { session: sessionOf(supabase.appleUser) }, error: null });
+      return 'linked';
+    });
+    const link = useAuth.getState().signInWithApple();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(providers.linkOrSignIn).not.toHaveBeenCalled();
+    answer({ data: { session: sessionOf({ id: 'anon-1' }) }, error: null });
+    await boot; await link;
+    expect(useAuth.getState().session?.user.id).toBe('apple-user');
+  });
+
+  it('no anonymous account is created while the Apple sheet is open; a cancel resumes the retries', async () => {
+    supabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    supabase.auth.signInAnonymously.mockResolvedValue({ data: { session: null }, error: { message: 'Failed to fetch' } });
+    await useAuth.getState().bootstrap();
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledTimes(1);
+    let cancel!: (e: Error) => void;
+    providers.linkOrSignIn.mockReturnValueOnce(new Promise((_, rej) => { cancel = rej; }));
+    const link = useAuth.getState().signInWithApple().catch(() => 'cancelled');
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS * 4);
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledTimes(1);
+    supabase.auth.signInAnonymously.mockResolvedValue({ data: { session: sessionOf({ id: 'anon-1' }) }, error: null });
+    cancel(new Error('cancelled'));
+    expect(await link).toBe('cancelled');
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS + 10);
+    expect(useAuth.getState().session?.user.id).toBe('anon-1');
+  });
+
+  it('hasNoAccount: a session that could not be refreshed is still an account', async () => {
+    supabase.auth.getSession.mockResolvedValueOnce(offline);
+    expect(await hasNoAccount()).toBe(false);
+    supabase.auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    expect(await hasNoAccount()).toBe(true);
+  });
+
+  it('a profile that could not be loaded at launch is loaded once the connection is back', async () => {
+    rpc.getMyProfile.mockRejectedValueOnce(new Error('network')).mockResolvedValue(profile('martins'));
+    await useAuth.getState().bootstrap();
+    expect(useAuth.getState().hasUsername).toBe(false);
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS + 10);
+    expect(useAuth.getState().hasUsername).toBe(true);
+  });
+
+  it("a failed profile load keeps the same user's name, never the previous user's", async () => {
+    useAuth.getState().setSession(sessionOf(supabase.appleUser));
+    useAuth.setState({ profile: profile('martins'), hasUsername: true });
+    rpc.getMyProfile.mockRejectedValue(new Error('network'));
+    await useAuth.getState().refreshProfile();
+    expect(useAuth.getState().hasUsername).toBe(true);
+    useAuth.getState().setSession(sessionOf({ id: 'other' }));
+    await useAuth.getState().refreshProfile();
+    expect(useAuth.getState().hasUsername).toBe(false);
+    expect(useAuth.getState().profile).toBeNull();
+    useAuth.setState({ session: null });
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS + 10);
   });
 });
