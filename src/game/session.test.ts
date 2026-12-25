@@ -523,6 +523,28 @@ describe('daily: local result (what /daily/result reads)', () => {
     expect(useSession.getState().dailySubmitted).toMatchObject({ total: 3900, synced: true });
   });
 
+  it('a repeated guess shows the guess the server scored, not the new one', async () => {
+    await start();
+    rpc.submitGuess.mockResolvedValueOnce({ price_eur: 50000, score: 449, guess_eur: 45000, source_url: '' });
+    sessionActions.submit(50000);
+    await flush();
+    sessionActions.revealDone();
+    expect(useSession.getState().outcomes[0]).toMatchObject({ guess: 45000, score: 449, err: 0.1 });
+  });
+
+  it('free play: a guess whose answer was lost does not block the session', async () => {
+    rpc.getRounds.mockResolvedValue(pool(10));
+    await sessionActions.startSession({ mode: 'solo', category: 'all', sessionId: 'solo:all' });
+    await flush(); await flush();
+    rpc.submitGuess.mockRejectedValueOnce(new TypeError('Network request failed')).mockRejectedValueOnce(new RpcError('already_answered'));
+    sessionActions.submit(50000);
+    await flush();
+    await vi.advanceTimersByTimeAsync(700);
+    await flush(); await flush();
+    expect(useSession.getState()).toMatchObject({ phase: 'GUESSING', roundNo: 1 });
+    expect(useSession.getState().rounds[0].id).toBe(2);
+  });
+
   it('already_answered on the last round finishes the set with the server total', async () => {
     authState.hasUsername = true;
     rpc.submitDaily.mockResolvedValue({ total: 3900, grid: GRID, share_text: '' });
@@ -586,6 +608,28 @@ describe('daily: local result (what /daily/result reads)', () => {
       rpc.submitDaily.mockResolvedValue({ total: 4000, grid: GRID, share_text: '' });
       expect(await sessionActions.settleDaily()).toBe(true);
       expect(writes()).toEqual([expect.objectContaining({ day: DAY, synced: true })]);
+    });
+
+    it('submit_daily still in flight while free play has started: Home does not finish the set (and pay the XP) twice', async () => {
+      let progress: Awaited<ReturnType<typeof getDailyProgress>> = null;
+      vi.mocked(getDailyProgress).mockImplementation(async () => progress);
+      vi.mocked(setDailyProgress).mockImplementation(async (p) => { progress = p; });
+      vi.mocked(addXp).mockClear();
+      const answers: Array<(r: unknown) => void> = [];
+      rpc.submitDaily.mockImplementation(() => new Promise((r) => { answers.push(r); }));
+      await start();
+      for (let i = 0; i < 5; i++) { await guess(); await next(); }
+      rpc.getRounds.mockResolvedValue(pool(10, 50));
+      await sessionActions.startSession({ mode: 'solo', category: 'all', sessionId: 'solo:all' });
+      await flush();
+      sessionActions.reset(); // left free play, back on Home
+      const settled = Promise.all([sessionActions.settleDaily(), sessionActions.settleDaily()]);
+      await flush(); await flush();
+      const answer = { total: 4000, grid: GRID, share_text: '' };
+      for (let i = 0; i < 5; i++) { answers.splice(0).forEach((a) => a(answer)); await flush(); await flush(); }
+      await settled;
+      expect(vi.mocked(addXp)).toHaveBeenCalledTimes(1);
+      vi.mocked(setDailyProgress).mockImplementation(async () => {});
     });
 
     it('nothing to do: synced, half played, or an older day', async () => {

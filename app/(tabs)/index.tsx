@@ -10,6 +10,7 @@
  * 10-round free-play total per category.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -78,10 +79,19 @@ export default function HomeScreen() {
     setBusyStall(null);
     reloadLocal();
     void daily.refetch();
-    // A daily finished today that never reached the summary / the board: complete it now.
-    void sessionActions.settleDaily().then((changed) => { if (changed) { reloadLocal(); void daily.refetch(); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid]));
+
+  // A daily finished today that never reached the summary / the board: complete it while Home is on
+  // screen: on focus, on return to the app, and once the username is known (it loads late on a weak
+  // connection, and nothing is sent without it).
+  useFocusEffect(useCallback(() => {
+    const settle = () => { void sessionActions.settleDaily().then((changed) => { if (changed) { reloadLocal(); void daily.refetch(); } }); };
+    settle();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') settle(); });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, hasUsername]));
 
   // A new day's set arrived (foreground refetch), or a daily was submitted while Home is on screen.
   const submitted = useSession((st) => st.dailySubmitted);

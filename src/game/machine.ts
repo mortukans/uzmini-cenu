@@ -117,7 +117,7 @@ export type Action =
   | { type: 'LOAD_FAILED'; error: string }
   | { type: 'PHOTO_READY' }
   | { type: 'SUBMIT'; guess: number; timeMs: number }
-  | { type: 'SUBMIT_OK'; price: number; score: number; sourceUrl?: string; others?: Outcome['others'] }
+  | { type: 'SUBMIT_OK'; price: number; score: number; /** The guess the server scored (an earlier one when this is a repeat). */ guess?: number; sourceUrl?: string; others?: Outcome['others'] }
   | { type: 'SUBMIT_FAILED'; error: string }
   | { type: 'EXTERNAL_REVEAL'; price: number; score?: number; others?: Outcome['others'] }
   | { type: 'REVEAL_DONE' }
@@ -258,7 +258,7 @@ export function reduce(s: SessionState, a: Action): SessionState {
       if (s.config?.waitForOthers && a.others == null) {
         return { ...s, phase: 'WAITING_OTHERS', submitRetries: 0 };
       }
-      const outcome = buildOutcome(s, a.price, a.score, a.sourceUrl, a.others);
+      const outcome = buildOutcome({ ...s, pendingGuess: a.guess ?? s.pendingGuess }, a.price, a.score, a.sourceUrl, a.others);
       return { ...s, phase: 'REVEALING', lastOutcome: outcome, submitRetries: 0 };
     }
 

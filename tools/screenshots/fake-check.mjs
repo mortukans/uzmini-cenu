@@ -5,7 +5,8 @@
  *   2. a daily guess the server already has (lost answer) does not lock the round;
  *   3. a duel guess that failed on the network can be sent again (the lever unlocks);
  *   4. an offline launch with an expired session opens the app within a few seconds,
- *      keeps the account, and recovers when the connection returns.
+ *      keeps the account, and recovers when the connection returns;
+ *   5. a finished daily that never reached the board is sent from Home once back online.
  *
  *   npx expo start --web --port 8097
  *   APP_URL=http://localhost:8097 node tools/screenshots/fake-check.mjs [outDir]
@@ -155,6 +156,21 @@ async function guess({ page, btn }) {
   await x.shot('offline-recovered');
   ok(back >= 0, `back online: today's set loads by itself (${back} ms)`);
   ok(w.signups === 0, 'the account is kept: no new anonymous sign-up');
+  await x.browser.close();
+}
+{ // 5
+  const x = await world(); const { w, page, btn } = x;
+  rounds.forEach((r) => w.guessed.add(r.token)); // all 5 guesses are on the server, submit_daily never arrived
+  await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); },
+    [`u:${ME}:uc.daily.local`, JSON.stringify({ day, number: 359, total: 4000, grid: '🟩🟩🟩🟩🟩', outcomes: [], synced: false })]);
+  w.offline = true;
+  await page.goto(BASE);
+  await btn('Profils', true).first().waitFor({ timeout: 60_000 });
+  await sleep(1000);
+  ok(!w.done, 'unsent daily result: nothing sent while offline');
+  w.offline = false;
+  const sent = await until(async () => w.done, 25_000);
+  ok(sent >= 0, `unsent daily result: sent by itself on Home once back online (${sent} ms)`);
   await x.browser.close();
 }
 process.exit(failed ? 1 : 0);

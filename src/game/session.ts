@@ -360,7 +360,7 @@ async function doSubmit(s: SessionState, gen: number) {
     }
     if (gen !== generation) return;
     if (result) {
-      dispatch({ type: 'SUBMIT_OK', price: result.price_eur, score: result.score, sourceUrl: result.source_url });
+      dispatch({ type: 'SUBMIT_OK', price: result.price_eur, score: result.score, guess: result.guess_eur, sourceUrl: result.source_url });
     } else if (cfg.waitForOthers) {
       // Own guess accepted (or nothing to send); wait for close_round.
       useSession.setState({ phase: 'WAITING_OTHERS' });
@@ -386,6 +386,12 @@ async function doSubmit(s: SessionState, gen: number) {
       // finish the set when this was the last one (submit_daily returns the full result).
       track('daily_round_already_answered', { listing_id: round.id, round_no: s.roundNo });
       dispatch({ type: 'DISCARD_ROUND', answered: true });
+      return;
+    }
+    if (code === 'already_answered' && cfg.mode === 'solo') {
+      // Same lost answer in free play: the token is used up, a retry can never succeed.
+      // Another listing takes this round's place.
+      dispatch({ type: 'DISCARD_ROUND' });
       return;
     }
     dispatch({ type: 'SUBMIT_FAILED', error: code });
@@ -482,7 +488,17 @@ async function awardProgress(cfg: SessionConfig, s: SessionState, deltaXp: numbe
   if (events.length) pushRewards(events);
 }
 
+/** Settles when no daily is being finished (submit_daily can take long on a weak connection). */
+let finishingDaily: Promise<unknown> = Promise.resolve();
+
 async function onSummary(cfg: SessionConfig, s: SessionState) {
+  if (cfg.mode !== 'daily') return finishSession(cfg, s);
+  const run = finishSession(cfg, s);
+  finishingDaily = Promise.allSettled([finishingDaily, run]);
+  await run;
+}
+
+async function finishSession(cfg: SessionConfig, s: SessionState) {
   const total = totalScore(s);
   // XP: every round earns, daily finishing adds a flat bonus. Lifetime XP drives
   // the home HUD level ring (the earning layer; summary/receipt show session XP).
@@ -639,10 +655,19 @@ async function loadDaily(gen: number, config: SessionConfig) {
  *  - the result was stored locally but submit_daily failed (offline) → send it again.
  * Returns true when something changed.
  */
-async function settleDaily(): Promise<boolean> {
+function settleDaily(): Promise<boolean> {
+  const run = settling.then(settleOnce);
+  settling = run.catch(() => undefined);
+  return run;
+}
+/** One at a time: two at once would both see the unfinished set and finish it twice. */
+let settling: Promise<unknown> = Promise.resolve();
+
+async function settleOnce(): Promise<boolean> {
   if (!isConfigured) return false;
-  const st = useSession.getState();
-  if (st.config?.mode === 'daily' && st.phase === 'SUMMARY' && !st.dailySubmitted) return false; // onSummary is on it
+  // Let a running onSummary end first, also when free play has replaced the session meanwhile:
+  // the stored progress is cleared only at its end, and running it twice would pay the XP twice.
+  await finishingDaily;
   const today = rigaDay();
   const progress = await getDailyProgress();
   if (progress?.day === today && progress.outcomes.length >= DAILY_ROUNDS) {
