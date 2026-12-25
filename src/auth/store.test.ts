@@ -6,7 +6,7 @@
  *   without identities; only auth.getUser() may downgrade them.
  * - linkOutcome(): which alert a link / restore deserves.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session, User, UserIdentity } from '@supabase/supabase-js';
 
 type AuthHandler = (event: string, session: Session | null) => void;
@@ -41,7 +41,7 @@ vi.mock('../api/rpc', () => rpc);
 vi.mock('../api/supabase', () => ({ supabase }));
 vi.mock('../env', () => ({ isConfigured: true, env: {} }));
 
-import { accountSnapshot, linkOutcome, sameIdentities, useAuth, type AccountSnapshot } from './store';
+import { BOOTSTRAP_CAP_MS, SESSION_RETRY_MS, accountSnapshot, linkOutcome, sameIdentities, useAuth, type AccountSnapshot } from './store';
 
 const profile = (username: string, id = 'apple-user') => ({ id, username, avatar: null, lang: 'lv' as const, is_premium: false, created_at: '' });
 const sessionOf = (user: Partial<User>) => ({ user } as unknown as Session);
@@ -201,5 +201,48 @@ describe('linkOutcome', () => {
     })).toEqual({ userId: 'apple-user', username: 'test1', providers: ['apple'] });
     expect(accountSnapshot({ session: null, profile: profile('player_abcdef'), hasUsername: false, identities: [] }))
       .toEqual({ userId: null, username: null, providers: [] });
+  });
+});
+
+describe('bootstrap without a connection', () => {
+  const offline = { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch' } };
+  beforeEach(() => { vi.useFakeTimers(); supabase.auth.signInAnonymously.mockReset(); useAuth.setState({ ready: false }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a session that cannot be refreshed is never replaced by a new anonymous account, and is retried', async () => {
+    supabase.auth.getSession.mockResolvedValueOnce(offline);
+    await useAuth.getState().bootstrap();
+    expect(useAuth.getState().ready).toBe(true);
+    expect(useAuth.getState().session).toBeNull();
+    expect(supabase.auth.signInAnonymously).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS + 10); // back online: the default mock has the session
+    expect(useAuth.getState().session?.user.id).toBe('apple-user');
+    expect(supabase.auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('first launch offline: the anonymous account is created once the connection is back', async () => {
+    supabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    supabase.auth.signInAnonymously
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: 'Failed to fetch' } })
+      .mockResolvedValueOnce({ data: { session: sessionOf({ id: 'anon-1' }) }, error: null });
+    await useAuth.getState().bootstrap();
+    expect(useAuth.getState().session).toBeNull();
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS + 10);
+    expect(useAuth.getState().session?.user.id).toBe('anon-1');
+    await vi.advanceTimersByTimeAsync(SESSION_RETRY_MS * 3);
+    expect(supabase.auth.signInAnonymously).toHaveBeenCalledTimes(2);
+  });
+
+  it('the app opens after the cap while the token refresh is still retrying', async () => {
+    let done!: (v: unknown) => void;
+    supabase.auth.getSession.mockReturnValueOnce(new Promise((r) => { done = r; }));
+    const p = useAuth.getState().bootstrap();
+    await vi.advanceTimersByTimeAsync(BOOTSTRAP_CAP_MS - 100);
+    expect(useAuth.getState().ready).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(useAuth.getState().ready).toBe(true);
+    done({ data: { session: sessionOf(supabase.appleUser) }, error: null });
+    await p;
+    expect(useAuth.getState().session?.user.id).toBe('apple-user');
   });
 });

@@ -27,6 +27,11 @@ interface AdsState {
 }
 export const useAds = create<AdsState>(() => ({ canRequestAds: false, privacyOptionsRequired: false }));
 
+const stateFrom = (m: Native, info: { canRequestAds: boolean; privacyOptionsRequirementStatus: string }): AdsState => ({
+  canRequestAds: info.canRequestAds,
+  privacyOptionsRequired: info.privacyOptionsRequirementStatus === m.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
+});
+
 let started = false;
 /** Called once from the root layout. Safe to call when ads are off (no-op). */
 export async function initAds(): Promise<void> {
@@ -35,16 +40,12 @@ export async function initAds(): Promise<void> {
   const m = adsNative();
   if (!m) return;
   try {
-    const info = await m.AdsConsent.gatherConsent();
-    useAds.setState({
-      canRequestAds: info.canRequestAds,
-      privacyOptionsRequired: info.privacyOptionsRequirementStatus === m.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
-    });
+    useAds.setState(stateFrom(m, await m.AdsConsent.gatherConsent()));
   } catch {
     // Consent service unreachable: the SDK may still allow ads from a previous session.
     try {
-      const info = await m.AdsConsent.getConsentInfo();
-      useAds.setState({ canRequestAds: info.canRequestAds });
+      // (and the Profile row to withdraw consent must stay reachable).
+      useAds.setState(stateFrom(m, await m.AdsConsent.getConsentInfo()));
     } catch { /* no ads */ }
   }
   if (!useAds.getState().canRequestAds) return;

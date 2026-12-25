@@ -109,8 +109,11 @@ export type Action =
    * (SUBMITTING / WAITING_OTHERS / REVEALING / REVEALED) stays at index 0.
    */
   | { type: 'ROUNDS_REPLACED'; rounds: Round[] }
-  /** Drop the current round without scoring or counting a skip (bad token, inconsistent state). */
-  | { type: 'DISCARD_ROUND' }
+  /**
+   * Drop the current round without scoring or counting a skip (bad token, inconsistent state).
+   * `answered`: the server already has this round's guess → the round counter moves on too.
+   */
+  | { type: 'DISCARD_ROUND'; answered?: boolean }
   | { type: 'LOAD_FAILED'; error: string }
   | { type: 'PHOTO_READY' }
   | { type: 'SUBMIT'; guess: number; timeMs: number }
@@ -226,7 +229,9 @@ export function reduce(s: SessionState, a: Action): SessionState {
 
     case 'DISCARD_ROUND': {
       if (!s.config || s.phase === 'LOADING' || s.phase === 'SUMMARY') return s;
-      return stage({ ...s, rounds: s.rounds.slice(1), prevPhase: null, lastOutcome: null, deadlineAt: null });
+      const rest = s.rounds.slice(1);
+      if (a.answered && rest.length === 0) return { ...s, rounds: rest, phase: 'SUMMARY', prevPhase: null, lastOutcome: null };
+      return stage({ ...s, rounds: rest, roundNo: a.answered ? s.roundNo + 1 : s.roundNo, prevPhase: null, lastOutcome: null, deadlineAt: null });
     }
 
     case 'LOAD_FAILED':
@@ -281,7 +286,10 @@ export function reduce(s: SessionState, a: Action): SessionState {
 
     case 'NEXT': {
       if (s.phase !== 'REVEALED') return s;
-      const done = s.config?.totalRounds != null && s.outcomes.length >= s.config.totalRounds;
+      // The daily is a fixed set: out of rounds = finished, even when one of them has no
+      // outcome here because the server already had its guess (DISCARD_ROUND answered).
+      const done = (s.config?.totalRounds != null && s.outcomes.length >= s.config.totalRounds)
+        || (s.config?.mode === 'daily' && s.rounds.length <= 1);
       if (done) return { ...s, phase: 'SUMMARY', lastOutcome: null };
       const rest = s.rounds.slice(1);
       return stage({ ...s, rounds: rest, roundNo: s.roundNo + 1, lastOutcome: null, deadlineAt: null });

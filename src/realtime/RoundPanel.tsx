@@ -73,11 +73,13 @@ interface RoundPanelProps {
   header?: ReactNode;
   disabled?: boolean;
   submitting?: boolean;
+  /** Bump after a failed submit: a fresh lever (it locks after a pull), the guess stays. */
+  attempt?: number;
   onSubmit: (guessEur: number) => void;
   onClose?: () => void;
 }
 
-function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onDeadline, header, disabled, submitting, onSubmit, onClose }: RoundPanelProps) {
+function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onDeadline, header, disabled, submitting, attempt = 0, onSubmit, onClose }: RoundPanelProps) {
   const t = useT();
   const { t: tr } = useTranslation('social');
   const { width } = useWindowDimensions();
@@ -130,7 +132,7 @@ function RoundInner({ listing, roundNo, totalRounds, deadline, offsetMs = 0, onD
 
         {/* the slot machine — same input model as free play (F-21) */}
         <View style={{ marginTop: 2 }}>
-          <CenuAutomats value={value} onChange={setValue} category={catFilter} onSubmit={() => { if (!busy && value > 0) onSubmit(value); }} disabled={busy} />
+          <CenuAutomats key={attempt} value={value} onChange={setValue} category={catFilter} onSubmit={() => { if (!busy && value > 0) onSubmit(value); }} disabled={busy} />
         </View>
 
         <View style={{ paddingHorizontal: 16 }}>

@@ -88,6 +88,41 @@ export const sameIdentities = (a: UserIdentity[], b: UserIdentity[]): boolean =>
 const isAnonymousUser = (u: User | null | undefined): boolean => !u || Boolean((u as { is_anonymous?: boolean }).is_anonymous);
 
 let listening = false;
+/** The app opens after this long even when the network is still being tried (offline launch). */
+export const BOOTSTRAP_CAP_MS = 4_000;
+/** No session yet (offline launch): try again this often. */
+export const SESSION_RETRY_MS = 5_000;
+let opening: Promise<void> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Restore the stored session, or create the device's anonymous account when there is
+ * none. An ERROR from getSession() means the stored session could not be refreshed right
+ * now (offline, auth server down): the account still exists, so never replace it with a
+ * new anonymous one. Without a session at the end, tries again until there is one.
+ */
+function openSession(get: () => AuthState): Promise<void> {
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  opening ??= (async () => {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (session) get().setSession(session);
+      else if (!error) {
+        const { data, error: signInError } = await supabase.auth.signInAnonymously();
+        if (!signInError && data.session) get().setSession(data.session);
+      }
+    } catch { /* storage / network: retried below */ } finally { opening = null; }
+    if (!get().session) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (get().session) return;
+        void openSession(get).then(() => { if (get().session) void get().refreshProfile(); });
+      }, SESSION_RETRY_MS);
+    }
+  })();
+  return opening;
+}
+
 /** Sequence of syncUser() calls: a slow getUser() answer never overwrites a newer one. */
 let syncSeq = 0;
 
@@ -121,12 +156,9 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   bootstrap: async () => {
     if (!isConfigured) { set({ ready: true }); return; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) get().setSession(session);
-    else {
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (!error && data.session) get().setSession(data.session);
-    }
+    // auth-js retries an expired token for ~25 s when offline: do not hold the splash for it.
+    const cap = setTimeout(() => set({ ready: true }), BOOTSTRAP_CAP_MS);
+    await openSession(get);
     if (!listening) {
       listening = true;
       // Store-only side effects (see the AuthState doc): no game-session reset, no navigation.
@@ -137,7 +169,8 @@ export const useAuth = create<AuthState>((set, get) => ({
         if (s) setTimeout(() => { void get().refreshProfile(); }, 0);
       });
     }
-    await get().refreshProfile();
+    if (get().session) await get().refreshProfile();
+    clearTimeout(cap);
     set({ ready: true });
   },
 

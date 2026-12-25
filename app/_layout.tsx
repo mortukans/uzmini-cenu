@@ -4,8 +4,8 @@ import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { View } from 'react-native';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { AppState, Platform, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from '../src/auth/store';
@@ -54,6 +54,13 @@ export default function RootLayout() {
   useEffect(() => { if (ready && fontsLoaded) void initAds(); }, [ready, fontsLoaded]);
   // v0.4.8 C-3: shake-to-report follows the Profile setting (default on).
   useEffect(() => { void getPrefs().then((p) => useShakePref.getState().set(p.shakeToReport)); }, []);
+  // Back in the foreground → refetch what is stale. Without this Home kept showing yesterday's
+  // finished daily when the app had stayed in memory overnight (react-query only knows the web's focus).
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
+    return () => sub.remove();
+  }, []);
   usePushNotifications();
   useAnalyticsBootstrap();
   useShakeToReport();

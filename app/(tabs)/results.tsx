@@ -17,10 +17,10 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Share, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { leaderboard, myStanding } from '../../src/api/rpc';
 import type { LeaderboardRow } from '../../src/api/types';
@@ -211,6 +211,13 @@ function Board() {
 
   const board = useQuery({ queryKey: ['leaderboard', scope, period], queryFn: () => leaderboard(scope, period), enabled: isConfigured });
   const standing = useQuery({ queryKey: ['standing', scope, period], queryFn: () => myStanding(scope, period), enabled: isConfigured && hasUsername });
+  // The tab stays mounted: coming back to it (e.g. right after the daily) must show the new score.
+  const qc = useQueryClient();
+  useFocusEffect(useCallback(() => {
+    if (!isConfigured) return;
+    void qc.invalidateQueries({ queryKey: ['leaderboard'] }, { cancelRefetch: false });
+    void qc.invalidateQueries({ queryKey: ['standing'] }, { cancelRefetch: false });
+  }, [qc]));
   // Pull to refresh: board + your standing.
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {

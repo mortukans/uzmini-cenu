@@ -89,6 +89,7 @@ function RoomInner() {
   const [reactions, setReactions] = useState<Array<{ id: number; emoji: string; user: string }>>([]);
   const [gateDone, setGateDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tick, setTick] = useState(0); // re-derive scoreboard/round phase over time
   const roundStart = useRef(Date.now());
@@ -137,11 +138,24 @@ function RoomInner() {
   const isHost = room?.host === me;
   const total = room?.rounds ?? room?.snapshot?.length ?? 5;
 
-  // Tokens when live.
+  // Tokens when live; retried until they arrive (a failed fetch left a spinner for good).
   useEffect(() => {
     if (room?.status !== 'live' || tokens.length || !code) return;
-    roomTokens(code).then(setTokens).catch((e) => setLoadError(e instanceof RpcError ? e.code : String(e)));
+    let alive = true;
+    const load = () => roomTokens(code).then((tk) => { if (alive) setTokens(tk); })
+      .catch((e) => { if (alive) setLoadError(e instanceof RpcError ? e.code : String(e)); });
+    void load();
+    const id = setInterval(load, 3000);
+    return () => { alive = false; clearInterval(id); };
   }, [room?.status, tokens.length, code]);
+
+  // Realtime can miss an event: refetch every few seconds until the game is over (as in the duel).
+  const over = room?.status === 'finished';
+  useEffect(() => {
+    if (!gateDone || !me || over) return;
+    const id = setInterval(() => { void refetch(); }, 4000);
+    return () => clearInterval(id);
+  }, [gateDone, me, over, refetch]);
 
   // New game in the same room (status back to lobby) → reset local round state.
   useEffect(() => {
@@ -167,7 +181,10 @@ function RoomInner() {
         setAnswered((s) => new Set(s).add(n));
         if (c !== 'already_answered') Alert.alert(t('duel.tooLate'));
         void refetch();
-      } else Alert.alert(t('error'), t(`err.${c}`, { defaultValue: t('err.unknown') }));
+      } else {
+        setAttempt((x) => x + 1); // unlock the lever: the round can still be answered
+        Alert.alert(t('error'), t(`err.${c}`, { defaultValue: t('err.unknown') }));
+      }
     } finally { setBusy(false); }
   };
 
@@ -284,7 +301,7 @@ function RoomInner() {
             key={`round-${phase.round}`} // fresh lever + reels per round (the lever locks itself after a pull)
             listing={listing} roundNo={phase.round} totalRounds={total} deadline={room!.round_deadline} onDeadline={onDeadline}
             header={<TText variant="label" color={th.mute} style={{ textAlign: 'center' }}>{t('room.submitted', { n: Math.min(submitted, players.length), total: players.length })}</TText>}
-            submitting={busy} onSubmit={(g) => void onSubmit(phase.round, g)} onClose={leave}
+            submitting={busy} attempt={attempt} onSubmit={(g) => void onSubmit(phase.round, g)} onClose={leave}
           />
           {reactionLayer}
         </View>

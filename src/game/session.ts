@@ -22,7 +22,7 @@ import {
 } from './machine';
 import { HINT_TOKEN_EVERY_HITS, MAX_HINT_TOKENS, hintsAllowed, type HintType } from './hints';
 import {
-  addStickers, addXp, bumpDailyStreak, getDailyProgress, getHintTokens, getStickers, getXp,
+  addStickers, addXp, bumpDailyStreak, getDailyLocalResult, getDailyProgress, getHintTokens, getStickers, getXp,
   recordSoloBest, setDailyLocalResult, setDailyProgress, setHintTokens, updateStickerStats,
   type StoredOutcome,
 } from './storage';
@@ -249,8 +249,8 @@ async function ensurePool() {
  * Re-issue every unplayed round (new tokens) while keeping score / roundNo.
  * Reasons: the auth user changed (tokens are bound to auth.uid()), or
  * submit_guess said bad_token / token_expired (the whole batch is stale).
- * Solo: a fresh get_rounds pool. Daily: get_daily again and swap the
- * remaining rounds for their re-tokenised twins (same listing ids).
+ * Solo: a fresh get_rounds pool. Daily: get_daily again, and the rounds without an
+ * outcome get their re-tokenised twins (after midnight: today's set from the start).
  */
 async function replacePool(reason: 'auth_change' | 'bad_token' | 'token_expired'): Promise<void> {
   const s = useSession.getState();
@@ -266,18 +266,26 @@ async function replacePool(reason: 'auth_change' | 'bad_token' | 'token_expired'
       const set = await getDaily();
       if (gen !== generation) return;
       const meta: DailyMeta = { day: set.day, number: set.number, alreadyPlayed: set.already_played };
+      const prevDay = useSession.getState().daily?.day;
       useSession.setState({ daily: meta });
+      if (prevDay && prevDay !== set.day && !set.already_played) {
+        // Midnight passed mid-set: yesterday's set is closed. Start today's from round 1
+        // instead of mixing yesterday's rounds into today's result.
+        roundsUid = uid;
+        dispatch({ type: 'START', config: cfg, rounds: set.rounds });
+        useSession.setState({ offline: false });
+        return;
+      }
       if (set.already_played && set.result) {
         // The (restored) account already played today: show its result.
         useSession.setState({ dailySubmitted: { total: set.result.total, grid: set.result.grid, shareText: null, synced: true } });
         dispatch({ type: 'END' });
         return;
       }
-      const byId = new Map(set.rounds.map((r) => [r.id, r] as const));
-      const queue = useSession.getState().rounds;
-      const swapped = queue.map((r) => byId.get(r.id)).filter((r): r is Round => Boolean(r));
       roundsUid = uid;
-      dispatch({ type: 'ROUNDS_REPLACED', rounds: swapped.length ? swapped : set.rounds });
+      // The whole set: ROUNDS_REPLACED drops the rounds that already have an outcome. (A round
+      // discarded for its stale token must come back, or the set could never reach 5 of 5.)
+      dispatch({ type: 'ROUNDS_REPLACED', rounds: set.rounds });
     } else {
       // Re-issue the unplayed rounds with fresh tokens.
       const rounds = await getRounds(cfg.category, null, POOL_SIZE);
@@ -372,6 +380,14 @@ async function doSubmit(s: SessionState, gen: number) {
     if (code === 'already_answered' || code === 'round_closed') {
       if (cfg.waitForOthers) { useSession.setState({ phase: 'WAITING_OTHERS' }); return; }
     }
+    if (code === 'already_answered' && cfg.mode === 'daily') {
+      // The server already has this guess (its answer got lost, or the round was played before
+      // a reinstall). It accepts one per listing, so a retry can never succeed: move on, and
+      // finish the set when this was the last one (submit_daily returns the full result).
+      track('daily_round_already_answered', { listing_id: round.id, round_no: s.roundNo });
+      dispatch({ type: 'DISCARD_ROUND', answered: true });
+      return;
+    }
     dispatch({ type: 'SUBMIT_FAILED', error: code });
     const st = useSession.getState();
     if (st.phase === 'SUBMITTING') {
@@ -403,6 +419,11 @@ async function afterOutcome(cfg: SessionConfig, s: SessionState, o: Outcome) {
   if (cfg.mode === 'daily') {
     const d = useSession.getState().daily;
     if (d) await setDailyProgress({ day: d.day, number: d.number, outcomes: s.outcomes.map(toStored) });
+    // The last guess is in: put the result on the board now. A player who leaves the app on
+    // the last reveal never reaches SUMMARY (submit_daily is idempotent, onSummary repeats it).
+    if (s.rounds.length <= 1 && useAuth.getState().hasUsername && isConfigured) {
+      submitDaily().catch(() => undefined);
+    }
   }
 }
 
@@ -573,13 +594,17 @@ async function loadDaily(gen: number, config: SessionConfig) {
     roundsUid = uid;
     const meta: DailyMeta = { day: set.day, number: set.number, alreadyPlayed: set.already_played };
     useSession.setState({ daily: meta });
-    if (set.already_played && set.result) {
+    const progress = await getDailyProgress();
+    if (gen !== generation) return;
+    // All rounds guessed but the app was left before the summary: finish it now (streak, XP,
+    // local result), even when the board already has the row.
+    const unfinished = progress?.day === set.day && progress.outcomes.length >= DAILY_ROUNDS;
+    if (set.already_played && set.result && !unfinished) {
       useSession.setState({ dailySubmitted: { total: set.result.total, grid: set.result.grid, shareText: null, synced: true } });
       dispatch({ type: 'END' });
       return;
     }
     // Resume: drop rounds already completed today.
-    const progress = await getDailyProgress();
     const prior: Outcome[] = progress?.day === set.day
       ? progress.outcomes.map((so) => ({
         roundNo: so.round_no, guess: so.guess, price: so.price, score: so.score, rawScore: so.score, err: so.err,
@@ -608,8 +633,34 @@ async function loadDaily(gen: number, config: SessionConfig) {
   }
 }
 
+/**
+ * Home, on focus: complete what a daily finished today still owes.
+ *  - all rounds guessed but the summary never ran (app killed on the last reveal) → run it;
+ *  - the result was stored locally but submit_daily failed (offline) → send it again.
+ * Returns true when something changed.
+ */
+async function settleDaily(): Promise<boolean> {
+  if (!isConfigured) return false;
+  const st = useSession.getState();
+  if (st.config?.mode === 'daily' && st.phase === 'SUMMARY' && !st.dailySubmitted) return false; // onSummary is on it
+  const today = rigaDay();
+  const progress = await getDailyProgress();
+  if (progress?.day === today && progress.outcomes.length >= DAILY_ROUNDS) {
+    await startSession({ mode: 'daily' });
+    return true;
+  }
+  const local = await getDailyLocalResult();
+  if (local?.day !== today || local.synced || !useAuth.getState().hasUsername) return false;
+  try {
+    const r = await submitDaily();
+    await setDailyLocalResult({ ...local, total: r.total, grid: r.grid, synced: true });
+    return true;
+  } catch { return false; }
+}
+
 export const sessionActions = {
   startSession,
+  settleDaily,
   /**
    * E-03: start a session and resolve once its first round is ready to play (phase
    * GUESSING with the photo prefetched), or after `capMs` at most. Lets a caller

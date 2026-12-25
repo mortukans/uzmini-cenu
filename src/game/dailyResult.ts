@@ -115,8 +115,10 @@ function fromToday(today: DailyToday, local: DailyLocalResult | null): DailyResu
   const mine = localFor(local, today.day);
   if (today.result) {
     // Prefer the same-day local outcomes (full fidelity); otherwise use the server
-    // rows (E-04) so the receipt is not empty after a reinstall + sign-in.
-    const stored = mine?.outcomes ?? (today.result.rows ?? []).map(rowToStored);
+    // rows (E-04) so the receipt is not empty after a reinstall + sign-in, nor short
+    // when a round was answered in another session (already_answered).
+    const rows = (today.result.rows ?? []).map(rowToStored);
+    const stored = mine && mine.outcomes.length >= rows.length ? mine.outcomes : rows;
     return {
       source: 'server', day: today.day, number: today.number, total: today.result.total, grid: today.result.grid,
       synced: true, pending: false, shareText: null, outcomes: [], stored,
