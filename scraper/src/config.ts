@@ -110,7 +110,11 @@ export const RIGA_TOP_DISTRICTS: string[] = [
   'grizinkalns', // (03)
 ];
 
-export const FLATS_OTHER_REGIONS: string[] = ['riga-region', 'jurmala', 'liepaja', 'daugavpils', 'jelgava', 'ogre'];
+/** The cities sit under `<city>-and-reg/<city>`; the plain `/liepaja/sell/` is an index page with no ads (0 rows every night until 2026-12-25). */
+export const FLATS_OTHER_REGIONS: string[] = [
+  'riga-region', 'jurmala',
+  'liepaja-and-reg/liepaja', 'daugavpils-and-reg/daugavpils', 'jelgava-and-reg/jelgava', 'ogre-and-reg/ogre',
+];
 
 // ─── houses ──────────────────────────────────────────────────────────────────
 

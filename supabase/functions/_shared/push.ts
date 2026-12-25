@@ -37,7 +37,7 @@ export async function sendExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
   const accessToken = Deno.env.get('EXPO_ACCESS_TOKEN');
   for (let i = 0; i < messages.length; i += CHUNK) {
     const chunk = messages.slice(i, i + CHUNK);
-    const res = await fetch(EXPO_PUSH_URL, {
+    const post = () => fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -47,6 +47,14 @@ export async function sendExpo(messages: ExpoMessage[]): Promise<ExpoTicket[]> {
       },
       body: JSON.stringify(chunk),
     });
+    // One retry when Expo is busy or down: a 18:00 reminder has no second run. Never after a
+    // network error, where the first request may have been delivered (no double notifications).
+    let res = await post();
+    if (res.status === 429 || res.status === 503) {
+      await res.body?.cancel();
+      await new Promise((r) => setTimeout(r, 2000));
+      res = await post();
+    }
     if (!res.ok) {
       const text = await res.text();
       console.error('expo push failed', res.status, text);

@@ -162,18 +162,28 @@ Deno.serve(async (req) => {
   // ── profiles (names + langs) and tokens ─────────────────────────────────
   const profileIds = [...new Set([...recipients, ...(fromId ? [fromId] : []), ...(duel ? [duel.challenger, duel.opponent] : [])])]
     .filter((x): x is string => !!x);
-  const [{ data: profiles }, { data: tokens }] = await Promise.all([
-    db.from('profiles').select('id, username, lang').in('id', profileIds),
-    db.from('push_tokens').select('user_id, token, platform').in('user_id', recipients),
+  // In batches: the ids travel in the request URL, a few hundred of them no longer fit.
+  const inBatches = async <T>(ids: string[], load: (part: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> => {
+    const rows: T[] = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await load(ids.slice(i, i + 100));
+      if (error) throw new Error(error.message);
+      rows.push(...(data ?? []));
+    }
+    return rows;
+  };
+  const [profiles, tokens] = await Promise.all([
+    inBatches<Profile>(profileIds, (part) => db.from('profiles').select('id, username, lang').in('id', part)),
+    inBatches<{ user_id: string; token: string; platform: string }>(recipients, (part) => db.from('push_tokens').select('user_id, token, platform').in('user_id', part)),
   ]);
-  const byId = new Map<string, Profile>((profiles ?? []).map((p: Profile) => [p.id, p]));
+  const byId = new Map<string, Profile>(profiles.map((p) => [p.id, p]));
 
   // ── build messages ──────────────────────────────────────────────────────
   const nowSec = Math.floor(Date.now() / 1000);
   const messages: ExpoMessage[] = [];
   const meta: { token: string }[] = [];
 
-  for (const t of (tokens ?? []) as { user_id: string; token: string; platform: string }[]) {
+  for (const t of tokens) {
     if (!isExpoToken(t.token)) continue;
     const me = byId.get(t.user_id);
     const lang = pickLang(me?.lang);
@@ -215,6 +225,9 @@ Deno.serve(async (req) => {
     .map((tk, i) => ({ tk, token: meta[i].token }))
     .filter(({ tk }) => tk.status === 'ok' && tk.id)
     .map(({ tk, token }) => ({ ticket_id: tk.id!, token, event }));
+  if (rows.length < tickets.length) {
+    console.error('push not accepted', event, `${tickets.length - rows.length}/${tickets.length}`, tickets.find((tk) => tk.status !== 'ok')?.message);
+  }
   if (rows.length) {
     const { error } = await db.from('push_tickets').upsert(rows, { onConflict: 'ticket_id' });
     if (error) console.error('push_tickets upsert', error);
