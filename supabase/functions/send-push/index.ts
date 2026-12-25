@@ -30,6 +30,7 @@ import { sendExpo, isExpoToken, pickLang, fmtPts, type ExpoMessage, type Lang } 
 
 type Payload = Record<string, unknown>;
 interface Profile { id: string; username: string | null; lang: string | null }
+interface DuelRow { challenger: string | null; opponent: string | null; scores: Record<string, number> }
 interface Copy { title: string; body?: string }
 
 const SCHEME = 'uzminicenu://';
@@ -132,12 +133,12 @@ Deno.serve(async (req) => {
 
   // ── recipients ──────────────────────────────────────────────────────────
   let recipients: string[] = [];
-  let duel: { challenger: string | null; opponent: string | null; scores: Record<string, number> } | null = null;
+  let duel = null as DuelRow | null;
 
   if (event === 'duel_finished' || (event === 'duel_async' && !fromId)) {
     if (!duelId) return json({ error: 'missing_duel_id' }, 400);
     const { data } = await db.from('duels').select('challenger, opponent, scores').eq('id', duelId).maybeSingle();
-    duel = data as typeof duel;
+    duel = data as DuelRow | null;
     if (!duel) return json({ ok: true, sent: 0, note: 'duel_gone' });
     recipients = event === 'duel_finished'
       ? [duel.challenger, duel.opponent].filter((x): x is string => !!x)

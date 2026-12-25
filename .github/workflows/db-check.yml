@@ -10,10 +10,12 @@ permissions: { contents: read }
 jobs:
   db:
     runs-on: ubuntu-latest
+    defaults: { run: { shell: 'bash -eo pipefail {0}' } }
     timeout-minutes: 20
     env:
       DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       NEW: 20261225000000_reminder_played_and_guess_replay.sql
+      LC_ALL: C
       SNAP: |
         select 'fn ' || p.oid::regprocedure || ' ' || md5(pg_get_functiondef(p.oid)) || ' ' || coalesce(p.proacl::text, '-')
           from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','private') and p.prokind = 'f'
@@ -30,10 +32,12 @@ jobs:
           supabase db start
           psql "$DB_URL" -Atc "select version()" -c "select max(version), count(*) from supabase_migrations.schema_migrations" -c "select count(*) from daily_sets"
           psql "$DB_URL" -At -c "$SNAP" > /tmp/before.txt; wc -l /tmp/before.txt
-      - name: Before - the two bugs are there, the smoke test passes
+      # smoke.sql stops at its duel "overdue round" assertion, with and without the new migration: the error it
+      # raises also rolls back the round change (the 10 s sweep does it instead). So: same output before and after.
+      - name: Before - the two bugs are there
         run: |
           psql "$DB_URL" -v expect=old -f supabase/tests/reminder_and_replay.sql
-          psql "$DB_URL" -f supabase/tests/smoke.sql | tail -3
+          psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 | grep -E 'NOTICE|ERROR' | tee /tmp/smoke.before
       - name: Apply the new migration the way `db push` does
         run: |
           mv "/tmp/$NEW" supabase/migrations/
@@ -41,12 +45,12 @@ jobs:
           psql "$DB_URL" -Atc "select max(version) from supabase_migrations.schema_migrations" | grep -x 20261225000000
           psql "$DB_URL" -At -c "$SNAP" > /tmp/after.txt
           echo "what changed:"; diff /tmp/before.txt /tmp/after.txt || true
-          test "$(diff /tmp/before.txt /tmp/after.txt | grep -c '^<')" = 3
-          test "$(diff /tmp/before.txt /tmp/after.txt | grep -c '^>')" = 2
-      - name: After - fixed, smoke test passes, applying twice is harmless
+          test "$(comm -23 <(sort /tmp/before.txt) <(sort /tmp/after.txt) | wc -l)" = 3
+          test "$(comm -13 <(sort /tmp/before.txt) <(sort /tmp/after.txt) | wc -l)" = 2
+      - name: After - fixed, smoke test unchanged, applying twice is harmless
         run: |
           psql "$DB_URL" -v expect=new -f supabase/tests/reminder_and_replay.sql
-          psql "$DB_URL" -f supabase/tests/smoke.sql | tail -3
+          psql "$DB_URL" -f supabase/tests/smoke.sql 2>&1 | grep -E 'NOTICE|ERROR' | diff /tmp/smoke.before -
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "supabase/migrations/$NEW"
           psql "$DB_URL" -At -c "$SNAP" | diff /tmp/after.txt -
       - name: The same guess sent 20 times at once is stored once, every answer is the same
@@ -74,5 +78,7 @@ jobs:
           psql "$DB_URL" -At -c "$SNAP" | diff /tmp/after.txt - && echo "re-applied"
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
-      - name: Edge function type check
-        run: cd supabase/functions && deno check send-push/index.ts
+      - name: send-push - type check and fake-backend test
+        run: |
+          cd supabase/functions && deno check send-push/index.ts
+          deno run --allow-env --allow-read --allow-net ../tests/send_push_test.ts
